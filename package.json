@@ -1,0 +1,10 @@
+{
+  "name": "celestial-architecture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check api/reading.js && node --check lib/interpretation.js && node --check lib/constitution.js && node --check public/app.js"
+  }
+}
