@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/reading.js": { "includeFiles": "Celestial-Architecture-V0.6.md" }
+  }
+}

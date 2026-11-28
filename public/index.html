@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
+  <title>Celestial Architecture · The Art of Conscious Becoming</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="#entrance">Celestial Architecture</a>
+    <nav aria-label="Main navigation">
+      <a href="#forge">The Forge</a>
+      <a href="#garden">The Garden</a>
+    </nav>
+  </header>
+  <main id="content">
+    <section id="entrance" class="entrance" aria-labelledby="entrance-title">
+      <div class="geometry large" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+      <div class="entrance-copy">
+        <p class="eyebrow">Celestial Architecture</p>
+        <h1 id="entrance-title">The Art of<br>Conscious Becoming</h1>
+        <p>Enter not to discover what fate has written for you, but to explore what you may yet write for yourself.</p>
+        <p>May you find clarity within your contradictions, strength within your vulnerability, and possibility within what you have yet to understand.</p>
+        <p>Your architecture is the beginning. Your becoming is yours.</p>
+        <a class="button primary" href="#forge">Explore the Compass</a>
+      </div>
+    </section>
+    <section id="forge" class="room" aria-labelledby="forge-title">
+      <div class="section-heading">
+        <p class="eyebrow">The Forge</p>
+        <h2 id="forge-title">The Alchemical Compass</h2>
+        <p>Explore how a strength can become a limitation, and what can happen when you work with both.</p>
+      </div>
+      <div class="compass">
+        <div class="compass-controls">
+          <div class="geometry small" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+          <div class="states" role="group" aria-label="Compass perspectives">
+            <button type="button" aria-pressed="true" aria-controls="theme" data-state="strength">Strength</button>
+            <button type="button" aria-pressed="false" aria-controls="theme" data-state="shadow">Shadow</button>
+            <button type="button" aria-pressed="false" aria-controls="theme" data-state="integration">Integration</button>
+          </div>
+        </div>
+        <article class="panel" id="theme" aria-label="Illustrative interpretation" aria-live="polite">
+          <p>Opening the illustration…</p>
+        </article>
+      </div>
+    </section>
+    <section id="garden" class="room" aria-labelledby="garden-title">
+      <div class="section-heading">
+        <p class="eyebrow">The Garden</p>
+        <h2 id="garden-title">The Path of Becoming</h2>
+        <p>Choose a practice, return to an insight, or keep a private reflection in this browser.</p>
+      </div>
+      <p class="notice">Your entries stay in this browser. Anyone with access to this browser profile can open them. Export a copy before clearing browser data.</p>
+      <div class="garden-tools">
+        <form class="panel" id="practice">
+          <h3>Choose a practice</h3>
+          <label for="category">Practice type</label>
+          <select id="category" name="category"></select>
+          <label for="practice-text">Action</label>
+          <textarea id="practice-text" name="text" rows="3" maxlength="2000" required></textarea>
+          <button type="submit" class="primary">Save practice</button>
+          <button type="button" id="reset-practice">Clear draft</button>
+        </form>
+        <form class="panel" id="journal">
+          <h3>Private journal</h3>
+          <label for="journal-text">Reflection</label>
+          <textarea id="journal-text" name="text" rows="5" maxlength="8000" required></textarea>
+          <button type="submit">Save reflection</button>
+          <button type="button" id="reset-journal">Clear draft</button>
+        </form>
+      </div>
+      <p id="garden-status" role="status"></p>
+      <div id="path-geometry" class="path-geometry" aria-hidden="true"></div>
+      <div class="saved-heading">
+        <h3>Saved practices and reflections</h3>
+        <button type="button" id="export">Export entries</button>
+      </div>
+      <div id="entries"></div>
+    </section>
+  </main>
+  <footer>Celestial Architecture <span>·</span> The Art of Conscious Becoming</footer>
+</body>
+</html>
