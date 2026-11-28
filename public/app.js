@@ -8,10 +8,11 @@ function element(tag, text, attrs = {}) {
 
 const themePanel = $('#theme');
 const controls = [...document.querySelectorAll('[data-state]')];
+const compassGeometry = $('.compass-geometry');
 const perspectives = {
-  strength: ['Gift', 'gift'],
-  shadow: ['Shadow', 'shadow'],
-  integration: ['Alchemy', 'alchemy'],
+  strength: ['Gift', 'gift', 'Strength: an upright triangle.'],
+  shadow: ['Shadow', 'shadow', 'Shadow: the same triangle inverted.'],
+  integration: ['Alchemy', 'alchemy', 'Integration: the upright and inverted triangles interlock into one illuminated form.'],
 };
 let reading;
 let perspective = 'strength';
@@ -57,6 +58,8 @@ function renderCompass() {
 for (const button of controls) {
   button.addEventListener('click', () => {
     perspective = button.dataset.state;
+    compassGeometry.dataset.perspective = perspective;
+    compassGeometry.setAttribute('aria-label', perspectives[perspective][2]);
     for (const control of controls) control.setAttribute('aria-pressed', String(control === button));
     renderCompass();
   });

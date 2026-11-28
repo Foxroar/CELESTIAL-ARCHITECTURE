@@ -89,9 +89,53 @@ button:disabled { opacity: .55; cursor: default; }
   padding: 1.5rem 1rem;
   background: radial-gradient(ellipse at center, #252043, #12162b 75%);
 }
-.geometry.small { width: min(70%, 16rem); color: var(--gold); transition: color .28s ease, transform .28s ease; }
-.compass-controls:has([data-state="shadow"][aria-pressed="true"]) .geometry { color: #bd9ee4; transform: rotate(22deg); }
-.compass-controls:has([data-state="integration"][aria-pressed="true"]) .geometry { color: #f6d69b; transform: rotate(45deg); }
+.compass-geometry {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1;
+  width: min(70%, 16rem);
+  margin: auto;
+  border: 1px solid #dbbc8260;
+  border-radius: 50%;
+  background: radial-gradient(circle, #262341, transparent 72%);
+}
+.compass-orbit {
+  position: absolute;
+  inset: 12%;
+  border: 1px solid #dbbc8248;
+  border-radius: 50%;
+  box-shadow: 0 0 1rem #b38bdf20, inset 0 0 1rem #b38bdf20;
+  transition: border-color .4s ease, box-shadow .4s ease;
+}
+.compass-triangle {
+  position: absolute;
+  inset: 8%;
+  opacity: 0;
+  transform: rotate(var(--orientation)) scale(.82);
+  transition: opacity .32s ease, transform .4s ease;
+  filter: drop-shadow(0 0 .35rem currentColor);
+}
+.compass-triangle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  clip-path: polygon(evenodd,
+    50% 4%, 89.84% 73%, 10.16% 73%, 50% 4%,
+    50% 7%, 12.76% 71.5%, 87.24% 71.5%, 50% 7%, 50% 4%);
+}
+.compass-triangle-strength { --orientation: 0deg; color: #f3cd8c; }
+.compass-triangle-shadow { --orientation: 180deg; color: #c7a9ed; }
+[data-perspective="strength"] .compass-triangle-strength,
+[data-perspective="shadow"] .compass-triangle-shadow,
+[data-perspective="integration"] .compass-triangle {
+  opacity: 1;
+  transform: rotate(var(--orientation)) scale(1);
+}
+[data-perspective="integration"] .compass-orbit {
+  border-color: #dbbc82a6;
+  box-shadow: 0 0 1.2rem #f3cd8c55, inset 0 0 2rem #c7a9ed44;
+}
 .states { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.25rem; }
 .panel { padding: clamp(1rem, 3vw, 2rem); background: var(--panel); border: 1px solid var(--line); border-radius: .55rem; overflow-wrap: anywhere; }
 summary { cursor: pointer; color: var(--gold); padding: .65rem 0; }

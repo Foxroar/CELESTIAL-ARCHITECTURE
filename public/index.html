@@ -37,7 +37,12 @@
       </div>
       <div class="compass">
         <div class="compass-controls">
-          <div class="geometry small" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+          <div class="compass-geometry" data-perspective="strength" role="img"
+            aria-label="Strength: an upright triangle.">
+            <span class="compass-orbit" aria-hidden="true"></span>
+            <span class="compass-triangle compass-triangle-strength" aria-hidden="true"></span>
+            <span class="compass-triangle compass-triangle-shadow" aria-hidden="true"></span>
+          </div>
           <div class="states" role="group" aria-label="Compass perspectives">
             <button type="button" aria-pressed="true" aria-controls="theme" data-state="strength">Strength</button>
             <button type="button" aria-pressed="false" aria-controls="theme" data-state="shadow">Shadow</button>
