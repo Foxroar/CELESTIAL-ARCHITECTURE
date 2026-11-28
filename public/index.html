@@ -13,6 +13,7 @@
   <header class="site-header">
     <a class="wordmark" href="#entrance">Celestial Architecture</a>
     <nav aria-label="Main navigation">
+      <a href="#birth-details">Birth details</a>
       <a href="#forge">The Forge</a>
       <a href="#garden">The Garden</a>
     </nav>
@@ -20,6 +21,17 @@
   <main id="content">
     <section id="entrance" class="entrance" aria-labelledby="entrance-title">
       <div class="entrance-copy">
+        <div class="entrance-emblem" aria-hidden="true">
+          <span class="emblem-ring"></span>
+          <span class="emblem-ring emblem-ring-inner"></span>
+          <span class="emblem-petal emblem-petal-north"></span>
+          <span class="emblem-petal emblem-petal-east"></span>
+          <span class="emblem-petal emblem-petal-south"></span>
+          <span class="emblem-petal emblem-petal-west"></span>
+          <span class="emblem-triangle"></span>
+          <span class="emblem-triangle emblem-triangle-inverse"></span>
+          <span class="emblem-center"></span>
+        </div>
         <p class="eyebrow">Celestial Architecture</p>
         <h1 id="entrance-title">The Art of<br>Conscious Becoming</h1>
         <p>Enter not to discover what fate has written for you, but to explore what you may yet write for yourself.</p>
@@ -91,7 +103,12 @@
       </div>
       <div class="compass">
         <div class="compass-controls">
-          <div class="geometry small" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+          <div class="compass-geometry" data-perspective="strength" role="img"
+            aria-label="Strength: an upright triangle.">
+            <span class="compass-orbit" aria-hidden="true"></span>
+            <span class="compass-triangle compass-triangle-strength" aria-hidden="true"></span>
+            <span class="compass-triangle compass-triangle-shadow" aria-hidden="true"></span>
+          </div>
           <div class="states" role="group" aria-label="Compass perspectives">
             <button type="button" aria-pressed="true" aria-controls="theme" data-state="strength">Strength</button>
             <button type="button" aria-pressed="false" aria-controls="theme" data-state="shadow">Shadow</button>
