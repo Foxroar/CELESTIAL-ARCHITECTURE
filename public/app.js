@@ -208,23 +208,41 @@ const birthDate = $('#birth-date');
 const birthTime = $('#birth-time');
 const unknownBirthTime = $('#birth-time-unknown');
 const birthPlace = $('#birth-place');
-const birthReview = $('#birth-review');
+const cubeStage = $('.cube-stage');
+const cubeBody = $('.cube-body');
+const cubeFaces = [...birthForm.querySelectorAll('[data-birth-face]')];
+const turnButtons = [...birthForm.querySelectorAll('[data-birth-turn]')];
+const nextButtons = [...birthForm.querySelectorAll('[data-birth-next]')];
+const birthFields = [birthDate, birthTime, birthPlace];
+let currentFace = 0;
+let quarterTurns = 0;
+
+function showBirthFace(index) {
+  // Take the shorter route around the cube, including across the last face.
+  let delta = index - currentFace;
+  if (delta > 2) delta -= 4;
+  if (delta < -2) delta += 4;
+  quarterTurns += delta;
+  currentFace = index;
+  cubeStage.dataset.face = cubeFaces[index].dataset.birthFace;
+  cubeBody.style.setProperty('--turn', (12 - 90 * quarterTurns) + 'deg');
+  cubeBody.style.setProperty('--face-angle', (-90 * quarterTurns) + 'deg');
+  cubeFaces.forEach((face, i) => { face.inert = i !== index; });
+  turnButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+}
 
 function syncBirthTime() {
   birthTime.disabled = unknownBirthTime.checked;
   birthTime.required = !unknownBirthTime.checked;
 }
 
-function showBirthForm({ clear = false } = {}) {
-  if (clear) birthForm.reset();
-  for (const selector of ['#review-date', '#review-time', '#review-place']) {
-    $(selector).textContent = '';
-  }
-  birthReview.hidden = true;
-  birthForm.hidden = false;
-  birthPlace.setCustomValidity('');
-  syncBirthTime();
-  birthDate.focus();
+function focusBirthField(index) {
+  (index === 1 && unknownBirthTime.checked ? unknownBirthTime : birthFields[index]).focus({ preventScroll: true });
+}
+
+function showIncompleteBirthField(index) {
+  showBirthFace(index);
+  birthFields[index].reportValidity();
 }
 
 const now = new Date();
@@ -234,25 +252,87 @@ birthDate.max = now.getFullYear() + '-' + month + '-' + day;
 unknownBirthTime.addEventListener('change', syncBirthTime);
 birthPlace.addEventListener('input', () => birthPlace.setCustomValidity(''));
 
+nextButtons.forEach((button, index) => {
+  button.addEventListener('click', () => {
+    if (!birthFields[index].reportValidity()) return;
+    showBirthFace(index + 1);
+    focusBirthField(index + 1);
+  });
+});
+turnButtons.forEach((button, index) => {
+  button.addEventListener('click', () => showBirthFace(index));
+});
+
 birthForm.addEventListener('submit', (event) => {
   event.preventDefault();
+  if (currentFace === 3) return;
+  if (currentFace < 2) {
+    nextButtons[currentFace].click();
+    return;
+  }
   const place = birthPlace.value.trim();
   birthPlace.setCustomValidity(place ? '' : 'Enter your city or town, with region and country.');
-  if (!birthForm.reportValidity()) return;
+  const incomplete = birthFields.findIndex((field) => !field.validity.valid);
+  if (incomplete >= 0) {
+    showIncompleteBirthField(incomplete);
+    return;
+  }
 
   const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
   $('#review-date').textContent = formatDate.format(birthDate.valueAsDate);
   $('#review-time').textContent = unknownBirthTime.checked ? 'Unknown' : birthTime.value;
   $('#review-place').textContent = place;
   $('#birth-uncertainty').hidden = !unknownBirthTime.checked;
-  birthForm.hidden = true;
-  birthReview.hidden = false;
+  showBirthFace(3);
   $('#birth-review-title').focus();
 });
-$('#birth-edit').addEventListener('click', () => showBirthForm());
-$('#birth-clear').addEventListener('click', () => showBirthForm({ clear: true }));
+$('#birth-clear').addEventListener('click', () => {
+  birthForm.reset();
+  for (const selector of ['#review-date', '#review-time', '#review-place']) $(selector).textContent = '';
+  $('#birth-uncertainty').hidden = true;
+  birthPlace.setCustomValidity('');
+  syncBirthTime();
+  showBirthFace(0);
+  focusBirthField(0);
+});
+
+let dragStart;
+
+function finishCubeDrag() {
+  dragStart = undefined;
+  delete cubeStage.dataset.dragging;
+  cubeBody.style.removeProperty('--drag-angle');
+}
+
+cubeStage.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0 || event.target.closest('input, label, button, dd')) return;
+  dragStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  cubeStage.setPointerCapture(event.pointerId);
+});
+cubeStage.addEventListener('pointermove', (event) => {
+  if (dragStart?.id !== event.pointerId) return;
+  const dx = event.clientX - dragStart.x;
+  const dy = event.clientY - dragStart.y;
+  if (Math.abs(dx) <= Math.max(8, Math.abs(dy))) return;
+  cubeStage.dataset.dragging = '';
+  cubeBody.style.setProperty('--drag-angle', Math.max(-24, Math.min(24, dx / 4)) + 'deg');
+});
+cubeStage.addEventListener('pointerup', (event) => {
+  if (dragStart?.id !== event.pointerId) return;
+  const dx = event.clientX - dragStart.x;
+  const dy = event.clientY - dragStart.y;
+  finishCubeDrag();
+  if (Math.abs(dx) < 42 || Math.abs(dx) <= Math.abs(dy)) return;
+
+  const index = currentFace === 3 ? 2 : Math.max(0, Math.min(2, currentFace + (dx < 0 ? 1 : -1)));
+  if (index === currentFace) return;
+  showBirthFace(index);
+  turnButtons[index].focus({ preventScroll: true });
+});
+cubeStage.addEventListener('lostpointercapture', finishCubeDrag);
+
 syncBirthTime();
-$('#birth-submit').disabled = false;
+for (const button of [...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
 
 renderEntries();
 loadCompass();

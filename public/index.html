@@ -26,50 +26,58 @@
         <p>May you find clarity within your contradictions, strength within your vulnerability, and possibility within what you have yet to understand.</p>
         <p>Your architecture is the beginning. Your becoming is yours.</p>
       </div>
-      <div class="entrance-start">
-        <div class="geometry large" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
-        <section id="birth-details" class="panel birth-panel" aria-labelledby="birth-details-title">
-          <h2 id="birth-details-title">Your birth details</h2>
-          <p id="birth-privacy">These details stay on this page and clear when you reload or close it.</p>
-          <form id="birth-form" autocomplete="off" aria-describedby="birth-privacy">
-            <div class="birth-fields">
-              <div>
-                <label for="birth-date">Birth date</label>
-                <input id="birth-date" type="date" min="0001-01-01" required>
+      <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
+        <h2 id="birth-details-title">Your birth details</h2>
+        <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
+          <div class="cube-viewport">
+            <div class="cube-stage" data-face="date">
+              <div class="cube-body">
+                <div class="cube-face" data-birth-face="date">
+                  <label for="birth-date">Birth date</label>
+                  <input id="birth-date" type="date" min="0001-01-01" required>
+                  <button type="button" data-birth-next disabled>Next</button>
+                </div>
+                <div class="cube-face" data-birth-face="time" inert>
+                  <label for="birth-time">Birth time</label>
+                  <input id="birth-time" type="time" aria-describedby="birth-time-hint" required>
+                  <small id="birth-time-hint">Local time at birthplace</small>
+                  <label class="birth-checkbox" for="birth-time-unknown">
+                    <input id="birth-time-unknown" type="checkbox">
+                    <span>I don’t know my birth time</span>
+                  </label>
+                  <button type="button" data-birth-next disabled>Next</button>
+                </div>
+                <div class="cube-face" data-birth-face="place" inert>
+                  <label for="birth-place">Birthplace</label>
+                  <input id="birth-place" type="text" maxlength="160" placeholder="City, region, country" required>
+                  <button id="birth-submit" type="submit" disabled>Review details</button>
+                </div>
+                <div class="cube-face cube-review-face" data-birth-face="review" inert>
+                  <h3 id="birth-review-title" tabindex="-1">Review your details</h3>
+                  <dl>
+                    <div><dt>Date</dt><dd id="review-date"></dd></div>
+                    <div><dt>Time</dt><dd id="review-time"></dd></div>
+                    <div><dt>Place</dt><dd id="review-place"></dd></div>
+                  </dl>
+                  <p id="birth-uncertainty" hidden>Unknown birth time means houses and angles will be omitted.</p>
+                  <p>Personalized charts are still in development.</p>
+                  <button id="birth-clear" type="button">Clear details</button>
+                </div>
+                <div class="cube-face cube-cap cube-top" aria-hidden="true"></div>
+                <div class="cube-face cube-cap cube-bottom" aria-hidden="true"></div>
               </div>
-              <div>
-                <label for="birth-time">Birth time at birthplace</label>
-                <input id="birth-time" type="time" required>
-                <label class="birth-checkbox" for="birth-time-unknown">
-                  <input id="birth-time-unknown" type="checkbox">
-                  <span>I don’t know my birth time</span>
-                </label>
-              </div>
-            </div>
-            <label for="birth-place">Birthplace</label>
-            <input id="birth-place" type="text" maxlength="160" placeholder="City, region, country" required>
-            <div class="birth-actions">
-              <button id="birth-submit" type="submit" class="primary" disabled>Review birth details</button>
-              <a href="#forge">Explore the illustration</a>
-            </div>
-          </form>
-          <div id="birth-review" hidden>
-            <h3 id="birth-review-title" tabindex="-1">Review your details</h3>
-            <dl>
-              <div><dt>Birth date</dt><dd id="review-date"></dd></div>
-              <div><dt>Birth time</dt><dd id="review-time"></dd></div>
-              <div><dt>Birthplace</dt><dd id="review-place"></dd></div>
-            </dl>
-            <p id="birth-uncertainty" hidden>A chart with unknown birth time will omit houses, angles, and other time-sensitive details.</p>
-            <p>Personalized chart calculations are still in development. You can explore the illustrated Compass in the meantime.</p>
-            <div class="birth-actions">
-              <a class="button primary" href="#forge">Explore the illustration</a>
-              <button id="birth-edit" type="button">Edit details</button>
-              <button id="birth-clear" type="button">Clear details</button>
             </div>
           </div>
-        </section>
-      </div>
+          <p class="birth-turn-hint">Swipe the stone or choose a face.</p>
+          <div class="birth-turns" role="group" aria-label="Choose a cube face">
+            <button type="button" data-birth-turn="date" aria-pressed="true" disabled>Date</button>
+            <button type="button" data-birth-turn="time" aria-pressed="false" disabled>Time</button>
+            <button type="button" data-birth-turn="place" aria-pressed="false" disabled>Place</button>
+          </div>
+        </form>
+        <p id="birth-privacy">Birth details stay on this page.</p>
+        <a href="#forge">Explore the illustration</a>
+      </section>
     </section>
     <section id="forge" class="room" aria-labelledby="forge-title">
       <div class="section-heading">
