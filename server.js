@@ -6,6 +6,7 @@ const assets = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
   '/styles.css': ['styles.css', 'text/css'],
+  '/basalt.webp': ['basalt.webp', 'image/webp'],
 };
 
 createServer(async (req, res) => {
@@ -21,7 +22,7 @@ createServer(async (req, res) => {
   const [file, type] = assets[path];
   try {
     const bytes = await readFile(new URL('./public/' + file, import.meta.url));
-    res.writeHead(200, { 'Content-Type': type + '; charset=utf-8' }).end(bytes);
+    res.writeHead(200, { 'Content-Type': type.startsWith('image/') ? type : type + '; charset=utf-8' }).end(bytes);
   } catch {
     res.writeHead(500).end('Page unavailable.');
   }

@@ -29,50 +29,54 @@
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
         <h2 id="birth-details-title">Your birth details</h2>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
-          <div class="cube-viewport">
-            <div class="cube-stage" data-face="date">
-              <div class="cube-body">
-                <div class="cube-face" data-birth-face="date">
-                  <label for="birth-date">Birth date</label>
-                  <input id="birth-date" type="date" min="0001-01-01" required>
-                  <button type="button" data-birth-next disabled>Next</button>
-                </div>
-                <div class="cube-face" data-birth-face="time" inert>
-                  <label for="birth-time">Birth time</label>
-                  <input id="birth-time" type="time" aria-describedby="birth-time-hint" required>
-                  <small id="birth-time-hint">Local time at birthplace</small>
-                  <label class="birth-checkbox" for="birth-time-unknown">
-                    <input id="birth-time-unknown" type="checkbox">
-                    <span>I don’t know my birth time</span>
-                  </label>
-                  <button type="button" data-birth-next disabled>Next</button>
-                </div>
-                <div class="cube-face" data-birth-face="place" inert>
-                  <label for="birth-place">Birthplace</label>
-                  <input id="birth-place" type="text" maxlength="160" placeholder="City, region, country" required>
-                  <button id="birth-submit" type="submit" disabled>Review details</button>
-                </div>
-                <div class="cube-face cube-review-face" data-birth-face="review" inert>
-                  <h3 id="birth-review-title" tabindex="-1">Review your details</h3>
-                  <dl>
-                    <div><dt>Date</dt><dd id="review-date"></dd></div>
-                    <div><dt>Time</dt><dd id="review-time"></dd></div>
-                    <div><dt>Place</dt><dd id="review-place"></dd></div>
-                  </dl>
-                  <p id="birth-uncertainty" hidden>Unknown birth time means houses and angles will be omitted.</p>
-                  <p>Personalized charts are still in development.</p>
-                  <button id="birth-clear" type="button">Clear details</button>
-                </div>
-                <div class="cube-face cube-cap cube-top" aria-hidden="true"></div>
-                <div class="cube-face cube-cap cube-bottom" aria-hidden="true"></div>
+          <div class="relic-viewport" aria-hidden="true">
+            <div class="relic-stage" data-face="date">
+              <div class="relic-body">
+                <div class="relic-face relic-front"><i class="inscription inscription-sun"></i></div>
+                <div class="relic-face relic-top"><i class="inscription inscription-time"></i></div>
+                <div class="relic-face relic-right"><i class="inscription inscription-place"></i></div>
+                <div class="relic-face relic-left"><i class="inscription inscription-review"></i></div>
+                <div class="relic-face relic-back"></div>
+                <div class="relic-face relic-bottom"></div>
               </div>
             </div>
           </div>
-          <p class="birth-turn-hint">Swipe the stone or choose a face.</p>
-          <div class="birth-turns" role="group" aria-label="Choose a cube face">
+          <p class="relic-hint">Drag or swipe to turn.</p>
+          <div class="birth-turns" role="group" aria-label="Turn the stone">
             <button type="button" data-birth-turn="date" aria-pressed="true" disabled>Date</button>
             <button type="button" data-birth-turn="time" aria-pressed="false" disabled>Time</button>
             <button type="button" data-birth-turn="place" aria-pressed="false" disabled>Place</button>
+          </div>
+          <div class="birth-step" data-birth-face="date">
+            <label for="birth-date">Birth date</label>
+            <input id="birth-date" type="date" min="0001-01-01" required>
+            <button class="primary" type="button" data-birth-next disabled>Next</button>
+          </div>
+          <div class="birth-step" data-birth-face="time" hidden>
+            <label for="birth-time">Birth time</label>
+            <input id="birth-time" type="time" aria-describedby="birth-time-hint" required>
+            <small id="birth-time-hint">Local time at birthplace</small>
+            <label class="birth-checkbox" for="birth-time-unknown">
+              <input id="birth-time-unknown" type="checkbox">
+              <span>I don’t know my birth time</span>
+            </label>
+            <button class="primary" type="button" data-birth-next disabled>Next</button>
+          </div>
+          <div class="birth-step" data-birth-face="place" hidden>
+            <label for="birth-place">Birthplace</label>
+            <input id="birth-place" type="text" maxlength="160" placeholder="City, region, country" required>
+            <button id="birth-submit" type="submit" class="primary" disabled>Review details</button>
+          </div>
+          <div class="birth-step birth-review" data-birth-face="review" hidden>
+            <h3 id="birth-review-title" tabindex="-1">Review your details</h3>
+            <dl>
+              <div><dt>Date</dt><dd id="review-date"></dd></div>
+              <div><dt>Time</dt><dd id="review-time"></dd></div>
+              <div><dt>Place</dt><dd id="review-place"></dd></div>
+            </dl>
+            <p id="birth-uncertainty" hidden>Unknown birth time means houses and angles will be omitted.</p>
+            <p>Personalized charts are still in development.</p>
+            <button id="birth-clear" type="button">Clear details</button>
           </div>
         </form>
         <p id="birth-privacy">Birth details stay on this page.</p>

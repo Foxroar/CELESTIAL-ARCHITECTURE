@@ -208,26 +208,22 @@ const birthDate = $('#birth-date');
 const birthTime = $('#birth-time');
 const unknownBirthTime = $('#birth-time-unknown');
 const birthPlace = $('#birth-place');
-const cubeStage = $('.cube-stage');
-const cubeBody = $('.cube-body');
-const cubeFaces = [...birthForm.querySelectorAll('[data-birth-face]')];
+const relicStage = $('.relic-stage');
+const relicBody = $('.relic-body');
+const birthSteps = [...birthForm.querySelectorAll('[data-birth-face]')];
 const turnButtons = [...birthForm.querySelectorAll('[data-birth-turn]')];
 const nextButtons = [...birthForm.querySelectorAll('[data-birth-next]')];
 const birthFields = [birthDate, birthTime, birthPlace];
+const orientations = [[0, 0], [-90, 0], [0, -90], [0, 90]];
 let currentFace = 0;
-let quarterTurns = 0;
 
 function showBirthFace(index) {
-  // Take the shorter route around the cube, including across the last face.
-  let delta = index - currentFace;
-  if (delta > 2) delta -= 4;
-  if (delta < -2) delta += 4;
-  quarterTurns += delta;
+  const [pitch, yaw] = orientations[index];
   currentFace = index;
-  cubeStage.dataset.face = cubeFaces[index].dataset.birthFace;
-  cubeBody.style.setProperty('--turn', (12 - 90 * quarterTurns) + 'deg');
-  cubeBody.style.setProperty('--face-angle', (-90 * quarterTurns) + 'deg');
-  cubeFaces.forEach((face, i) => { face.inert = i !== index; });
+  relicStage.dataset.face = birthSteps[index].dataset.birthFace;
+  relicBody.style.setProperty('--pitch', pitch + 'deg');
+  relicBody.style.setProperty('--yaw', yaw + 'deg');
+  birthSteps.forEach((step, i) => { step.hidden = i !== index; });
   turnButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
 }
 
@@ -237,12 +233,7 @@ function syncBirthTime() {
 }
 
 function focusBirthField(index) {
-  (index === 1 && unknownBirthTime.checked ? unknownBirthTime : birthFields[index]).focus({ preventScroll: true });
-}
-
-function showIncompleteBirthField(index) {
-  showBirthFace(index);
-  birthFields[index].reportValidity();
+  (index === 1 && unknownBirthTime.checked ? unknownBirthTime : birthFields[index]).focus();
 }
 
 const now = new Date();
@@ -274,7 +265,8 @@ birthForm.addEventListener('submit', (event) => {
   birthPlace.setCustomValidity(place ? '' : 'Enter your city or town, with region and country.');
   const incomplete = birthFields.findIndex((field) => !field.validity.valid);
   if (incomplete >= 0) {
-    showIncompleteBirthField(incomplete);
+    showBirthFace(incomplete);
+    birthFields[incomplete].reportValidity();
     return;
   }
 
@@ -298,38 +290,45 @@ $('#birth-clear').addEventListener('click', () => {
 
 let dragStart;
 
-function finishCubeDrag() {
+function finishRelicDrag() {
   dragStart = undefined;
-  delete cubeStage.dataset.dragging;
-  cubeBody.style.removeProperty('--drag-angle');
+  delete relicStage.dataset.dragging;
+  relicBody.style.removeProperty('--drag-x');
+  relicBody.style.removeProperty('--drag-y');
 }
 
-cubeStage.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary || event.button !== 0 || event.target.closest('input, label, button, dd')) return;
-  dragStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  cubeStage.setPointerCapture(event.pointerId);
-});
-cubeStage.addEventListener('pointermove', (event) => {
-  if (dragStart?.id !== event.pointerId) return;
-  const dx = event.clientX - dragStart.x;
-  const dy = event.clientY - dragStart.y;
-  if (Math.abs(dx) <= Math.max(8, Math.abs(dy))) return;
-  cubeStage.dataset.dragging = '';
-  cubeBody.style.setProperty('--drag-angle', Math.max(-24, Math.min(24, dx / 4)) + 'deg');
-});
-cubeStage.addEventListener('pointerup', (event) => {
-  if (dragStart?.id !== event.pointerId) return;
-  const dx = event.clientX - dragStart.x;
-  const dy = event.clientY - dragStart.y;
-  finishCubeDrag();
-  if (Math.abs(dx) < 42 || Math.abs(dx) <= Math.abs(dy)) return;
+const dragAngle = (distance) => Math.max(-32, Math.min(32, distance / 3)) + 'deg';
 
-  const index = currentFace === 3 ? 2 : Math.max(0, Math.min(2, currentFace + (dx < 0 ? 1 : -1)));
+relicStage.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  dragStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  relicStage.setPointerCapture(event.pointerId);
+});
+relicStage.addEventListener('pointermove', (event) => {
+  if (dragStart?.id !== event.pointerId) return;
+  const dx = event.clientX - dragStart.x;
+  const dy = event.clientY - dragStart.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+  relicStage.dataset.dragging = '';
+  relicBody.style.setProperty('--drag-x', dragAngle(-dy));
+  relicBody.style.setProperty('--drag-y', dragAngle(dx));
+});
+relicStage.addEventListener('pointerup', (event) => {
+  if (dragStart?.id !== event.pointerId) return;
+  const dx = event.clientX - dragStart.x;
+  const dy = event.clientY - dragStart.y;
+  finishRelicDrag();
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 38) return;
+
+  let index = 0;
+  if (Math.abs(dx) >= Math.abs(dy)) index = dx < 0 ? 2 : 0;
+  else if (dy > 0) index = 1;
+
   if (index === currentFace) return;
   showBirthFace(index);
   turnButtons[index].focus({ preventScroll: true });
 });
-cubeStage.addEventListener('lostpointercapture', finishCubeDrag);
+relicStage.addEventListener('lostpointercapture', finishRelicDrag);
 
 syncBirthTime();
 for (const button of [...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
