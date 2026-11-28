@@ -400,3 +400,17 @@ footer span { color: var(--gold); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.birth-lookup { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0; }
+#birth-place-matches, #birth-manual-zone { margin: .65rem 0; }
+#birth-place-matches select { margin-bottom: .35rem; }
+#birth-status:empty { display: none; }
+.natal-results { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.natal-results h4 { margin: 1rem 0 0; color: var(--gold); }
+.natal-results h4 + p { margin-top: .25rem; }
+.natal-placement-list div {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem;
+  padding: .55rem 0; border-bottom: 1px solid var(--line);
+}
+.natal-placement-list dd { margin: 0; color: var(--muted); }
+@media (max-width: 45rem) { .natal-results { grid-template-columns: 1fr; } }

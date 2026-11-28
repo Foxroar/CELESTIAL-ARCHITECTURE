@@ -1,6 +1,10 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import handler from './api/reading.js';
+import reading from './api/reading.js';
+import natal from './api/natal.js';
+import places from './api/places.js';
+
+const routes = { '/api/reading': reading, '/api/natal': natal, '/api/places': places };
 
 const assets = {
   '/': ['index.html', 'text/html'],
@@ -11,8 +15,8 @@ const assets = {
 
 createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
-  if (path === '/api/reading') {
-    await handler(req, res);
+  if (Object.hasOwn(routes, path)) {
+    await routes[path](req, res);
     return;
   }
   if (!Object.hasOwn(assets, path)) {

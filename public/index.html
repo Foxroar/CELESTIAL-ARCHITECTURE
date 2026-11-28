@@ -61,7 +61,7 @@
           </div>
           <div class="birth-step" data-birth-face="date">
             <label for="birth-date">Birth date</label>
-            <input id="birth-date" type="date" min="0001-01-01" required>
+            <input id="birth-date" type="date" min="1900-01-01" required>
             <button class="primary" type="button" data-birth-next disabled>Next</button>
           </div>
           <div class="birth-step" data-birth-face="time" hidden>
@@ -86,14 +86,39 @@
               <div><dt>Time</dt><dd id="review-time"></dd></div>
               <div><dt>Place</dt><dd id="review-place"></dd></div>
             </dl>
-            <p id="birth-uncertainty" hidden>Unknown birth time means houses and angles will be omitted.</p>
-            <p>Personalized charts are still in development.</p>
+            <p id="birth-uncertainty" hidden>With an unknown birth time, the chart shows only signs that are stable across the local date.</p>
+            <div class="birth-lookup">
+              <button id="birth-find-place" type="button">Find birthplace</button>
+              <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone</button>
+            </div>
+            <div id="birth-place-matches" hidden>
+              <label for="birth-place-choice">Confirm the birthplace and time zone</label>
+              <select id="birth-place-choice"></select>
+              <small>Place lookup by <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a> and <a href="https://www.geonames.org/">GeoNames</a>.</small>
+            </div>
+            <div id="birth-manual-zone" hidden>
+              <label for="birth-zone">Birthplace time zone</label>
+              <input id="birth-zone" type="text" list="birth-zone-list" maxlength="80" placeholder="America/Toronto" spellcheck="false" autocapitalize="off">
+              <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
+            </div>
+            <p id="birth-status" role="status"></p>
+            <button id="birth-calculate" class="primary" type="button" disabled>Calculate natal chart</button>
             <button id="birth-clear" type="button">Clear details</button>
           </div>
         </form>
-        <p id="birth-privacy">Birth details stay on this page.</p>
+        <p id="birth-privacy">Birthplace search sends only the city name to a location service. Chart calculation sends the date, time, and selected time zone to this app. We don’t save your birth details or reading.</p>
         <a href="#forge">Explore the illustration</a>
       </section>
+    </section>
+    <section id="natal-chart" class="room" aria-labelledby="natal-title" hidden>
+      <div class="section-heading">
+        <h2 id="natal-title" tabindex="-1">Your natal chart</h2>
+        <p id="natal-summary"></p>
+      </div>
+      <div class="natal-results">
+        <article id="natal-interpretation" class="panel" aria-label="Symbolic synopsis"></article>
+        <article id="natal-placements" class="panel" aria-label="Calculated chart data"></article>
+      </div>
     </section>
     <section id="forge" class="room" aria-labelledby="forge-title">
       <div class="section-heading">

@@ -4,18 +4,27 @@ The Art of Conscious Becoming begins with the [permanent V0.6 product specificat
 
 ## Run locally
 
-Use Node.js 22 or later. No package installation is required.
+Use Node.js 22 or later.
 
 ```sh
+npm ci
 npm run check
 npm test
 npm run dev
 ```
 
-Open http://localhost:3000. The entrance offers a local review of birth date, local birth time (or an explicit unknown choice), and birthplace. Birth details live only in the current page and are cleared on reload or close. Visitors can open the illustrative Forge and the Garden without entering details. The Forge requests a single editorial illustration from `GET /api/reading`. The Garden keeps entries in the current browser profile, with editing, deletion and JSON export. Exported files contain the entries in plain text.
+Open http://localhost:3000. Enter birth date, local birth time or an explicit unknown choice, and birthplace on the birth stone. Review the details, confirm the result of the birthplace search or enter the IANA time zone directly, and calculate the chart.
 
-## First implementation slice
+## Natal chart
 
-The server reads the original specification for its interpretation instructions and gate questions. The synthesis orchestrator validates structured themes against a trusted source catalog, excludes facts that depend on unavailable birth time, and accepts a result only after a separate critique returns all six gates. The public route uses the fixed illustration and its editorial review. The test chart is synthetic.
+The natal endpoint calculates tropical geocentric longitudes using Astronomy Engine and converts local birth times using the confirmed IANA time zone. This version supports dates from 1900 onward and reports the ten planetary placements and major longitude aspects. An unknown time yields only sign placements stable across the local birth date. Close sign boundaries are omitted. Exact degrees and aspects are withheld, and this release does not calculate houses or angles.
 
-The repository baseline contained the specification and an introductory README. Verified natal calculations, live model generation and critique, account-backed journals, and the previously specified chart, artwork and relationship experiences still need implementation or integration with earlier source. Birthplace is entered as text and awaits geocoding and historical time-zone resolution before chart calculation. The app has no sharing routes or server storage for Garden entries.
+The synopsis builds on a curated symbolic catalog, references calculated placements or aspects, and passes through the V0.6 source validator and quality-review contract. Live AI synthesis and independent model critique are pending. The app distinguishes the synopsis from the chart data.
+
+Birthplace search sends the city name to Open-Meteo's GeoNames-based lookup. The chart endpoint receives only the date, time, and time zone. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
+
+## Forge and Garden
+
+The Forge offers an independent editorial illustration via `GET /api/reading`. The Garden keeps entries in the current browser profile and supports edits, deletion, and JSON export. Exported files contain entries in plain text.
+
+Account-backed journals, shared readings with consent, and the chart-wheel, artwork, and relationship experiences remain future work or require the earlier application source.
