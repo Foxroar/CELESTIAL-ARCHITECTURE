@@ -86,26 +86,48 @@ button:disabled { opacity: .55; cursor: default; }
 .compass-controls {
   border-radius: .55rem;
   border: 1px solid var(--line);
-  padding: 1.5rem 1rem;
-  background: radial-gradient(ellipse at center, #252043, #12162b 75%);
+  padding: clamp(1.3rem, 4vw, 2.2rem) 1rem 1.5rem;
+  background: radial-gradient(ellipse at 50% 40%, #745a3b35, transparent 62%), #11152a;
 }
 .compass-geometry {
   position: relative;
   isolation: isolate;
   aspect-ratio: 1;
-  width: min(70%, 16rem);
+  width: min(82%, 17rem);
   margin: auto;
-  border: 1px solid #dbbc8260;
-  border-radius: 50%;
-  background: radial-gradient(circle, #262341, transparent 72%);
+  border: 1px solid #b7986787;
+  border-radius: 49% 51% 48% 52% / 51% 48% 52% 49%;
+  background:
+    radial-gradient(circle at 47% 43%, transparent 48%, #100d14ab 80%),
+    linear-gradient(145deg, #e7ba7840, #231f2617 46%, #07070d8c),
+    url("/basalt.webp") center / 125%,
+    #413f3b;
+  box-shadow: inset .12rem .18rem .35rem #f4ce9660, inset -.18rem -.25rem .65rem #08070cc7,
+    0 .45rem 0 -.18rem #242027, 0 1rem 1.45rem #060712a8;
+}
+.compass-geometry::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border: 1px solid #cfaa6b75;
+  border-radius: 51% 49% 50% 50% / 49% 50% 50% 51%;
+  box-shadow: -.04rem -.07rem 0 #100d15cd, inset .06rem .06rem 0 #110c11b3;
 }
 .compass-orbit {
   position: absolute;
-  inset: 12%;
-  border: 1px solid #dbbc8248;
+  inset: 11%;
+  color: #c5a16a86;
+  border: 1px solid currentColor;
   border-radius: 50%;
-  box-shadow: 0 0 1rem #b38bdf20, inset 0 0 1rem #b38bdf20;
-  transition: border-color .4s ease, box-shadow .4s ease;
+  box-shadow: 0 0 0 .22rem #21191f91, inset 0 0 .65rem #13101ab0;
+  transition: color .45s ease, box-shadow .45s ease;
+}
+.compass-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  background: repeating-conic-gradient(from 7.5deg, currentColor 0deg 1deg, transparent 1deg 15deg);
+  mask-image: radial-gradient(transparent 61%, #000 62% 68%, transparent 69%);
 }
 .compass-triangle {
   position: absolute;
@@ -113,7 +135,7 @@ button:disabled { opacity: .55; cursor: default; }
   opacity: 0;
   transform: rotate(var(--orientation)) scale(.82);
   transition: opacity .32s ease, transform .4s ease;
-  filter: drop-shadow(0 0 .35rem currentColor);
+  filter: drop-shadow(.05rem .09rem .04rem #120e16) drop-shadow(0 0 .24rem currentColor);
 }
 .compass-triangle::before {
   content: "";
@@ -132,11 +154,15 @@ button:disabled { opacity: .55; cursor: default; }
   opacity: 1;
   transform: rotate(var(--orientation)) scale(1);
 }
+[data-perspective="shadow"] .compass-orbit { color: #b99fd0af; }
 [data-perspective="integration"] .compass-orbit {
-  border-color: #dbbc82a6;
-  box-shadow: 0 0 1.2rem #f3cd8c55, inset 0 0 2rem #c7a9ed44;
+  color: #f4cf92;
+  box-shadow: 0 0 0 .22rem #21191f91, 0 0 1.15rem #efbd784d, inset 0 0 1.3rem #d7a05d30;
 }
-.states { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.25rem; }
+.states { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.4rem; }
+.compass-controls .states button { background: #1d1c27; border-color: #bb986252; }
+.compass-controls .states button:hover { background: #312b33; }
+.compass-controls .states button[aria-pressed="true"] { background: #373031; border-color: var(--gold); }
 .panel { padding: clamp(1rem, 3vw, 2rem); background: var(--panel); border: 1px solid var(--line); border-radius: .55rem; overflow-wrap: anywhere; }
 summary { cursor: pointer; color: var(--gold); padding: .65rem 0; }
 details { border-top: 1px solid var(--line); margin-top: 1rem; }
