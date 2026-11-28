@@ -203,5 +203,56 @@ $('#export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   status.textContent = 'Garden export requested.';
 });
+const birthForm = $('#birth-form');
+const birthDate = $('#birth-date');
+const birthTime = $('#birth-time');
+const unknownBirthTime = $('#birth-time-unknown');
+const birthPlace = $('#birth-place');
+const birthReview = $('#birth-review');
+
+function syncBirthTime() {
+  birthTime.disabled = unknownBirthTime.checked;
+  birthTime.required = !unknownBirthTime.checked;
+}
+
+function showBirthForm({ clear = false } = {}) {
+  if (clear) birthForm.reset();
+  for (const selector of ['#review-date', '#review-time', '#review-place']) {
+    $(selector).textContent = '';
+  }
+  birthReview.hidden = true;
+  birthForm.hidden = false;
+  birthPlace.setCustomValidity('');
+  syncBirthTime();
+  birthDate.focus();
+}
+
+const now = new Date();
+const month = String(now.getMonth() + 1).padStart(2, '0');
+const day = String(now.getDate()).padStart(2, '0');
+birthDate.max = now.getFullYear() + '-' + month + '-' + day;
+unknownBirthTime.addEventListener('change', syncBirthTime);
+birthPlace.addEventListener('input', () => birthPlace.setCustomValidity(''));
+
+birthForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const place = birthPlace.value.trim();
+  birthPlace.setCustomValidity(place ? '' : 'Enter your city or town, with region and country.');
+  if (!birthForm.reportValidity()) return;
+
+  const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
+  $('#review-date').textContent = formatDate.format(birthDate.valueAsDate);
+  $('#review-time').textContent = unknownBirthTime.checked ? 'Unknown' : birthTime.value;
+  $('#review-place').textContent = place;
+  $('#birth-uncertainty').hidden = !unknownBirthTime.checked;
+  birthForm.hidden = true;
+  birthReview.hidden = false;
+  $('#birth-review-title').focus();
+});
+$('#birth-edit').addEventListener('click', () => showBirthForm());
+$('#birth-clear').addEventListener('click', () => showBirthForm({ clear: true }));
+syncBirthTime();
+$('#birth-submit').disabled = false;
+
 renderEntries();
 loadCompass();

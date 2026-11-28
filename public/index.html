@@ -19,14 +19,56 @@
   </header>
   <main id="content">
     <section id="entrance" class="entrance" aria-labelledby="entrance-title">
-      <div class="geometry large" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
       <div class="entrance-copy">
         <p class="eyebrow">Celestial Architecture</p>
         <h1 id="entrance-title">The Art of<br>Conscious Becoming</h1>
         <p>Enter not to discover what fate has written for you, but to explore what you may yet write for yourself.</p>
         <p>May you find clarity within your contradictions, strength within your vulnerability, and possibility within what you have yet to understand.</p>
         <p>Your architecture is the beginning. Your becoming is yours.</p>
-        <a class="button primary" href="#forge">Explore the Compass</a>
+      </div>
+      <div class="entrance-start">
+        <div class="geometry large" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+        <section id="birth-details" class="panel birth-panel" aria-labelledby="birth-details-title">
+          <h2 id="birth-details-title">Your birth details</h2>
+          <p id="birth-privacy">These details stay on this page and clear when you reload or close it.</p>
+          <form id="birth-form" autocomplete="off" aria-describedby="birth-privacy">
+            <div class="birth-fields">
+              <div>
+                <label for="birth-date">Birth date</label>
+                <input id="birth-date" type="date" min="0001-01-01" required>
+              </div>
+              <div>
+                <label for="birth-time">Birth time at birthplace</label>
+                <input id="birth-time" type="time" required>
+                <label class="birth-checkbox" for="birth-time-unknown">
+                  <input id="birth-time-unknown" type="checkbox">
+                  <span>I don’t know my birth time</span>
+                </label>
+              </div>
+            </div>
+            <label for="birth-place">Birthplace</label>
+            <input id="birth-place" type="text" maxlength="160" placeholder="City, region, country" required>
+            <div class="birth-actions">
+              <button id="birth-submit" type="submit" class="primary" disabled>Review birth details</button>
+              <a href="#forge">Explore the illustration</a>
+            </div>
+          </form>
+          <div id="birth-review" hidden>
+            <h3 id="birth-review-title" tabindex="-1">Review your details</h3>
+            <dl>
+              <div><dt>Birth date</dt><dd id="review-date"></dd></div>
+              <div><dt>Birth time</dt><dd id="review-time"></dd></div>
+              <div><dt>Birthplace</dt><dd id="review-place"></dd></div>
+            </dl>
+            <p id="birth-uncertainty" hidden>A chart with unknown birth time will omit houses, angles, and other time-sensitive details.</p>
+            <p>Personalized chart calculations are still in development. You can explore the illustrated Compass in the meantime.</p>
+            <div class="birth-actions">
+              <a class="button primary" href="#forge">Explore the illustration</a>
+              <button id="birth-edit" type="button">Edit details</button>
+              <button id="birth-clear" type="button">Clear details</button>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
     <section id="forge" class="room" aria-labelledby="forge-title">
