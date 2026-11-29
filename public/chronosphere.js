@@ -3,8 +3,22 @@ const center = size / 2;
 const rad = Math.PI / 180;
 const zodiac = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
   'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
-const planetLabels = { Sun: 'Su', Moon: 'Mo', Mercury: 'Me', Venus: 'Ve', Mars: 'Ma',
-  Jupiter: 'Ju', Saturn: 'Sa', Uranus: 'Ur', Neptune: 'Ne', Pluto: 'Pl' };
+const planetGlyphs = {
+  Sun: 'M20 12a8 8 0 1 0-16 0 8 8 0 1 0 16 0',
+  Moon: 'M17.5 3.7A9 9 0 1 0 17.5 20.3 9.4 9.4 0 0 1 17.5 3.7Z',
+  Mercury: 'M6.8 1.8Q7.4 6 12 6t5.2-4.2 M17.1 11.1a5.1 5.1 0 1 0-10.2 0 5.1 5.1 0 1 0 10.2 0 M12 16.2v6.3 M8.5 19.4h7',
+  Venus: 'M18.5 8.3a6.5 6.5 0 1 0-13 0 6.5 6.5 0 1 0 13 0 M12 14.8V23 M8 19.2h8',
+  Mars: 'M16 15.1a6.2 6.2 0 1 0-12.4 0 6.2 6.2 0 1 0 12.4 0 M14.3 10.6l6.5-6.9 M15.2 3.7h5.6v5.7',
+  Jupiter: 'M4.2 9q1.1-5.2 4.2-5.2c6 0 1.7 8.3-3 12.6h15.7 M15.8 3.6v18.5',
+  Saturn: 'M7.9 2v14.5 M3.5 7h9 M8 11q5-5.2 8.1-1.3c2.9 3.8-5.3 8.3-2.3 11.2q1.8 1.6 3.9-1.1',
+  Uranus: 'M12 1.9v14 M8.4 6.7h7.2 M4.4 3.9v11 M19.6 3.9v11 M4.4 12.5l4-5.8 M19.6 12.5l-4-5.8 M15.3 19.3a3.3 3.3 0 1 0-6.6 0 3.3 3.3 0 1 0 6.6 0',
+  Neptune: 'M12 2.2v20 M7.7 17.4h8.6 M4 4v3.5q0 5.2 8 5.2t8-5.2V4 M2 6l2-2 2 2 M18 6l2-2 2 2 M10 4.3l2-2.1 2 2.1',
+  Pluto: 'M6.7 21.2V3.1h6q5.1 0 5.1 4.5t-5.1 4.5h-6 M6.7 21.2h12',
+};
+const planetColors = {
+  Sun: '#ffd597', Moon: '#e9ecff', Mercury: '#d4b6ff', Venus: '#ffbbba', Mars: '#ffa899',
+  Jupiter: '#f6c78e', Saturn: '#e4d396', Uranus: '#a6e7e5', Neptune: '#a7caff', Pluto: '#e6baf0',
+};
 const aspectColors = { conjunction: '#f2cb89', trine: '#8ee1d5', sextile: '#76b8bd',
   square: '#dc9eac', opposition: '#b894d8' };
 
@@ -43,10 +57,20 @@ function line(ctx, points, color, width = 1, closed = false) {
 }
 
 function ring(ctx, radius, view, offset, color, width = 1, from = 0, to = 360) {
-  const steps = Math.ceil((to - from) / 4);
-  const points = Array.from({ length: steps + 1 }, (_, index) =>
-    projectLongitude(from + (to - from) * index / steps, radius, view, offset));
-  line(ctx, points, color, width);
+  const start = (from + view.rotation - 90) * rad;
+  const height = radius * Math.cos(view.tilt * rad);
+  const middle = center + offset;
+  ctx.beginPath();
+  if (to - from === 360) {
+    ctx.ellipse(center, middle, radius, height, 0, 0, Math.PI);
+    ctx.ellipse(center, middle, radius, height, 0, Math.PI, Math.PI * 2);
+    ctx.closePath();
+  } else {
+    ctx.ellipse(center, middle, radius, height, 0, start, start + (to - from) * rad);
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
 }
 
 function dot(ctx, point, radius, color) {
@@ -56,28 +80,70 @@ function dot(ctx, point, radius, color) {
   ctx.fill();
 }
 
-function drawBackground(ctx) {
-  const field = ctx.createRadialGradient(center, center - 38, 18, center, center, 375);
+function drawBackground(ctx, backdrop) {
+  const field = ctx.createRadialGradient(center, center - 38, 18, center, center, 420);
   field.addColorStop(0, '#27223c');
-  field.addColorStop(.55, '#15192c');
-  field.addColorStop(1, '#090d17');
+  field.addColorStop(.55, '#141527');
+  field.addColorStop(1, '#070914');
   ctx.fillStyle = field;
   ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 135; i += 1) {
+
+  if (backdrop?.complete && backdrop.naturalWidth) {
+    ctx.save();
+    ctx.globalAlpha = .89;
+    ctx.drawImage(backdrop, 0, 0, size, size);
+    ctx.restore();
+  }
+  const vignette = ctx.createRadialGradient(center, center, 135, center, center, 425);
+  vignette.addColorStop(0, '#090b1619');
+  vignette.addColorStop(.67, '#07091405');
+  vignette.addColorStop(1, '#05060cec');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 78; i += 1) {
     const x = (i * 1759 + i * i * 619) % size;
     const y = (i * 1171 + i * i * 641) % size;
-    dot(ctx, { x, y }, i % 13 === 0 ? 1.35 : .65, i % 5 === 0 ? '#e2c09085' : '#8ba4c348');
+    dot(ctx, { x, y }, i % 13 === 0 ? 1.3 : .6, i % 5 === 0 ? '#f4d1a388' : '#aec8e450');
+  }
+}
+
+function drawHousing(ctx) {
+  const frame = { rotation: 0, tilt: 0 };
+  const bronze = ctx.createLinearGradient(60, 30, 540, 560);
+  bronze.addColorStop(0, '#b88048');
+  bronze.addColorStop(.23, '#4f2c2d');
+  bronze.addColorStop(.46, '#e1b877');
+  bronze.addColorStop(.76, '#3d2b40');
+  bronze.addColorStop(1, '#af805a');
+
+  ring(ctx, 272, frame, 0, '#090911b8', 14);
+  ring(ctx, 273, frame, 0, bronze, 9);
+  ring(ctx, 276.5, frame, 0, '#f0c68c72', 1);
+  ring(ctx, 268.5, frame, 0, '#c0986c87', 1);
+  ring(ctx, 263, frame, 0, '#a9856088', .8);
+  for (let angle = 0; angle < 360; angle += 15) {
+    const pin = projectLongitude(angle, 273, frame);
+    const cardinal = angle % 90 === 0;
+    dot(ctx, pin, cardinal ? 5.5 : 2, '#150f1d');
+    dot(ctx, pin, cardinal ? 2.8 : .9, cardinal ? '#f1c98a' : '#c19b6c');
+    if (cardinal) ring(ctx, 259, frame, 0, '#a3eddd70', 1.6, angle - 5, angle + 5);
   }
 }
 
 function drawNatalRing(ctx, model, view) {
   const offset = -view.separation * .31;
-  ring(ctx, 241, view, offset, '#a0805570', 2);
+  const brass = ctx.createLinearGradient(120, 60, 510, 530);
+  brass.addColorStop(0, '#f6d79cc8');
+  brass.addColorStop(.38, '#7e59458f');
+  brass.addColorStop(.66, '#e8b979b5');
+  brass.addColorStop(1, '#795271ac');
+  ring(ctx, 236, view, offset, '#0b0c18df', 34);
+  ring(ctx, 247, view, offset, brass, 3);
   ring(ctx, 232, view, offset, '#e2ba806e');
   ring(ctx, 211, view, offset, '#95764d82');
   ring(ctx, 196, view, offset, '#e2ba8045');
   for (let degree = 0; degree < 360; degree += 30) {
-    ring(ctx, 250, view, offset, '#b8915f75', 2, degree + 5, degree + 25);
+    ring(ctx, 252, view, offset, '#d6b68b8d', 1.2, degree + 4, degree + 26);
   }
 
   for (const band of model.signBands) {
@@ -89,10 +155,10 @@ function drawNatalRing(ctx, model, view) {
     const end = projectLongitude(degree, 237, view, offset);
     line(ctx, [start, end], major ? '#d8ad72a8' : '#bf9b6859');
   }
-  ctx.font = '15px Georgia, serif';
+  ctx.font = '600 15px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#e7c995';
+  ctx.fillStyle = '#f7d9a5';
   for (const [index, sign] of zodiac.entries()) {
     const { x, y } = projectLongitude(index * 30 + 15, 219, view, offset);
     ctx.fillText(sign.slice(0, 3).toUpperCase(), x, y);
@@ -103,17 +169,21 @@ function drawAspects(ctx, model, view, selected) {
   const offset = 0;
   const points = new Map(model.points.map(({ body, longitude }) =>
     [body, projectLongitude(longitude, 160, view, offset)]));
-  ring(ctx, 160, view, offset, '#83d6ca48');
+  ring(ctx, 161, view, offset, '#5ecbbd52', 3);
+  ring(ctx, 157, view, offset, '#a5e9d65e', .75);
   for (const aspect of model.aspects) {
     const active = selected?.id === aspect.id || aspect.bodies.includes(selected?.body);
     const color = aspectColors[aspect.type] ?? '#b5d6ca';
-    line(ctx, aspect.bodies.map((body) => points.get(body)), color + (active ? 'ed' : '6c'), active ? 2.1 : 1.1);
+    const endpoints = aspect.bodies.map((body) => points.get(body));
+    line(ctx, endpoints, color + (active ? '3f' : '17'), active ? 8 : 3);
+    line(ctx, endpoints, color + (active ? 'fa' : '8b'), active ? 2.7 : 1.15);
   }
   for (const point of points.values()) dot(ctx, point, 2.4, '#91d3c9ad');
 }
 
 function drawImprint(ctx, model, view) {
   const offset = view.separation * .4;
+  ring(ctx, 124, view, offset, '#a78fbe63', 1);
   ring(ctx, 117, view, offset, '#ead2ae6a');
   ring(ctx, 97, view, offset, '#dcb5814c');
   ring(ctx, 67, view, offset, '#c0a29459');
@@ -133,23 +203,77 @@ function drawImprint(ctx, model, view) {
   halo.addColorStop(.22, '#f3c59149');
   halo.addColorStop(1, '#f3c59100');
   dot(ctx, point, 52, halo);
-  dot(ctx, point, 3.7, '#ffebc8');
+  const diamond = [0, 90, 180, 270].map((angle) => projectLongitude(angle, 18, view, offset));
+  line(ctx, diamond, '#efd2a78c', 1, true);
+  dot(ctx, point, 6, '#ffd99870');
+  dot(ctx, point, 3.4, '#fff3d8');
 }
 
-function drawPlanetNodes(ctx, model, view, selected) {
+const badgeRadius = 16;
+const lanes = [166, 131, 96, 61];
+const nudges = [0, -12, 12, -24, 24, -36, 36, -48, 48, -60, 60];
+
+export function getPlanetMarkers(points, view) {
   const offset = -view.separation * .31;
-  for (const item of model.points) {
-    const point = projectLongitude(item.longitude, 188, view, offset);
+  const markers = [];
+  for (const item of points) {
+    const anchor = projectLongitude(item.longitude, 192, view, offset);
+    const candidates = nudges.flatMap((nudge) =>
+      lanes.map((lane) => {
+        const badge = projectLongitude(item.longitude + nudge, lane, view, offset);
+        const clearance = Math.min(...markers.map((marker) => Math.hypot(badge.x - marker.badge.x, badge.y - marker.badge.y)));
+        return { badge, clearance };
+      }));
+    const { badge } = candidates.find(({ clearance }) => clearance >= badgeRadius * 2 + 3)
+      ?? candidates.reduce((best, candidate) => candidate.clearance > best.clearance ? candidate : best);
+    markers.push({ item, anchor, badge });
+  }
+  return markers;
+}
+
+function drawPlanetGlyph(ctx, Path, item, badge, color) {
+  ctx.save();
+  ctx.translate(badge.x - 10.2, badge.y - 10.2);
+  ctx.scale(.85, .85);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = color;
+  ctx.stroke(new Path(planetGlyphs[item.body]));
+  if (item.body === 'Sun') dot(ctx, { x: 12, y: 12 }, 1.55, color);
+  ctx.restore();
+}
+
+function drawPlanetNodes(ctx, markers, selected, Path) {
+  for (const { item, anchor, badge } of markers) {
     const active = selected?.id === item.id || selected?.bodies?.includes(item.body);
-    const labelPoint = projectLongitude(item.longitude, 178 - (model.points.indexOf(item) % 3) * 12, view, offset);
-    line(ctx, [point, labelPoint], active ? '#ffe4a9' : '#d8ac6e94');
-    dot(ctx, point, active ? 5.4 : 3.2, active ? '#ffdfa2' : '#dcb779');
-    dot(ctx, labelPoint, active ? 13.5 : 10.5, '#15182be8');
-    ctx.font = (active ? '17' : '14') + 'px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = active ? '#fff3cd' : '#e7c68c';
-    ctx.fillText(planetLabels[item.body] ?? item.body.slice(0, 1), labelPoint.x, labelPoint.y + 1);
+    const color = planetColors[item.body] ?? '#ffe3b5';
+    line(ctx, [anchor, badge], color + (active ? 'ed' : '79'), active ? 1.7 : .95);
+    dot(ctx, anchor, 6.6, '#0c0d1b');
+    dot(ctx, anchor, active ? 4.5 : 3.1, color);
+    dot(ctx, anchor, 1.15, '#fff4df');
+  }
+  for (const { item, badge } of markers) {
+    const active = selected?.id === item.id || selected?.bodies?.includes(item.body);
+    const color = planetColors[item.body] ?? '#ffe3b5';
+    if (active) {
+      ctx.save();
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = color;
+      dot(ctx, badge, badgeRadius + 2, color);
+      ctx.restore();
+    }
+    dot(ctx, badge, badgeRadius, color + (active ? 'ff' : 'ad'));
+    dot(ctx, badge, badgeRadius - 1.2, '#111321');
+    dot(ctx, badge, badgeRadius - 3.5, '#1e2033');
+    if (Path && planetGlyphs[item.body]) drawPlanetGlyph(ctx, Path, item, badge, color);
+    else {
+      ctx.font = '600 14px Georgia, serif';
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(item.body.slice(0, 2), badge.x, badge.y + 1);
+    }
   }
 }
 
@@ -167,7 +291,9 @@ export function mountChronosphere(root, chart, result) {
   const facts = [...model.placements, ...model.aspects];
   const byId = new Map(facts.map((fact) => [fact.id, fact]));
   const win = root.ownerDocument.defaultView;
+  const backdrop = ctx ? new win.Image() : null;
   let currentDrag;
+  let markers = [];
 
   const range = (name) => form.elements.namedItem(name);
   const view = () => ({
@@ -182,17 +308,20 @@ export function mountChronosphere(root, chart, result) {
     const selected = byId.get(factSelect.value);
     if (ctx) {
       ctx.setTransform(canvas.width / size, 0, 0, canvas.height / size, 0, 0);
-      drawBackground(ctx);
+      drawBackground(ctx, backdrop);
+      drawHousing(ctx);
       if (isOn('imprint')) drawImprint(ctx, model, perspective);
       if (isOn('natal')) drawNatalRing(ctx, model, perspective);
       if (isOn('aspects') && model.aspects.length) drawAspects(ctx, model, perspective, selected);
-      if (isOn('natal')) drawPlanetNodes(ctx, model, perspective, selected);
+      markers = isOn('natal') ? getPlanetMarkers(model.points, perspective) : [];
+      drawPlanetNodes(ctx, markers, selected, win.Path2D);
     }
     for (const name of ['rotation', 'tilt', 'separation']) {
       root.querySelector('[data-value="' + name + '"]').textContent = range(name).value + (name === 'separation' ? '%' : '°');
     }
     const description = selected
-      ? selected.label + '. ' + selected.description
+      ? selected.label + (selected.degree === undefined ? '' : ' · ' + (Math.floor(selected.degree * 10) / 10).toFixed(1) + '°')
+        + (selected.orb === undefined ? '' : ' · orb ' + selected.orb.toFixed(1) + '°') + '. ' + selected.description
       : model.signBands.length
         ? 'Highlighted arcs show stable signs across the local birth date. Individual degrees and aspects require a known time.'
         : 'Choose a placement or aspect to trace the geometry to its calculated source.';
@@ -219,6 +348,10 @@ export function mountChronosphere(root, chart, result) {
 
   const abort = new win.AbortController();
   const listen = (element, event, handler) => element.addEventListener(event, handler, { signal: abort.signal });
+  if (backdrop) {
+    listen(backdrop, 'load', render);
+    backdrop.src = '/chronosphere-nebula.webp';
+  }
   listen(form, 'input', render);
   listen(form, 'submit', (event) => event.preventDefault());
   listen(form, 'reset', () => win.queueMicrotask(() => { if (!abort.signal.aborted) render(); }));
@@ -248,12 +381,12 @@ export function mountChronosphere(root, chart, result) {
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width * size;
     const y = (event.clientY - rect.top) / rect.height * size;
-    const perspective = view();
     let nearest;
-    let distance = 20;
-    for (const item of model.points) {
-      const point = projectLongitude(item.longitude, 188, perspective, -perspective.separation * .31);
-      const gap = Math.hypot(point.x - x, point.y - y);
+    let distance = badgeRadius + 7;
+    for (const { item, anchor, badge } of markers) {
+      const badgeGap = Math.hypot(badge.x - x, badge.y - y);
+      const anchorGap = Math.hypot(anchor.x - x, anchor.y - y);
+      const gap = Math.min(badgeGap, anchorGap + 6);
       if (gap < distance) {
         nearest = item;
         distance = gap;

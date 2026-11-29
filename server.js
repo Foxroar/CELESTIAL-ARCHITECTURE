@@ -12,6 +12,7 @@ const assets = {
   '/birthplace.js': ['birthplace.js', 'text/javascript'],
   '/chronosphere.js': ['chronosphere.js', 'text/javascript'],
   '/styles.css': ['styles.css', 'text/css'],
+  '/chronosphere-nebula.webp': ['chronosphere-nebula.webp', 'image/webp'],
   '/basalt.webp': ['basalt.webp', 'image/webp'],
 };
 
