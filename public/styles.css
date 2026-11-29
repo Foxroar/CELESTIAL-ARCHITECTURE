@@ -401,10 +401,30 @@ footer span { color: var(--gold); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-.birth-lookup { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0; }
-#birth-place-matches, #birth-manual-zone { margin: .65rem 0; }
-#birth-place-matches select { margin-bottom: .35rem; }
+#birth-manual-zone { margin: .65rem 0; }
+.birth-place-suggestions {
+  margin: .25rem 0 .45rem;
+  padding: .2rem;
+  max-height: 13rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: #12162b;
+}
+.birth-place-suggestions li {
+  padding: .58rem .65rem;
+  border-radius: .25rem;
+  color: #f2e4cb;
+  cursor: pointer;
+}
+.birth-place-suggestions li:hover, .birth-place-suggestions li[aria-selected="true"] {
+  background: #383047;
+}
+#birth-place-status { margin: .35rem 0; font-size: .875rem; }
+#birth-place-status:empty { display: none; }
 #birth-status:empty { display: none; }
+#natal-chart { scroll-margin-top: 1rem; }
 .natal-results { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .natal-results h4 { margin: 1rem 0 0; color: var(--gold); }
 .natal-results h4 + p { margin-top: .25rem; }

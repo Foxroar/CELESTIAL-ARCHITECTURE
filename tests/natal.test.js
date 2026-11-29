@@ -84,10 +84,10 @@ test('natal endpoint handles a valid request and keeps gate notes internal', asy
   assert.equal(res.statusCode, 405);
 });
 
-test('place lookup sends only the city and preserves disambiguated matches', async (t) => {
+test('place lookup sends only the search query and preserves disambiguated matches', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(url.host, 'geocoding-api.open-meteo.com');
-    assert.equal(url.searchParams.get('name'), 'Toronto');
+    assert.equal(url.searchParams.get('name'), 'Toronto, Ontario, Canada');
     assert.equal(url.searchParams.has('date'), false);
     return Response.json({ results: [
       { name: 'Toronto', admin1: 'Ontario', country: 'Canada', timezone: 'America/Toronto' },
@@ -98,4 +98,35 @@ test('place lookup sends only the city and preserves disambiguated matches', asy
   await placesHandler(post({ place: 'Toronto, Ontario, Canada', date: j2000.date }), res);
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.body.places.map(({ timeZone }) => timeZone), ['America/Toronto', 'America/New_York']);
+});
+
+test('postal-code matches include the confirmed code and suitable time zone', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(url.searchParams.get('name'), '34102');
+    return Response.json({ results: [
+      { name: 'Naples', admin1: 'Florida', country: 'United States', timezone: 'America/New_York',
+        postcodes: ['34101', '34102'] },
+    ] });
+  });
+  const res = fakeResponse();
+  await placesHandler(post({ place: '34102' }), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.places, [{
+    label: 'Naples, Florida, United States, 34102', postalCode: '34102', timeZone: 'America/New_York',
+  }]);
+});
+
+test('place lookup falls back to the city for unsupported qualifiers without guessing a match', async (t) => {
+  const queries = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    queries.push(url.searchParams.get('name'));
+    return Response.json(queries.length === 1 ? {} : { results: [
+      { name: 'Naples', admin1: 'Florida', country: 'United States', timezone: 'America/New_York' },
+      { name: 'Naples', admin1: 'Campania', country: 'Italy', timezone: 'Europe/Rome' },
+    ] });
+  });
+  const res = fakeResponse();
+  await placesHandler(post({ place: 'Naples, custom district' }), res);
+  assert.deepEqual(queries, ['Naples, custom district', 'Naples']);
+  assert.equal(res.body.places.length, 2);
 });

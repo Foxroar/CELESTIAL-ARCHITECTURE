@@ -13,7 +13,7 @@ npm test
 npm run dev
 ```
 
-Open http://localhost:3000. Enter birth date, local birth time or an explicit unknown choice, and birthplace on the birth stone. Review the details, confirm the result of the birthplace search or enter the IANA time zone directly, and calculate the chart.
+Open http://localhost:3000. Enter birth date, local birth time or an explicit unknown choice, and birthplace on the birth stone. Choose a birthplace from the city or postal-code suggestions, or enter the IANA time zone directly. Calculate the chart from the Place step.
 
 ## Natal chart
 
@@ -21,7 +21,7 @@ The natal endpoint calculates tropical geocentric longitudes using Astronomy Eng
 
 The synopsis builds on a curated symbolic catalog, references calculated placements or aspects, and passes through the V0.6 source validator and quality-review contract. Live AI synthesis and independent model critique are pending. The app distinguishes the synopsis from the chart data.
 
-Birthplace search sends the city name to Open-Meteo's GeoNames-based lookup. The chart endpoint receives only the date, time, and time zone. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
+Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoNames-based lookup. The chart endpoint receives only the date, time, and time zone. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
 
 ## Chronosphere and Celestial Imprint
 

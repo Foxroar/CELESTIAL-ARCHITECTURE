@@ -77,38 +77,37 @@
             <button class="primary" type="button" data-birth-next disabled>Next</button>
           </div>
           <div class="birth-step" data-birth-face="place" hidden>
-            <label for="birth-place">Birthplace</label>
-            <input id="birth-place" type="text" maxlength="160" placeholder="City, region, country" required>
-            <button id="birth-submit" type="submit" class="primary" disabled>Review details</button>
+            <div id="birth-place-search">
+              <label for="birth-place">Birthplace</label>
+              <input id="birth-place" type="text" maxlength="160" placeholder="City or postal code" autocomplete="off"
+                role="combobox" aria-autocomplete="list" aria-controls="birth-place-suggestions" aria-expanded="false"
+                aria-describedby="birth-place-hint birth-place-status" required>
+              <ul id="birth-place-suggestions" class="birth-place-suggestions" role="listbox" aria-label="Matching birthplaces" hidden></ul>
+              <small id="birth-place-hint">Choose a match. Add a region or country to narrow the search.</small>
+              <p id="birth-place-status" role="status"></p>
+            </div>
+            <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone manually</button>
+            <div id="birth-manual-zone" hidden>
+              <label for="birth-zone">Birthplace time zone</label>
+              <input id="birth-zone" type="text" list="birth-zone-list" maxlength="80" placeholder="America/New_York"
+                spellcheck="false" autocapitalize="off">
+              <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
+            </div>
+            <p id="birth-status" role="status"></p>
+            <button id="birth-submit" type="submit" class="primary" disabled>Calculate natal chart</button>
           </div>
           <div class="birth-step birth-review" data-birth-face="review" hidden>
-            <h3 id="birth-review-title" tabindex="-1">Review your details</h3>
+            <h3 id="birth-review-title" tabindex="-1">Your birth details</h3>
             <dl>
               <div><dt>Date</dt><dd id="review-date"></dd></div>
               <div><dt>Time</dt><dd id="review-time"></dd></div>
               <div><dt>Place</dt><dd id="review-place"></dd></div>
             </dl>
-            <p id="birth-uncertainty" hidden>With an unknown birth time, the chart shows only signs that are stable across the local date.</p>
-            <div class="birth-lookup">
-              <button id="birth-find-place" type="button">Find birthplace</button>
-              <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone</button>
-            </div>
-            <div id="birth-place-matches" hidden>
-              <label for="birth-place-choice">Confirm the birthplace and time zone</label>
-              <select id="birth-place-choice"></select>
-              <small>Place lookup by <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a> and <a href="https://www.geonames.org/">GeoNames</a>.</small>
-            </div>
-            <div id="birth-manual-zone" hidden>
-              <label for="birth-zone">Birthplace time zone</label>
-              <input id="birth-zone" type="text" list="birth-zone-list" maxlength="80" placeholder="America/Toronto" spellcheck="false" autocapitalize="off">
-              <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
-            </div>
-            <p id="birth-status" role="status"></p>
-            <button id="birth-calculate" class="primary" type="button" disabled>Calculate natal chart</button>
+            <a class="button primary" href="#natal-chart">View your natal chart</a>
             <button id="birth-clear" type="button">Clear details</button>
           </div>
         </form>
-        <p id="birth-privacy">Birthplace search sends only the city name to a location service. Chart calculation sends the date, time, and selected time zone to this app. We don’t save your birth details or reading.</p>
+        <p id="birth-privacy">Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Chart calculation sends the date, time, and selected time zone to this app. We don’t save your birth details or reading.</p>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>

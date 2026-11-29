@@ -1,3 +1,4 @@
+import { bindBirthplaceSuggestions } from './birthplace.js';
 import { mountChronosphere } from './chronosphere.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -220,13 +221,10 @@ const turnButtons = [...birthForm.querySelectorAll('[data-birth-turn]')];
 const nextButtons = [...birthForm.querySelectorAll('[data-birth-next]')];
 const birthFields = [birthDate, birthTime, birthPlace];
 const orientations = [[0, 0], [-90, 0], [0, -90], [0, 90]];
-const findPlace = $('#birth-find-place');
 const useZone = $('#birth-use-zone');
-const placeMatches = $('#birth-place-matches');
-const placeChoice = $('#birth-place-choice');
 const manualZone = $('#birth-manual-zone');
 const zoneInput = $('#birth-zone');
-const calculate = $('#birth-calculate');
+const calculate = $('#birth-submit');
 const birthStatus = $('#birth-status');
 const chartSection = $('#natal-chart');
 const sampleButton = $('#chronosphere-example');
@@ -235,8 +233,10 @@ let activeBirthRequest;
 let sampleRequest;
 let disposeChronosphere;
 let currentFace = 0;
+let selectedPlace;
 
 function showBirthFace(index) {
+  if (index !== 2) placeSearch.hide();
   const [pitch, yaw] = orientations[index];
   currentFace = index;
   relicStage.dataset.face = birthSteps[index].dataset.birthFace;
@@ -260,7 +260,6 @@ const month = String(now.getMonth() + 1).padStart(2, '0');
 const day = String(now.getDate()).padStart(2, '0');
 birthDate.max = now.getFullYear() + '-' + month + '-' + day;
 unknownBirthTime.addEventListener('change', syncBirthTime);
-birthPlace.addEventListener('input', () => birthPlace.setCustomValidity(''));
 
 nextButtons.forEach((button, index) => {
   button.addEventListener('click', () => {
@@ -273,47 +272,18 @@ turnButtons.forEach((button, index) => {
   button.addEventListener('click', () => showBirthFace(index));
 });
 
-birthForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  if (currentFace === 3) {
-    if (!calculate.disabled) calculate.click();
-    return;
-  }
-  if (currentFace < 2) {
-    nextButtons[currentFace].click();
-    return;
-  }
-  const place = birthPlace.value.trim();
-  birthPlace.setCustomValidity(place ? '' : 'Enter your city or town, with region and country.');
-  const incomplete = birthFields.findIndex((field) => !field.validity.valid);
-  if (incomplete >= 0) {
-    showBirthFace(incomplete);
-    birthFields[incomplete].reportValidity();
-    return;
-  }
-
+function updateBirthReview(timeZone) {
   const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
   $('#review-date').textContent = formatDate.format(birthDate.valueAsDate);
   $('#review-time').textContent = unknownBirthTime.checked ? 'Unknown' : birthTime.value;
-  $('#review-place').textContent = place;
-  $('#birth-uncertainty').hidden = !unknownBirthTime.checked;
+  $('#review-place').textContent = manualZone.hidden ? selectedPlace.label : (birthPlace.value.trim() || timeZone);
   showBirthFace(3);
-  $('#birth-review-title').focus();
-});
-
-function chosenZone() {
-  return manualZone.hidden ? placeChoice.value : zoneInput.value.trim();
-}
-
-function syncCalculate() {
-  calculate.disabled = Boolean(activeBirthRequest) || !chosenZone();
 }
 
 function finishBirthRequest(controller) {
   if (activeBirthRequest !== controller) return;
   activeBirthRequest = undefined;
-  findPlace.disabled = false;
-  syncCalculate();
+  calculate.disabled = false;
 }
 
 function cancelBirthRequest() {
@@ -336,15 +306,35 @@ function clearChart() {
   $('#natal-summary').textContent = '';
 }
 
+const placeSearch = bindBirthplaceSuggestions({
+  input: birthPlace,
+  list: $('#birth-place-suggestions'),
+  status: $('#birth-place-status'),
+  lookup: (place, signal) => postBirth('/api/places', { place }, signal),
+  onEdit: () => {
+    selectedPlace = undefined;
+    birthPlace.setCustomValidity('');
+    cancelBirthRequest();
+    clearChart();
+    birthStatus.textContent = '';
+  },
+  onSelect: (place) => {
+    selectedPlace = place;
+    birthPlace.setCustomValidity('');
+    birthStatus.textContent = '';
+  },
+});
+
 function resetBirthLookup() {
   cancelBirthRequest();
-  placeChoice.replaceChildren();
-  placeMatches.hidden = true;
+  placeSearch.reset();
+  selectedPlace = undefined;
   manualZone.hidden = true;
+  birthPlace.required = true;
+  zoneInput.required = false;
   zoneInput.value = '';
   useZone.setAttribute('aria-expanded', 'false');
   birthStatus.textContent = '';
-  syncCalculate();
 }
 
 async function postBirth(path, data, signal) {
@@ -354,8 +344,10 @@ async function postBirth(path, data, signal) {
     body: JSON.stringify(data),
     signal,
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.message ?? 'This request could not be completed.');
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) {
+    throw new Error(result?.message ?? 'The service could not complete your request. Please try again.');
+  }
   return result;
 }
 
@@ -363,45 +355,21 @@ function startBirthRequest(message) {
   cancelBirthRequest();
   const controller = new AbortController();
   activeBirthRequest = controller;
-  findPlace.disabled = true;
-  syncCalculate();
+  calculate.disabled = true;
   birthStatus.textContent = message;
   return controller;
 }
 
 useZone.addEventListener('click', () => {
   cancelBirthRequest();
+  clearChart();
   manualZone.hidden = !manualZone.hidden;
   useZone.setAttribute('aria-expanded', String(!manualZone.hidden));
-  placeMatches.hidden = !manualZone.hidden || !placeChoice.options.length;
+  birthPlace.required = manualZone.hidden;
+  zoneInput.required = !manualZone.hidden;
+  placeSearch.hide();
   birthStatus.textContent = '';
-  syncCalculate();
-  if (!manualZone.hidden) zoneInput.focus();
-});
-
-findPlace.addEventListener('click', async () => {
-  resetBirthLookup();
-  const controller = startBirthRequest('Looking up the birthplace…');
-  try {
-    const { places } = await postBirth('/api/places', { place: birthPlace.value.trim() }, controller.signal);
-    if (controller.signal.aborted) return;
-    if (!places.length) {
-      birthStatus.textContent = 'No matching birthplace. Edit the city name or enter its time zone directly.';
-      return;
-    }
-    placeChoice.append(element('option', 'Choose a birthplace', { value: '' }));
-    for (const place of places) {
-      placeChoice.append(element('option', place.label + ' · ' + place.timeZone, { value: place.timeZone }));
-    }
-    if (places.length === 1) placeChoice.selectedIndex = 1;
-    placeMatches.hidden = false;
-    birthStatus.textContent = 'Confirm the birthplace before calculating.';
-    placeChoice.focus();
-  } catch (error) {
-    if (!controller.signal.aborted) birthStatus.textContent = error.message;
-  } finally {
-    finishBirthRequest(controller);
-  }
+  (manualZone.hidden ? birthPlace : zoneInput).focus();
 });
 
 function renderNatal({ chart, result }, { example = false } = {}) {
@@ -457,7 +425,8 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   disposeChronosphere?.();
   disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result);
   chartSection.hidden = false;
-  $('#natal-title').focus();
+  chartSection.scrollIntoView?.({ block: 'start' });
+  $('#natal-title').focus({ preventScroll: true });
 }
 
 sampleButton.addEventListener('click', async () => {
@@ -484,16 +453,39 @@ sampleButton.addEventListener('click', async () => {
   }
 });
 
-calculate.addEventListener('click', async () => {
-  const timeZone = chosenZone();
-  if (!timeZone) return;
+birthForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (currentFace < 2) {
+    nextButtons[currentFace].click();
+    return;
+  }
+  if (currentFace !== 2 || activeBirthRequest) return;
+
+  const incomplete = birthFields.findIndex((field) => !field.validity.valid);
+  if (incomplete >= 0) {
+    showBirthFace(incomplete);
+    birthFields[incomplete].reportValidity();
+    return;
+  }
+
+  const timeZone = manualZone.hidden ? selectedPlace?.timeZone : zoneInput.value.trim();
+  if (!timeZone) {
+    birthStatus.textContent = manualZone.hidden
+      ? 'Choose a matching birthplace from the suggestions, or enter the time zone manually.'
+      : 'Enter the time zone at your birthplace to calculate.';
+    (manualZone.hidden ? birthPlace : zoneInput).focus();
+    return;
+  }
+
   clearChart();
+  placeSearch.hide();
   const controller = startBirthRequest('Calculating your natal chart…');
   try {
     const response = await postBirth('/api/natal', {
       date: birthDate.value, time: unknownBirthTime.checked ? null : birthTime.value, timeZone,
     }, controller.signal);
     if (controller.signal.aborted) return;
+    updateBirthReview(response.chart.timeZone);
     renderNatal(response);
     birthStatus.textContent = 'Your natal chart is ready.';
   } catch (error) {
@@ -503,28 +495,25 @@ calculate.addEventListener('click', async () => {
   }
 });
 
-for (const control of [placeChoice, zoneInput]) {
-  control.addEventListener('input', () => {
-    cancelBirthRequest();
-    clearChart();
-    birthStatus.textContent = '';
-    syncCalculate();
-  });
-}
+zoneInput.addEventListener('input', () => {
+  cancelBirthRequest();
+  clearChart();
+  birthStatus.textContent = '';
+});
 for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
   $('#birth-zone-list').append(element('option', undefined, { value: zone }));
 }
 birthForm.addEventListener('input', ({ target }) => {
-  if (!birthFields.includes(target) && target !== unknownBirthTime) return;
-  resetBirthLookup();
+  if (target !== birthDate && target !== birthTime && target !== unknownBirthTime) return;
+  cancelBirthRequest();
   clearChart();
+  birthStatus.textContent = '';
 });
 $('#birth-clear').addEventListener('click', () => {
   birthForm.reset();
   resetBirthLookup();
   clearChart();
   for (const selector of ['#review-date', '#review-time', '#review-place']) $(selector).textContent = '';
-  $('#birth-uncertainty').hidden = true;
   birthPlace.setCustomValidity('');
   syncBirthTime();
   showBirthFace(0);
