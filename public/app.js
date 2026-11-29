@@ -1,3 +1,5 @@
+import { mountChronosphere } from './chronosphere.js';
+
 const $ = (selector) => document.querySelector(selector);
 function element(tag, text, attrs = {}) {
   const node = document.createElement(tag);
@@ -227,7 +229,11 @@ const zoneInput = $('#birth-zone');
 const calculate = $('#birth-calculate');
 const birthStatus = $('#birth-status');
 const chartSection = $('#natal-chart');
+const sampleButton = $('#chronosphere-example');
+const sampleStatus = $('#chronosphere-example-status');
 let activeBirthRequest;
+let sampleRequest;
+let disposeChronosphere;
 let currentFace = 0;
 
 function showBirthFace(index) {
@@ -318,6 +324,12 @@ function cancelBirthRequest() {
 }
 
 function clearChart() {
+  sampleRequest?.abort();
+  sampleRequest = undefined;
+  sampleButton.disabled = false;
+  sampleStatus.textContent = '';
+  disposeChronosphere?.();
+  disposeChronosphere = undefined;
   chartSection.hidden = true;
   $('#natal-interpretation').replaceChildren();
   $('#natal-placements').replaceChildren();
@@ -392,7 +404,8 @@ findPlace.addEventListener('click', async () => {
   }
 });
 
-function renderNatal({ chart, result }) {
+function renderNatal({ chart, result }, { example = false } = {}) {
+  $('#natal-title').textContent = example ? 'Sample natal chart' : 'Your natal chart';
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
   const aspects = chart.facts.filter(({ kind }) => kind === 'aspect');
   $('#natal-summary').textContent = chart.birthTimeKnown
@@ -441,9 +454,35 @@ function renderNatal({ chart, result }) {
   } else {
     synopsis.append(element('p', result.message));
   }
+  disposeChronosphere?.();
+  disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result);
   chartSection.hidden = false;
   $('#natal-title').focus();
 }
+
+sampleButton.addEventListener('click', async () => {
+  cancelBirthRequest();
+  clearChart();
+  const controller = new AbortController();
+  sampleRequest = controller;
+  sampleButton.disabled = true;
+  sampleStatus.textContent = 'Opening the sample chart…';
+  try {
+    const response = await postBirth('/api/natal', {
+      date: '2000-01-01', time: '12:00', timeZone: 'UTC',
+    }, controller.signal);
+    if (controller.signal.aborted) return;
+    renderNatal(response, { example: true });
+    sampleStatus.textContent = '';
+  } catch (error) {
+    if (!controller.signal.aborted) sampleStatus.textContent = error.message;
+  } finally {
+    if (sampleRequest === controller) {
+      sampleRequest = undefined;
+      sampleButton.disabled = false;
+    }
+  }
+});
 
 calculate.addEventListener('click', async () => {
   const timeZone = chosenZone();

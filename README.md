@@ -23,8 +23,12 @@ The synopsis builds on a curated symbolic catalog, references calculated placeme
 
 Birthplace search sends the city name to Open-Meteo's GeoNames-based lookup. The chart endpoint receives only the date, time, and time zone. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
 
+## Chronosphere and Celestial Imprint
+
+Open the Chronosphere with a calculated chart or the sample chart. Its natal and aspect layers use the same facts as the placement table. Rotate, tilt, separate layers, and select a placement or aspect to trace it to the chart. The artistic Celestial Imprint echoes the selected birth chart and can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
+
 ## Forge and Garden
 
 The Forge offers an independent editorial illustration via `GET /api/reading`. The Garden keeps entries in the current browser profile and supports edits, deletion, and JSON export. Exported files contain entries in plain text.
 
-Account-backed journals, shared readings with consent, and the chart-wheel, artwork, and relationship experiences remain future work or require the earlier application source.
+Account-backed journals, shared readings with consent, and the remaining chart layers, artwork, and relationship experiences remain future work or require the earlier application source.

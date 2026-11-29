@@ -9,6 +9,7 @@ const routes = { '/api/reading': reading, '/api/natal': natal, '/api/places': pl
 const assets = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/chronosphere.js': ['chronosphere.js', 'text/javascript'],
   '/styles.css': ['styles.css', 'text/css'],
   '/basalt.webp': ['basalt.webp', 'image/webp'],
 };
