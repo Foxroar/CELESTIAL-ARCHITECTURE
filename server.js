@@ -1,17 +1,24 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import handler from './api/reading.js';
+import reading from './api/reading.js';
+import natal from './api/natal.js';
+import places from './api/places.js';
+
+const routes = { '/api/reading': reading, '/api/natal': natal, '/api/places': places };
 
 const assets = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/birthplace.js': ['birthplace.js', 'text/javascript'],
+  '/chronosphere.js': ['chronosphere.js', 'text/javascript'],
   '/styles.css': ['styles.css', 'text/css'],
+  '/basalt.webp': ['basalt.webp', 'image/webp'],
 };
 
 createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
-  if (path === '/api/reading') {
-    await handler(req, res);
+  if (Object.hasOwn(routes, path)) {
+    await routes[path](req, res);
     return;
   }
   if (!Object.hasOwn(assets, path)) {
@@ -21,7 +28,7 @@ createServer(async (req, res) => {
   const [file, type] = assets[path];
   try {
     const bytes = await readFile(new URL('./public/' + file, import.meta.url));
-    res.writeHead(200, { 'Content-Type': type + '; charset=utf-8' }).end(bytes);
+    res.writeHead(200, { 'Content-Type': type.startsWith('image/') ? type : type + '; charset=utf-8' }).end(bytes);
   } catch {
     res.writeHead(500).end('Page unavailable.');
   }

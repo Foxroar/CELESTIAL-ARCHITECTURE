@@ -13,20 +13,148 @@
   <header class="site-header">
     <a class="wordmark" href="#entrance">Celestial Architecture</a>
     <nav aria-label="Main navigation">
+      <a href="#birth-details">Birth details</a>
       <a href="#forge">The Forge</a>
       <a href="#garden">The Garden</a>
     </nav>
   </header>
   <main id="content">
     <section id="entrance" class="entrance" aria-labelledby="entrance-title">
-      <div class="geometry large" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
       <div class="entrance-copy">
+        <div class="entrance-emblem" aria-hidden="true">
+          <span class="emblem-ring"></span>
+          <span class="emblem-ring emblem-ring-inner"></span>
+          <span class="emblem-petal emblem-petal-north"></span>
+          <span class="emblem-petal emblem-petal-east"></span>
+          <span class="emblem-petal emblem-petal-south"></span>
+          <span class="emblem-petal emblem-petal-west"></span>
+          <span class="emblem-triangle"></span>
+          <span class="emblem-triangle emblem-triangle-inverse"></span>
+          <span class="emblem-center"></span>
+        </div>
         <p class="eyebrow">Celestial Architecture</p>
         <h1 id="entrance-title">The Art of<br>Conscious Becoming</h1>
         <p>Enter not to discover what fate has written for you, but to explore what you may yet write for yourself.</p>
         <p>May you find clarity within your contradictions, strength within your vulnerability, and possibility within what you have yet to understand.</p>
         <p>Your architecture is the beginning. Your becoming is yours.</p>
-        <a class="button primary" href="#forge">Explore the Compass</a>
+        <button id="chronosphere-example" type="button">Explore a sample Chronosphere</button>
+        <p id="chronosphere-example-status" role="status"></p>
+      </div>
+      <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
+        <h2 id="birth-details-title">Your birth details</h2>
+        <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
+          <div class="relic-viewport" aria-hidden="true">
+            <div class="relic-stage" data-face="date">
+              <div class="relic-body">
+                <div class="relic-face relic-front"><i class="inscription inscription-sun"></i></div>
+                <div class="relic-face relic-top"><i class="inscription inscription-time"></i></div>
+                <div class="relic-face relic-right"><i class="inscription inscription-place"></i></div>
+                <div class="relic-face relic-left"><i class="inscription inscription-review"></i></div>
+                <div class="relic-face relic-back"></div>
+                <div class="relic-face relic-bottom"></div>
+              </div>
+            </div>
+          </div>
+          <p class="relic-hint">Drag or swipe to turn.</p>
+          <div class="birth-turns" role="group" aria-label="Turn the stone">
+            <button type="button" data-birth-turn="date" aria-pressed="true" disabled>Date</button>
+            <button type="button" data-birth-turn="time" aria-pressed="false" disabled>Time</button>
+            <button type="button" data-birth-turn="place" aria-pressed="false" disabled>Place</button>
+          </div>
+          <div class="birth-step" data-birth-face="date">
+            <label for="birth-date">Birth date</label>
+            <input id="birth-date" type="date" min="1900-01-01" required>
+            <button class="primary" type="button" data-birth-next disabled>Next</button>
+          </div>
+          <div class="birth-step" data-birth-face="time" hidden>
+            <label for="birth-time">Birth time</label>
+            <input id="birth-time" type="time" aria-describedby="birth-time-hint" required>
+            <small id="birth-time-hint">Local time at birthplace</small>
+            <label class="birth-checkbox" for="birth-time-unknown">
+              <input id="birth-time-unknown" type="checkbox">
+              <span>I don’t know my birth time</span>
+            </label>
+            <button class="primary" type="button" data-birth-next disabled>Next</button>
+          </div>
+          <div class="birth-step" data-birth-face="place" hidden>
+            <div id="birth-place-search">
+              <label for="birth-place">Birthplace</label>
+              <input id="birth-place" type="text" maxlength="160" placeholder="City or postal code" autocomplete="off"
+                role="combobox" aria-autocomplete="list" aria-controls="birth-place-suggestions" aria-expanded="false"
+                aria-describedby="birth-place-hint birth-place-status" required>
+              <ul id="birth-place-suggestions" class="birth-place-suggestions" role="listbox" aria-label="Matching birthplaces" hidden></ul>
+              <small id="birth-place-hint">Choose a match. Add a region or country to narrow the search.</small>
+              <p id="birth-place-status" role="status"></p>
+            </div>
+            <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone manually</button>
+            <div id="birth-manual-zone" hidden>
+              <label for="birth-zone">Birthplace time zone</label>
+              <input id="birth-zone" type="text" list="birth-zone-list" maxlength="80" placeholder="America/New_York"
+                spellcheck="false" autocapitalize="off">
+              <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
+            </div>
+            <p id="birth-status" role="status"></p>
+            <button id="birth-submit" type="submit" class="primary" disabled>Calculate natal chart</button>
+          </div>
+          <div class="birth-step birth-review" data-birth-face="review" hidden>
+            <h3 id="birth-review-title" tabindex="-1">Your birth details</h3>
+            <dl>
+              <div><dt>Date</dt><dd id="review-date"></dd></div>
+              <div><dt>Time</dt><dd id="review-time"></dd></div>
+              <div><dt>Place</dt><dd id="review-place"></dd></div>
+            </dl>
+            <a class="button primary" href="#natal-chart">View your natal chart</a>
+            <button id="birth-clear" type="button">Clear details</button>
+          </div>
+        </form>
+        <p id="birth-privacy">Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Chart calculation sends the date, time, and selected time zone to this app. We don’t save your birth details or reading.</p>
+        <a href="#forge">Explore the illustration</a>
+      </section>
+    </section>
+    <section id="natal-chart" class="room" aria-labelledby="natal-title" hidden>
+      <div class="section-heading">
+        <h2 id="natal-title" tabindex="-1">Your natal chart</h2>
+        <p id="natal-summary"></p>
+      </div>
+      <section id="chronosphere" class="chronosphere panel" aria-labelledby="chronosphere-title" hidden>
+        <div class="section-heading">
+          <h3 id="chronosphere-title">The Chronosphere</h3>
+          <p>Explore the calculated chart as layered geometry. Drag the instrument to turn it.</p>
+        </div>
+        <div class="chronosphere-layout">
+          <canvas width="1200" height="1200" role="img" aria-label="Layered natal geometry. Chart placements and aspects are listed beside and below the instrument."></canvas>
+          <form class="chronosphere-options">
+            <div data-chronosphere-controls>
+              <fieldset class="chronosphere-layers">
+                <legend>Layers</legend>
+                <label><input name="natal" type="checkbox" checked> Natal foundation</label>
+                <label><input name="aspects" type="checkbox" checked> Aspect geometry</label>
+                <label><input name="imprint" type="checkbox" checked> Celestial Imprint</label>
+              </fieldset>
+              <div class="chronosphere-sliders">
+                <label for="chronosphere-rotation">Rotation <span data-value="rotation" aria-hidden="true"></span></label>
+                <input id="chronosphere-rotation" name="rotation" type="range" min="0" max="360" value="0">
+                <label for="chronosphere-tilt">Tilt <span data-value="tilt" aria-hidden="true"></span></label>
+                <input id="chronosphere-tilt" name="tilt" type="range" min="0" max="55" value="20">
+                <label for="chronosphere-separation">Layer separation <span data-value="separation" aria-hidden="true"></span></label>
+                <input id="chronosphere-separation" name="separation" type="range" min="0" max="100" value="0">
+              </div>
+            </div>
+            <label for="chronosphere-fact">Trace the geometry</label>
+            <select id="chronosphere-fact" data-chronosphere-fact></select>
+            <p data-chronosphere-detail aria-live="polite"></p>
+            <a href="#natal-interpretation" data-chronosphere-reading hidden>Read Gift, Shadow, and Direction</a>
+            <div class="chronosphere-actions">
+              <button type="button" data-chronosphere-download>Download Imprint</button>
+              <button type="reset">Reset view</button>
+            </div>
+            <p class="chronosphere-note">The inner Imprint is an artistic pattern derived from the chart. The instrument shows the birth chart at a fixed moment.</p>
+          </form>
+        </div>
+      </section>
+      <div class="natal-results">
+        <article id="natal-interpretation" class="panel" aria-label="Symbolic synopsis"></article>
+        <article id="natal-placements" class="panel" aria-label="Calculated chart data"></article>
       </div>
     </section>
     <section id="forge" class="room" aria-labelledby="forge-title">
@@ -37,7 +165,12 @@
       </div>
       <div class="compass">
         <div class="compass-controls">
-          <div class="geometry small" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+          <div class="compass-geometry" data-perspective="strength" role="img"
+            aria-label="Strength: an upright triangle.">
+            <span class="compass-orbit" aria-hidden="true"></span>
+            <span class="compass-triangle compass-triangle-strength" aria-hidden="true"></span>
+            <span class="compass-triangle compass-triangle-shadow" aria-hidden="true"></span>
+          </div>
           <div class="states" role="group" aria-label="Compass perspectives">
             <button type="button" aria-pressed="true" aria-controls="theme" data-state="strength">Strength</button>
             <button type="button" aria-pressed="false" aria-controls="theme" data-state="shadow">Shadow</button>
