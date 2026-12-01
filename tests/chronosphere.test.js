@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateNatalChart } from '../lib/natal-chart.js';
-import { getChronosphereGeometry, projectLongitude } from '../public/chronosphere.js';
+import { getChronosphereGeometry, getPlanetMarkers, projectLongitude } from '../public/chronosphere.js';
 
 test('Chronosphere draws placements and joins only calculated aspect endpoints', () => {
   const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC' });
@@ -30,4 +30,19 @@ test('rotation, tilt, and separation project chart bearings without changing the
   const tilted = projectLongitude(0, 120, { rotation: 0, tilt: 60 }, 30);
   assert.equal(tilted.x, 300);
   assert.ok(Math.abs(tilted.y - 270) < 1e-9);
+});
+
+test('crowded planet badges separate without moving the calculated longitude anchors', () => {
+  const view = { rotation: 72, tilt: 55, separation: 95 };
+  const points = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']
+    .map((body) => ({ body, longitude: 120 }));
+  const markers = getPlanetMarkers(points, view);
+  const anchor = projectLongitude(120, 192, view, -view.separation * .31);
+  for (const [i, marker] of markers.entries()) {
+    assert.deepEqual(marker.anchor, anchor);
+    assert.equal(marker.item, points[i]);
+    for (const other of markers.slice(i + 1)) {
+      assert.ok(Math.hypot(marker.badge.x - other.badge.x, marker.badge.y - other.badge.y) >= 32);
+    }
+  }
 });
