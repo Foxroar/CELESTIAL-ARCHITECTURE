@@ -277,130 +277,186 @@ function drawPlanetNodes(ctx, markers, selected, Path) {
   }
 }
 
-export function mountChronosphere(root, chart, result) {
+const initialView = { rotation: 0, tilt: 20, separation: 0, aspects: 0, imprint: 0 };
+const closestRotation = (from, to) => from + (((to - from + 180) % 360 + 360) % 360 - 180);
+
+export function planChronosphere(chart, result) {
   const model = getChronosphereGeometry(chart);
+  const theme = result.status === 'ready' ? result.reading.themes[0] : null;
+  const cited = new Set(theme?.evidenceReferences);
+  const focus = model.placements.find(({ id }) => cited.has(id)) ?? model.placements[0];
+  const attention = (aspect) => Number(cited.has(aspect.id)) * 2 + Number(aspect.bodies.includes(focus?.body));
+  const aspect = [...model.aspects].sort((a, b) => attention(b) - attention(a) || a.orb - b.orb)[0];
+  const originRotation = Number.isFinite(focus?.longitude) ? closestRotation(0, -focus.longitude) : 26;
+  const phases = [{
+    title: 'Natal foundation',
+    detail: model.signBands.length
+      ? 'The gold arcs show signs that stayed stable across the local birth date. The exact positions are uncertain without a birth time.'
+      : focus ? focus.label + ' comes forward on the engraved birth ring.' : 'The engraved ring holds the available birth-chart geometry.',
+    selected: focus, duration: 8000,
+    view: { ...initialView, rotation: originRotation, tilt: 12 },
+  }];
+  if (aspect) {
+    const endpoint = model.points.find(({ body }) => body === aspect.bodies[1]);
+    phases.push({
+      title: 'Aspect geometry',
+      detail: aspect.label + ' · ' + aspect.orb.toFixed(1) + '° orb. The illuminated line connects the two calculated positions.',
+      selected: aspect, duration: 10000,
+      view: { rotation: closestRotation(originRotation, -endpoint.longitude), tilt: 34, separation: 52, aspects: 1, imprint: 0 },
+    });
+  }
+  const lastView = phases.at(-1).view;
+  phases.push({
+    title: 'Celestial Imprint',
+    detail: 'The layers settle around an artistic pattern derived from the chart.',
+    duration: 9000,
+    view: { ...lastView, rotation: lastView.rotation + 24, tilt: 20, separation: 0, imprint: 1 },
+  });
+  return { model, phases, cited };
+}
+
+export function chronosphereFrame(phases, elapsed) {
+  let start = initialView;
+  let remaining = elapsed;
+  for (const [index, phase] of phases.entries()) {
+    if (remaining <= phase.duration || index === phases.length - 1) {
+      const t = Math.max(0, Math.min(1, remaining / (phase.duration * .72)));
+      const eased = t * t * (3 - 2 * t);
+      const view = Object.fromEntries(Object.keys(initialView).map((key) =>
+        [key, start[key] + (phase.view[key] - start[key]) * eased]));
+      return { phase, view };
+    }
+    remaining -= phase.duration;
+    start = phase.view;
+  }
+}
+
+export function mountChronosphere(root, chart, result) {
+  const { model, phases, cited } = planChronosphere(chart, result);
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const controls = root.querySelector('[data-chronosphere-controls]');
+  const heading = root.querySelector('[data-chronosphere-phase]');
   const detail = root.querySelector('[data-chronosphere-detail]');
   const readingLink = root.querySelector('[data-chronosphere-reading]');
-  const factSelect = root.querySelector('[data-chronosphere-fact]');
-  const form = root.querySelector('form');
+  const play = root.querySelector('[data-chronosphere-play]');
   const download = root.querySelector('[data-chronosphere-download]');
-  const theme = result.status === 'ready' ? result.reading.themes[0] : null;
-  const facts = [...model.placements, ...model.aspects];
-  const byId = new Map(facts.map((fact) => [fact.id, fact]));
   const win = root.ownerDocument.defaultView;
   const backdrop = ctx ? new win.Image() : null;
-  let currentDrag;
-  let markers = [];
-
-  const range = (name) => form.elements.namedItem(name);
-  const view = () => ({
-    rotation: Number(range('rotation').value),
-    tilt: Number(range('tilt').value),
-    separation: Number(range('separation').value),
-  });
-  const isOn = (name) => range(name).checked;
-
-  function render() {
-    const perspective = view();
-    const selected = byId.get(factSelect.value);
-    if (ctx) {
-      ctx.setTransform(canvas.width / size, 0, 0, canvas.height / size, 0, 0);
-      drawBackground(ctx, backdrop);
-      drawHousing(ctx);
-      if (isOn('imprint')) drawImprint(ctx, model, perspective);
-      if (isOn('natal')) drawNatalRing(ctx, model, perspective);
-      if (isOn('aspects') && model.aspects.length) drawAspects(ctx, model, perspective, selected);
-      markers = isOn('natal') ? getPlanetMarkers(model.points, perspective) : [];
-      drawPlanetNodes(ctx, markers, selected, win.Path2D);
-    }
-    for (const name of ['rotation', 'tilt', 'separation']) {
-      root.querySelector('[data-value="' + name + '"]').textContent = range(name).value + (name === 'separation' ? '%' : '°');
-    }
-    const description = selected
-      ? selected.label + (selected.degree === undefined ? '' : ' · ' + (Math.floor(selected.degree * 10) / 10).toFixed(1) + '°')
-        + (selected.orb === undefined ? '' : ' · orb ' + selected.orb.toFixed(1) + '°') + '. ' + selected.description
-      : model.signBands.length
-        ? 'Highlighted arcs show stable signs across the local birth date. Individual degrees and aspects require a known time.'
-        : 'Choose a placement or aspect to trace the geometry to its calculated source.';
-    if (detail.textContent !== description) detail.textContent = description;
-    readingLink.hidden = !selected || !theme?.evidenceReferences.includes(selected.id);
-  }
-
-  const option = (label, value) => {
-    const entry = root.ownerDocument.createElement('option');
-    entry.textContent = label;
-    entry.value = value;
-    return entry;
-  };
-  form.reset();
-  range('aspects').disabled = !model.aspects.length;
-  range('aspects').checked = model.aspects.length > 0;
-  factSelect.replaceChildren(option('Select a placement or aspect', ''));
-  for (const fact of facts) factSelect.append(option(fact.label, fact.id));
-  download.disabled = !ctx;
-  root.hidden = false;
-  controls.hidden = !ctx;
-  canvas.hidden = !ctx;
-  render();
-
+  const motion = win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const abort = new win.AbortController();
   const listen = (element, event, handler) => element.addEventListener(event, handler, { signal: abort.signal });
+  const duration = phases.reduce((sum, phase) => sum + phase.duration, 0);
+  let elapsed = 0;
+  let still = 0;
+  let animating = false;
+  let request;
+  let previous;
+  let lastDraw = 0;
+  let currentPhase;
+
+  function paint(target, context, view, selected) {
+    context.setTransform(target.width / size, 0, 0, target.height / size, 0, 0);
+    drawBackground(context, backdrop);
+    drawHousing(context);
+    for (const [opacity, layer] of [[view.imprint, drawImprint], [1, drawNatalRing], [view.aspects, drawAspects]]) {
+      if (!opacity) continue;
+      context.save();
+      context.globalAlpha = opacity;
+      layer(context, model, view, selected);
+      context.restore();
+    }
+    drawPlanetNodes(context, getPlanetMarkers(model.points, view), selected, win.Path2D);
+  }
+
+  function render() {
+    const frame = motion?.matches || !ctx
+      ? { phase: phases[still], view: phases[still].view }
+      : chronosphereFrame(phases, elapsed);
+    const { phase, view } = frame;
+    if (ctx) paint(canvas, ctx, view, phase.selected);
+    if (currentPhase !== phase) {
+      currentPhase = phase;
+      heading.textContent = phase.title;
+      detail.textContent = phase.detail;
+      readingLink.hidden = !cited.has(phase.selected?.id);
+    }
+  }
+
+  function updatePlay() {
+    const stepping = motion?.matches || !ctx;
+    play.textContent = stepping
+      ? (still === phases.length - 1 ? 'Replay stills' : 'Next view')
+      : animating ? 'Pause' : elapsed >= duration ? 'Replay guided view' : elapsed ? 'Resume' : 'Begin guided view';
+  }
+
+  function tick(now) {
+    if (!animating) return;
+    if (previous !== undefined) elapsed = Math.min(duration, elapsed + Math.min(100, now - previous));
+    previous = now;
+    if (now - lastDraw >= 32 || elapsed === duration) {
+      render();
+      lastDraw = now;
+    }
+    if (elapsed === duration) {
+      animating = false;
+      updatePlay();
+    } else request = win.requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    animating = false;
+    if (request !== undefined) win.cancelAnimationFrame(request);
+    request = undefined;
+    previous = undefined;
+  }
+
+  root.hidden = false;
+  controls.hidden = false;
+  canvas.hidden = !ctx;
+  download.disabled = !ctx;
   if (backdrop) {
     listen(backdrop, 'load', render);
     backdrop.src = '/chronosphere-nebula.webp';
   }
-  listen(form, 'input', render);
-  listen(form, 'submit', (event) => event.preventDefault());
-  listen(form, 'reset', () => win.queueMicrotask(() => { if (!abort.signal.aborted) render(); }));
-  listen(factSelect, 'change', () => {
-    const selected = byId.get(factSelect.value);
-    if (selected) range(selected.kind === 'aspect' ? 'aspects' : 'natal').checked = true;
-    render();
-  });
+  render();
+  updatePlay();
 
-  listen(canvas, 'pointerdown', (event) => {
-    if (event.button !== 0 || !event.isPrimary) return;
-    currentDrag = { id: event.pointerId, x: event.clientX, rotation: view().rotation };
-    canvas.setPointerCapture(event.pointerId);
-  });
-  listen(canvas, 'pointermove', (event) => {
-    if (currentDrag?.id !== event.pointerId) return;
-    const delta = Math.round((event.clientX - currentDrag.x) * .85);
-    if (Math.abs(delta) < 3) return;
-    range('rotation').value = String(((currentDrag.rotation + delta) % 360 + 360) % 360);
-    render();
-  });
-  listen(canvas, 'pointerup', (event) => {
-    if (currentDrag?.id !== event.pointerId) return;
-    const isTap = Math.abs(currentDrag.x - event.clientX) < 5;
-    currentDrag = undefined;
-    if (!isTap || !isOn('natal')) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width * size;
-    const y = (event.clientY - rect.top) / rect.height * size;
-    let nearest;
-    let distance = badgeRadius + 7;
-    for (const { item, anchor, badge } of markers) {
-      const badgeGap = Math.hypot(badge.x - x, badge.y - y);
-      const anchorGap = Math.hypot(anchor.x - x, anchor.y - y);
-      const gap = Math.min(badgeGap, anchorGap + 6);
-      if (gap < distance) {
-        nearest = item;
-        distance = gap;
-      }
-    }
-    if (nearest) {
-      factSelect.value = nearest.id;
+  listen(play, 'click', () => {
+    if (motion?.matches || !ctx) {
+      still = (still + 1) % phases.length;
       render();
+    } else if (animating) stop();
+    else {
+      if (elapsed >= duration) elapsed = 0;
+      animating = true;
+      request = win.requestAnimationFrame(tick);
+    }
+    updatePlay();
+  });
+  if (motion) listen(motion, 'change', () => {
+    const phase = currentPhase;
+    stop();
+    still = Math.max(0, phases.indexOf(phase));
+    elapsed = phases.slice(0, still).reduce((sum, item) => sum + item.duration, 0) + (still ? 1 : 0);
+    render();
+    updatePlay();
+  });
+  listen(root.ownerDocument, 'visibilitychange', () => {
+    if (root.ownerDocument.hidden && animating) {
+      stop();
+      updatePlay();
     }
   });
-  listen(canvas, 'lostpointercapture', () => { currentDrag = undefined; });
 
   listen(download, 'click', () => {
-    canvas.toBlob((blob) => {
+    const image = root.ownerDocument.createElement('canvas');
+    image.width = canvas.width;
+    image.height = canvas.height;
+    const context = image.getContext('2d');
+    if (!context) return;
+    paint(image, context, phases.at(-1).view);
+    image.toBlob((blob) => {
       if (!blob || abort.signal.aborted) return;
       const url = win.URL.createObjectURL(blob);
       const anchor = root.ownerDocument.createElement('a');
@@ -410,10 +466,12 @@ export function mountChronosphere(root, chart, result) {
       win.setTimeout(() => win.URL.revokeObjectURL(url), 10000);
     }, 'image/png');
   });
+
   return () => {
+    stop();
     abort.abort();
     root.hidden = true;
-    factSelect.replaceChildren();
+    heading.textContent = '';
     detail.textContent = '';
     readingLink.hidden = true;
     if (ctx) ctx.clearRect(0, 0, size, size);

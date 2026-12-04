@@ -25,7 +25,7 @@ Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoN
 
 ## Chronosphere and Celestial Imprint
 
-Open the Chronosphere with a calculated chart or the sample chart. Its natal and aspect layers use the same facts as the placement table. Rotate, tilt, separate layers, and select a placement or aspect to trace it to the chart. The artistic Celestial Imprint echoes the selected birth chart and can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
+Open the Chronosphere with a calculated chart or the sample chart. Its natal and aspect layers use the same facts as the placement table. The guided view rotates and separates the instrument as it reveals a natal placement, a calculated aspect when available, and the Celestial Imprint. Users can pause, resume, replay, or step through stills with reduced motion. The finished Imprint can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
 
 ## Forge and Garden
 

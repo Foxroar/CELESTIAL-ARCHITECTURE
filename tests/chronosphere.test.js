@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateNatalChart } from '../lib/natal-chart.js';
-import { getChronosphereGeometry, getPlanetMarkers, projectLongitude } from '../public/chronosphere.js';
+import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, chronosphereFrame } from '../public/chronosphere.js';
 
 test('Chronosphere draws placements and joins only calculated aspect endpoints', () => {
   const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC' });
@@ -45,4 +45,26 @@ test('crowded planet badges separate without moving the calculated longitude anc
       assert.ok(Math.hypot(marker.badge.x - other.badge.x, marker.badge.y - other.badge.y) >= 32);
     }
   }
+});
+
+test('the guided sequence highlights a cited calculated aspect and settles on the Imprint', () => {
+  const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC' });
+  const chosen = chart.facts.find(({ kind }) => kind === 'aspect');
+  const result = { status: 'ready', reading: { themes: [{ evidenceReferences: ['placement-sun', chosen.id] }] } };
+  const { phases } = planChronosphere(chart, result);
+  assert.deepEqual(phases.map(({ title }) => title), ['Natal foundation', 'Aspect geometry', 'Celestial Imprint']);
+  assert.equal(phases[1].selected, chosen);
+  assert.deepEqual(chronosphereFrame(phases, 8000).view, phases[0].view);
+  assert.deepEqual(chronosphereFrame(phases, 27000).view, phases.at(-1).view);
+  const startAspect = chronosphereFrame(phases, 8001);
+  assert.ok(Math.abs(startAspect.view.rotation - phases[0].view.rotation) < .001);
+  assert.ok(startAspect.view.aspects < .001);
+});
+
+test('the guided sequence skips the aspect phase without a known birth time', () => {
+  const chart = calculateNatalChart({ date: '2000-01-02', time: null, timeZone: 'UTC' });
+  const { phases } = planChronosphere(chart, { status: 'limited' });
+  assert.deepEqual(phases.map(({ title }) => title), ['Natal foundation', 'Celestial Imprint']);
+  assert.match(phases[0].detail, /uncertain/);
+  assert.ok(phases.every(({ view }) => view.aspects === 0));
 });
