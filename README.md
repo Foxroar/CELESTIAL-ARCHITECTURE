@@ -17,18 +17,18 @@ Open http://localhost:3000. Enter birth date, local birth time or an explicit un
 
 ## Natal chart
 
-The natal endpoint calculates tropical geocentric longitudes using Astronomy Engine and converts local birth times using the confirmed IANA time zone. This version supports dates from 1900 onward and reports the ten planetary placements and major longitude aspects. An unknown time yields only sign placements stable across the local birth date. Close sign boundaries are omitted. Exact degrees and aspects are withheld, and this release does not calculate houses or angles.
+The natal endpoint calculates tropical geocentric longitudes using Astronomy Engine and converts local birth times using the confirmed IANA time zone. This version supports dates from 1900 onward and reports the ten planetary placements and major longitude aspects. A known time and confirmed birthplace coordinates also give the Ascendant, Midheaven, and Whole Sign houses. An unknown time yields only sign placements stable across the local birth date. Close sign boundaries are omitted. Exact degrees, aspects, houses, and angles are withheld for unknown time. Manual time-zone entry also leaves houses and angles unavailable because it provides no coordinates.
 
 The synopsis builds on a curated symbolic catalog, references calculated placements or aspects, and passes through the V0.6 source validator and quality-review contract. Live AI synthesis and independent model critique are pending. The app distinguishes the synopsis from the chart data.
 
-Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoNames-based lookup. The chart endpoint receives only the date, time, and time zone. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
+Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoNames-based lookup. The chart endpoint receives the date, time, time zone, and coordinates when available from the confirmed birthplace match. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
 
 ## Chronosphere and Celestial Imprint
 
-Open the Chronosphere with a calculated chart or the sample chart. Its natal and aspect layers use the same facts as the placement table. The guided view rotates and separates the instrument as it reveals a natal placement, a calculated aspect when available, and the Celestial Imprint. Users can pause, resume, replay, or step through stills with reduced motion. The finished Imprint can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
+Open the Chronosphere with a calculated chart or the sample chart. Its natal and aspect layers use the same facts as the placement table. The guided view rotates and separates the instrument as it reveals a natal placement, a calculated aspect when available, and the Celestial Imprint. Users can pause, resume, replay, or step through stills with reduced motion. Tap a planet, house, angle, or displayed aspect, or choose it in the chart detail selector. The finished Imprint can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
 
 ## Forge and Garden
 
-The Forge offers an independent editorial illustration via `GET /api/reading`. The Garden keeps entries in the current browser profile and supports edits, deletion, and JSON export. Exported files contain entries in plain text.
+The Forge offers an editorial illustration before birth entry. With a calculated chart, the Compass offers one focus per supported personal placement and a choice of focused or full reading. The reflection practice, traceable sources, and optional portrait follow the selected focus. The Garden keeps entries in the current browser profile and supports edits, deletion, and JSON export. Exported files contain entries in plain text.
 
 Account-backed journals, shared readings with consent, and the remaining chart layers, artwork, and relationship experiences remain future work or require the earlier application source.

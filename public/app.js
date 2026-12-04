@@ -12,6 +12,9 @@ function element(tag, text, attrs = {}) {
 }
 
 const themePanel = $('#theme');
+const compassPreferences = $('#compass-preferences');
+const compassFocus = $('#compass-focus');
+const compassDepth = $('#compass-depth');
 const controls = [...document.querySelectorAll('[data-state]')];
 const compassGeometry = $('.compass-geometry');
 const perspectives = {
@@ -21,12 +24,12 @@ const perspectives = {
 };
 let illustration;
 let natalCompass;
-let portraitPanel;
+const portraitPanels = new Map();
 let illustrationError;
 let perspective = 'strength';
 
-function createPortraitPanel(reading) {
-  const influences = portraitInfluences(reading);
+function createPortraitPanel(reading, theme) {
+  const influences = portraitInfluences(reading, theme);
   if (!influences.some(({ sign }) => sign)) return null;
   const panel = element('section', undefined, { class: 'portrait-offer', 'aria-label': 'Celestial Portrait' });
   const generate = element('button', 'Generate Celestial Portrait', { type: 'button' });
@@ -75,17 +78,22 @@ function renderCompass() {
     } else themePanel.replaceChildren(element('p', 'Opening the illustration…'));
     return;
   }
-  const [theme] = reading.themes;
+  const theme = natalCompass
+    ? reading.themes.find(({ focusId }) => focusId === compassFocus.value) ?? reading.themes[0]
+    : reading.themes[0];
+  const full = natalCompass && compassDepth.value === 'full';
   const [label, field] = perspectives[perspective];
   const details = element('details');
-  details.append(element('summary', 'Full interpretation and sources'));
+  details.append(element('summary', full ? 'Sources' : 'Full interpretation and sources'));
+  const sections = [];
   for (const [name, key] of [
     ['Revelation', 'revelation'], ['Gift', 'gift'], ['Shadow', 'shadow'],
     ['Blind spot', 'blindSpot'], ['Alchemy', 'alchemy'], ['Reflection', 'reflection'],
   ]) {
-    details.append(element('h3', name), element('p', theme[key]));
+    sections.push(element('h4', name), element('p', theme[key]));
   }
-  details.append(element('h3', 'Direction'), element('p', theme.direction.join(' ')));
+  sections.push(element('h4', 'Direction'), ...theme.direction.map((action) => element('p', action)));
+  if (!full) details.append(...sections);
   const sources = reading.sourceReferences.filter((source) => theme.evidenceReferences.includes(source.id));
   details.append(element('h3', 'Sources'));
   for (const source of sources) details.append(element('p', source.label + '. ' + source.description));
@@ -107,16 +115,26 @@ function renderCompass() {
     element('p', natalCompass ? (natalCompass.example ? 'Sample natal reading' : 'Your natal reading') : 'Illustrative reading',
       { class: 'eyebrow' }), element('h3', theme.title),
     element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.'),
-    element('h3', label), element('p', theme[field]),
-    element('p', theme.direction[0]), takeAction, details,
+    ...(full ? sections : [element('h4', label), element('p', theme[field]), element('p', theme.direction[0])]),
+    takeAction, details,
   );
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
-    portraitPanel ??= createPortraitPanel(reading);
+    if (!portraitPanels.has(theme.focusId)) portraitPanels.set(theme.focusId, createPortraitPanel(reading, theme));
+    const portraitPanel = portraitPanels.get(theme.focusId);
     if (portraitPanel) themePanel.append(portraitPanel);
   } else {
     themePanel.append(element('a', 'Read your chart in the Compass', { href: '#birth-details', class: 'compass-birth-link' }));
   }
+}
+
+compassFocus.addEventListener('change', renderCompass);
+compassDepth.addEventListener('change', renderCompass);
+
+function selectCompassFocus(id) {
+  if (!natalCompass?.reading.themes.some(({ focusId }) => focusId === id)) return;
+  compassFocus.value = id;
+  renderCompass();
 }
 
 for (const button of controls) {
@@ -396,7 +414,8 @@ function clearChart() {
   disposeChronosphere = undefined;
   if (natalCompass) {
     natalCompass = undefined;
-    portraitPanel = undefined;
+    portraitPanels.clear();
+    compassPreferences.hidden = true;
     renderCompass();
   }
   chartSection.hidden = true;
@@ -476,7 +495,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
   const aspects = chart.facts.filter(({ kind }) => kind === 'aspect');
   $('#natal-summary').textContent = chart.birthTimeKnown
-    ? 'Tropical, geocentric positions calculated in ' + chart.timeZone + '. This version covers planetary placements and major aspects.'
+    ? 'Tropical, geocentric positions calculated in ' + chart.timeZone + '. ' + (chart.houseSystem ? 'Houses use the Whole Sign system.' : 'Houses and angles need birthplace coordinates from a confirmed search match.')
     : 'Birth time is unknown. Only signs stable across the local day in ' + chart.timeZone + ' are shown. Exact degrees, aspects, houses and angles are omitted.';
 
   const data = $('#natal-placements');
@@ -502,7 +521,10 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   synopsis.append(element('p', 'Astrology offers a symbolic lens for reflection. It has no scientific validation for determining personality or predicting events.'));
   if (result.status === 'ready') {
     natalCompass = { reading: result.reading, example };
-    portraitPanel = undefined;
+    portraitPanels.clear();
+    compassFocus.replaceChildren(...result.reading.themes.map((theme) =>
+      element('option', theme.title, { value: theme.focusId })));
+    compassPreferences.hidden = false;
     renderCompass();
     const [theme] = result.reading.themes;
     synopsis.append(element('h3', theme.title));
@@ -525,7 +547,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     synopsis.append(element('p', result.message));
   }
   disposeChronosphere?.();
-  disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result);
+  disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
   chartSection.hidden = false;
   chartSection.scrollIntoView?.({ block: 'start' });
   $('#natal-title').focus({ preventScroll: true });
@@ -540,7 +562,7 @@ sampleButton.addEventListener('click', async () => {
   sampleStatus.textContent = 'Opening the sample chart…';
   try {
     const response = await postBirth('/api/natal', {
-      date: '2000-01-01', time: '12:00', timeZone: 'UTC',
+      date: '2000-01-01', time: '12:00', timeZone: 'UTC', coordinates: { latitude: 51.4779, longitude: 0 },
     }, controller.signal);
     if (controller.signal.aborted) return;
     renderNatal(response, { example: true });
@@ -590,6 +612,7 @@ birthForm.addEventListener('submit', async (event) => {
   try {
     const response = await postBirth('/api/natal', {
       date: birthDate.value, time: unknownBirthTime.checked ? null : birthTime.value, timeZone,
+      ...(!unknownBirthTime.checked && manualZone.hidden && selectedPlace?.coordinates ? { coordinates: selectedPlace.coordinates } : {}),
     }, controller.signal);
     if (controller.signal.aborted) return;
     updateBirthReview(response.chart.timeZone);

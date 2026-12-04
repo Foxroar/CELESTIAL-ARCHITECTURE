@@ -277,6 +277,123 @@ function drawPlanetNodes(ctx, markers, selected, Path) {
   }
 }
 
+const houseThemes = ['self-presentation and beginnings', 'resources and values', 'learning and everyday communication',
+  'home and roots', 'creativity and pleasure', 'daily work and routines', 'one-to-one relationships',
+  'shared resources and vulnerability', 'belief and exploration', 'public life and responsibility',
+  'friendship and community', 'solitude and what is kept private'];
+const planetThemes = {
+  Sun: 'direction and intentional expression', Moon: 'feelings and habits', Mercury: 'thinking and communication',
+  Venus: 'affection and values', Mars: 'initiative and assertion', Jupiter: 'growth and exploration',
+  Saturn: 'limits and responsibilities', Uranus: 'change and independence', Neptune: 'imagination and ideals',
+  Pluto: 'power, loss, and renewal',
+};
+const aspectThemes = {
+  conjunction: 'a close coupling between the two symbolic functions',
+  sextile: 'an opportunity to put two capacities to work together',
+  square: 'a tension that may call for adjustment',
+  trine: 'an ease that may become available through practice',
+  opposition: 'a polarity that may be held in balance',
+};
+const degrees = (value) => (Math.floor(value * 10) / 10).toFixed(1) + '°';
+
+export function describeChartPoint(fact, model) {
+  if (fact.kind === 'placement') {
+    const measured = fact.degree === undefined
+      ? 'Sign stayed stable across the local birth date. Exact degree is unavailable.'
+      : degrees(fact.degree) + ' within ' + fact.sign + (fact.house ? ' · House ' + fact.house : '') + '.';
+    const house = fact.house ? ' In this chart, House ' + fact.house + ' offers a lens on ' + houseThemes[fact.house - 1] + '.' : '';
+    const related = model.aspects.filter(({ bodies }) => bodies.includes(fact.body));
+    const aspects = related.length ? '\n\nMajor aspects: ' +
+      related.map((item) => item.label + ' (' + item.orb.toFixed(1) + '° orb)').join(' · ') + '.' : '';
+    return measured + '\n\nTraditional symbolism associates ' + fact.body + ' with ' + planetThemes[fact.body] + '.' + house + aspects;
+  }
+  if (fact.kind === 'aspect') {
+    const members = fact.bodies.map((body) => model.placements.find((placement) => placement.body === body));
+    const positions = members.map((placement) => placement.label + ' ' + degrees(placement.degree));
+    return positions.join(' · ') + '\n' + fact.orb.toFixed(1) + '° from an exact ' + fact.type +
+      '.\n\nTraditional symbolism reads this as ' + aspectThemes[fact.type] + ', here linking ' +
+      fact.bodies.map((body) => planetThemes[body]).join(' with ') + '.';
+  }
+  if (fact.kind === 'house') {
+    const occupants = model.placements.filter((placement) => placement.house === fact.number);
+    return 'Whole Sign house covering ' + fact.sign + '. ' + (occupants.length
+      ? 'Placements here: ' + occupants.map(({ body }) => body).join(', ') + '.'
+      : 'No listed planets are placed here.') +
+      '\n\nTraditionally, this house is a lens on ' + houseThemes[fact.number - 1] + '.';
+  }
+  return degrees(fact.degree) + ' within ' + fact.sign + '. ' + fact.description +
+    '\n\nTraditional symbolism associates this angle with ' +
+    (fact.id === 'ascendant' ? 'orientation and self-presentation.' : 'public life and direction.');
+}
+
+function drawChartSectors(ctx, sectors, view, selected) {
+  const offset = -view.separation * .31;
+  for (const item of sectors) {
+    if (item.kind === 'house') {
+      const active = item.id === selected?.id;
+      const color = active ? '#fff1c4' : '#d5b681bc';
+      ring(ctx, 200, view, offset, active ? '#f4cf9480' : '#97784e45', active ? 7 : 1,
+        item.longitude + 1, item.longitude + 29);
+      drawChartTag(ctx, projectLongitude(item.longitude + 15, 203, view, offset), item.number, color, '600 11px sans-serif');
+    } else {
+      const mark = projectLongitude(item.longitude, 255, view, offset);
+      drawChartTag(ctx, mark, item.id === 'ascendant' ? 'ASC' : 'MC', '#f4d9a5', '700 9px sans-serif');
+    }
+  }
+}
+
+function drawChartTag(ctx, point, text, color, font) {
+  dot(ctx, point, 9, '#111321ed');
+  ctx.fillStyle = color;
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, point.x, point.y);
+}
+
+function segmentDistance(point, a, b) {
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const lengthSquared = x * x + y * y;
+  const t = lengthSquared ? Math.max(0, Math.min(1, ((point.x - a.x) * x + (point.y - a.y) * y) / lengthSquared)) : 0;
+  return Math.hypot(point.x - a.x - x * t, point.y - a.y - y * t);
+}
+
+export function chartPointAt(point, model, sectors, view) {
+  const offset = -view.separation * .31;
+  const markers = getPlanetMarkers(model.points, view);
+  for (const { item, badge } of markers) {
+    if (Math.hypot(point.x - badge.x, point.y - badge.y) <= 18) return item;
+  }
+  for (const { item, anchor } of markers) {
+    if (Math.hypot(point.x - anchor.x, point.y - anchor.y) <= 8) return item;
+  }
+  for (const item of sectors.filter(({ kind }) => kind === 'angle')) {
+    const marker = projectLongitude(item.longitude, 255, view, offset);
+    if (Math.hypot(point.x - marker.x, point.y - marker.y) <= 12) return item;
+  }
+  const rx = point.x - center;
+  const ry = (point.y - center - offset) / Math.cos(view.tilt * rad);
+  if (Math.abs(Math.hypot(rx, ry) - 202) <= 10) {
+    const angle = ((Math.atan2(ry, rx) / rad + 90 - view.rotation) % 360 + 360) % 360;
+    const house = sectors.find(({ kind, longitude }) => kind === 'house' && angle >= longitude && angle < longitude + 30);
+    if (house) return house;
+  }
+  if (view.aspects > .2) {
+    const map = new Map(model.points.map(({ body, longitude }) => [body, projectLongitude(longitude, 160, view)]));
+    let nearest;
+    let distance = 8;
+    for (const aspect of model.aspects) {
+      const gap = segmentDistance(point, ...aspect.bodies.map((body) => map.get(body)));
+      if (gap < distance) {
+        nearest = aspect;
+        distance = gap;
+      }
+    }
+    return nearest;
+  }
+}
+
 const initialView = { rotation: 0, tilt: 20, separation: 0, aspects: 0, imprint: 0 };
 const closestRotation = (from, to) => from + (((to - from + 180) % 360 + 360) % 360 - 180);
 
@@ -331,8 +448,22 @@ export function chronosphereFrame(phases, elapsed) {
   }
 }
 
-export function mountChronosphere(root, chart, result) {
-  const { model, phases, cited } = planChronosphere(chart, result);
+export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) {
+  const { model, phases } = planChronosphere(chart, result);
+  const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
+  const facts = [...model.placements, ...sectors, ...model.aspects];
+  const themes = result.status === 'ready' ? result.reading.themes : [];
+  const pointControl = root.querySelector('[data-chronosphere-point]');
+  const byId = new Map(facts.map((item) => [item.id, item]));
+  const doc = root.ownerDocument;
+  pointControl.replaceChildren(new doc.defaultView.Option('Choose a planet, aspect, house, or angle', ''));
+  for (const [label, list] of [['Planets', model.placements], ['Houses and angles', sectors], ['Aspects', model.aspects]]) {
+    if (!list.length) continue;
+    const group = doc.createElement('optgroup');
+    group.label = label;
+    group.append(...list.map(({ label: text, id }) => new doc.defaultView.Option(text, id)));
+    pointControl.append(group);
+  }
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const controls = root.querySelector('[data-chronosphere-controls]');
@@ -354,6 +485,9 @@ export function mountChronosphere(root, chart, result) {
   let previous;
   let lastDraw = 0;
   let currentPhase;
+  let inspected;
+  let displayedView;
+  let compassFocus;
 
   function paint(target, context, view, selected) {
     context.setTransform(target.width / size, 0, 0, target.height / size, 0, 0);
@@ -366,6 +500,7 @@ export function mountChronosphere(root, chart, result) {
       layer(context, model, view, selected);
       context.restore();
     }
+    drawChartSectors(context, sectors, view, selected);
     drawPlanetNodes(context, getPlanetMarkers(model.points, view), selected, win.Path2D);
   }
 
@@ -373,14 +508,19 @@ export function mountChronosphere(root, chart, result) {
     const frame = motion?.matches || !ctx
       ? { phase: phases[still], view: phases[still].view }
       : chronosphereFrame(phases, elapsed);
-    const { phase, view } = frame;
-    if (ctx) paint(canvas, ctx, view, phase.selected);
-    if (currentPhase !== phase) {
-      currentPhase = phase;
-      heading.textContent = phase.title;
-      detail.textContent = phase.detail;
-      readingLink.hidden = !cited.has(phase.selected?.id);
-    }
+    const { phase } = frame;
+    const selected = inspected ?? phase.selected;
+    displayedView = inspected?.kind === 'aspect' ? { ...frame.view, aspects: 1 } : frame.view;
+    if (ctx) paint(canvas, ctx, displayedView, selected);
+    currentPhase = phase;
+    const title = inspected?.label ?? phase.title;
+    const description = inspected ? describeChartPoint(inspected, model) : phase.detail;
+    if (heading.textContent !== title) heading.textContent = title;
+    if (detail.textContent !== description) detail.textContent = description;
+    const related = themes.find(({ focusId }) => focusId === selected?.id) ??
+      themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
+    compassFocus = related?.focusId;
+    readingLink.hidden = !compassFocus;
   }
 
   function updatePlay() {
@@ -422,7 +562,26 @@ export function mountChronosphere(root, chart, result) {
   render();
   updatePlay();
 
+  function inspect(fact) {
+    stop();
+    inspected = fact;
+    pointControl.value = fact?.id ?? '';
+    render();
+    updatePlay();
+  }
+  listen(pointControl, 'change', () => inspect(byId.get(pointControl.value)));
+  listen(canvas, 'click', (event) => {
+    if (!displayedView) return;
+    const { width, height, left, top } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const fact = chartPointAt({ x: (event.clientX - left) * size / width, y: (event.clientY - top) * size / height },
+      model, sectors, displayedView);
+    if (fact) inspect(fact);
+  });
+  listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });
   listen(play, 'click', () => {
+    inspected = undefined;
+    pointControl.value = '';
     if (motion?.matches || !ctx) {
       still = (still + 1) % phases.length;
       render();
@@ -474,6 +633,7 @@ export function mountChronosphere(root, chart, result) {
     heading.textContent = '';
     detail.textContent = '';
     readingLink.hidden = true;
+    pointControl.replaceChildren();
     if (ctx) ctx.clearRect(0, 0, size, size);
   };
 }

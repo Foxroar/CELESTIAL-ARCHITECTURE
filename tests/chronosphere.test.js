@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateNatalChart } from '../lib/natal-chart.js';
-import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, chronosphereFrame } from '../public/chronosphere.js';
+import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, chronosphereFrame, chartPointAt, describeChartPoint } from '../public/chronosphere.js';
 
 test('Chronosphere draws placements and joins only calculated aspect endpoints', () => {
   const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC' });
@@ -67,4 +67,20 @@ test('the guided sequence skips the aspect phase without a known birth time', ()
   assert.deepEqual(phases.map(({ title }) => title), ['Natal foundation', 'Celestial Imprint']);
   assert.match(phases[0].detail, /uncertain/);
   assert.ok(phases.every(({ view }) => view.aspects === 0));
+});
+
+test('planet badges and house sectors select detailed chart facts without changing their data', () => {
+  const chart = calculateNatalChart({
+    date: '2000-01-01', time: '12:00', timeZone: 'UTC', coordinates: { latitude: 51.4779, longitude: 0 },
+  });
+  const model = getChronosphereGeometry(chart);
+  const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
+  const view = { rotation: 0, tilt: 20, separation: 0, aspects: 1 };
+  const house = sectors.find(({ id }) => id === 'house-7');
+  const hit = projectLongitude(house.longitude + 15, 203, view);
+  assert.equal(chartPointAt(hit, model, sectors, view), house);
+  assert.match(describeChartPoint(house, model), /one-to-one relationships/);
+  const moon = getPlanetMarkers(model.points, view).find(({ item }) => item.body === 'Moon');
+  assert.equal(chartPointAt(moon.badge, model, sectors, view), moon.item);
+  assert.match(describeChartPoint(moon.item, model), /feelings and habits/);
 });

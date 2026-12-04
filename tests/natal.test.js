@@ -130,3 +130,40 @@ test('place lookup falls back to the city for unsupported qualifiers without gue
   assert.deepEqual(queries, ['Naples, custom district', 'Naples']);
   assert.equal(res.body.places.length, 2);
 });
+
+test('Compass focus options use distinct chart-supported personal placements', async () => {
+  const chart = calculateNatalChart(j2000);
+  const result = await natalSynopsis(chart);
+  assert.equal(result.status, 'ready');
+  assert.deepEqual(result.reading.themes.map(({ focusId }) => focusId),
+    ['placement-sun', 'placement-moon', 'placement-mercury', 'placement-venus', 'placement-mars']);
+  assert.equal(new Set(result.reading.themes.map(({ direction }) => direction[0])).size, 5);
+  assert.ok(result.reading.themes.every(({ focusId, evidenceReferences }) =>
+    evidenceReferences.includes(focusId) && evidenceReferences.every((id) =>
+      result.reading.sourceReferences.some((source) => source.id === id))));
+});
+
+test('Whole Sign cusps, Ascendant, and Midheaven match independent Swiss Ephemeris references', () => {
+  const cases = [
+    ['2000-01-01', '12:00', 51.4779, 0, 24.2661892, 279.6110878, 0],
+    ['1988-10-28', '17:00', 26.142, -81.795, 287.3813919, 212.6600306, 270],
+    ['2024-04-08', '18:15', 69.6492, 18.9553, 200.0020910, 127.7872136, 180],
+  ];
+  for (const [date, time, latitude, longitude, ascendant, midheaven, firstCusp] of cases) {
+    const chart = calculateNatalChart({ date, time, timeZone: 'UTC', coordinates: { latitude, longitude } });
+    assert.equal(chart.houseSystem, 'Whole Sign');
+    compare(chart.facts.find(({ id }) => id === 'ascendant').longitude, ascendant, .002);
+    compare(chart.facts.find(({ id }) => id === 'midheaven').longitude, midheaven, .002);
+    assert.deepEqual(chart.facts.filter(({ kind }) => kind === 'house').map(({ longitude }) => longitude),
+      Array.from({ length: 12 }, (_, index) => (firstCusp + index * 30) % 360));
+    assert.ok(chart.facts.filter(({ kind }) => kind === 'placement').every(({ house }) => house >= 1 && house <= 12));
+  }
+});
+
+test('unknown time or missing coordinates withhold houses and angles', () => {
+  for (const input of [j2000, { ...j2000, time: null, coordinates: { latitude: 51.4779, longitude: 0 } }]) {
+    const chart = calculateNatalChart(input);
+    assert.equal(chart.houseSystem, null);
+    assert.ok(chart.facts.every(({ kind, house }) => kind !== 'house' && kind !== 'angle' && house === undefined));
+  }
+});
