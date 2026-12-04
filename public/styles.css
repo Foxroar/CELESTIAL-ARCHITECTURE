@@ -490,3 +490,19 @@ footer span { color: var(--gold); }
 .chronosphere-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
 .chronosphere-note { font-size: .875rem; margin-bottom: 0; }
 @media (max-width: 52rem) { .chronosphere-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.birth-calendar { min-width: 0; padding: 0; margin: 0 0 .4rem; border: 0; }
+.birth-calendar legend { font-family: Georgia, serif; font-size: 1.3rem; color: #f0d4a8; margin-bottom: .65rem; }
+.birth-calendar input[hidden] { display: none; }
+.birth-calendar-fields { display: grid; grid-template-columns: 1.2fr 1fr; gap: .55rem; }
+.birth-calendar-fields select { margin: .3rem 0 .65rem; }
+.birth-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .22rem; }
+.birth-calendar-grid > span { text-align: center; color: var(--muted); font-size: .8rem; padding-bottom: .22rem; }
+.birth-calendar-grid button { padding: .28rem 0; min-height: 2.35rem; }
+.birth-calendar-grid button[aria-pressed="true"] { background: var(--gold); color: #171426; }
+.birth-calendar-grid button:disabled { opacity: .4; cursor: default; }
+.birth-calendar [data-birth-selected] { margin: .55rem 0 .25rem; }
+.compass-birth-link { display: inline-block; margin-top: .8rem; }
+.portrait-offer { border-top: 1px solid var(--line); margin-top: 1.15rem; padding-top: 1.1rem; }
+.portrait-offer [role="status"]:empty { display: none; }
+.portrait-result canvas { display: block; width: 100%; height: auto; margin: .85rem 0; border: 1px solid var(--etch); border-radius: .35rem; }

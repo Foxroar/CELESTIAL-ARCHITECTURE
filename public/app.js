@@ -1,3 +1,5 @@
+import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
+import { bindBirthDate } from './birth-date.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { mountChronosphere } from './chronosphere.js';
 
@@ -17,11 +19,62 @@ const perspectives = {
   shadow: ['Shadow', 'shadow', 'Shadow: the same triangle inverted.'],
   integration: ['Alchemy', 'alchemy', 'Integration: the upright and inverted triangles interlock into one illuminated form.'],
 };
-let reading;
+let illustration;
+let natalCompass;
+let portraitPanel;
+let illustrationError;
 let perspective = 'strength';
 
+function createPortraitPanel(reading) {
+  const influences = portraitInfluences(reading);
+  if (!influences.some(({ sign }) => sign)) return null;
+  const panel = element('section', undefined, { class: 'portrait-offer', 'aria-label': 'Celestial Portrait' });
+  const generate = element('button', 'Generate Celestial Portrait', { type: 'button' });
+  const result = element('div', undefined, { class: 'portrait-result' });
+  const feedback = element('p', '', { role: 'status' });
+  panel.append(element('h3', 'Celestial Portrait'),
+    element('p', 'Turn the chart influences used in this reading into a symbolic landscape.'), generate, feedback, result);
+  generate.addEventListener('click', () => {
+    const canvas = element('canvas', undefined, { width: '960', height: '720', role: 'img' });
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      feedback.textContent = 'This browser could not render the portrait.';
+      return;
+    }
+    const { focal, element: chartElement, motif } = drawCelestialPortrait(ctx, influences, canvas.width, canvas.height);
+    canvas.setAttribute('aria-label', 'Stylized celestial landscape with ' + motif + ', inspired by ' + focal.label + '.');
+    const sources = element('ul');
+    sources.append(element('li', focal.label + ' · the traditional ' + chartElement.toLowerCase() + ' element inspires the palette and ' + motif + '.'));
+    for (const fact of influences.filter((item) => item !== focal)) {
+      sources.append(element('li', fact.label + (fact.bodies ? ' · illuminated connection.' : ' · secondary light marker.')));
+    }
+    const saveImage = element('button', 'Download portrait', { type: 'button' });
+    saveImage.addEventListener('click', () => {
+      canvas.toBlob((blob) => {
+        if (!blob || !result.isConnected) return;
+        const url = URL.createObjectURL(blob);
+        element('a', undefined, { href: url, download: 'celestial-portrait.png' }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }, 'image/png');
+    });
+    result.replaceChildren(canvas, element('h4', 'Chart influences'), sources,
+      element('p', 'This is an artistic interpretation of the chart influences.'), saveImage);
+    generate.hidden = true;
+    feedback.textContent = 'Your Celestial Portrait is ready.';
+  });
+  return panel;
+}
+
 function renderCompass() {
-  if (!reading) return;
+  const reading = natalCompass?.reading ?? illustration;
+  if (!reading) {
+    if (illustrationError) {
+      const retry = element('button', 'Try again', { type: 'button' });
+      retry.addEventListener('click', loadCompass);
+      themePanel.replaceChildren(element('p', illustrationError), retry);
+    } else themePanel.replaceChildren(element('p', 'Opening the illustration…'));
+    return;
+  }
   const [theme] = reading.themes;
   const [label, field] = perspectives[perspective];
   const details = element('details');
@@ -51,11 +104,19 @@ function renderCompass() {
     input.focus();
   });
   themePanel.replaceChildren(
-    element('p', 'Illustrative reading', { class: 'eyebrow' }), element('h3', theme.title),
+    element('p', natalCompass ? (natalCompass.example ? 'Sample natal reading' : 'Your natal reading') : 'Illustrative reading',
+      { class: 'eyebrow' }), element('h3', theme.title),
     element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.'),
     element('h3', label), element('p', theme[field]),
     element('p', theme.direction[0]), takeAction, details,
   );
+  themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
+  if (natalCompass) {
+    portraitPanel ??= createPortraitPanel(reading);
+    if (portraitPanel) themePanel.append(portraitPanel);
+  } else {
+    themePanel.append(element('a', 'Read your chart in the Compass', { href: '#birth-details', class: 'compass-birth-link' }));
+  }
 }
 
 for (const button of controls) {
@@ -68,21 +129,17 @@ for (const button of controls) {
   });
 }
 async function loadCompass() {
+  illustrationError = undefined;
   try {
     const response = await fetch('/api/reading');
     if (!response.ok) throw new Error('Unavailable');
     const result = await response.json();
-    if (result.status === 'ready') {
-      reading = result.reading;
-      renderCompass();
-      return;
-    }
-    themePanel.replaceChildren(element('p', result.message));
+    if (result.status === 'ready') illustration = result.reading;
+    else illustrationError = result.message;
   } catch {
-    const retry = element('button', 'Try again', { type: 'button' });
-    retry.addEventListener('click', loadCompass);
-    themePanel.replaceChildren(element('p', 'The illustration could not be loaded.'), retry);
+    illustrationError = 'The illustration could not be loaded.';
   }
+  renderCompass();
 }
 
 const categories = [
@@ -211,6 +268,7 @@ $('#export').addEventListener('click', () => {
 });
 const birthForm = $('#birth-form');
 const birthDate = $('#birth-date');
+const birthCalendar = bindBirthDate($('#birth-calendar'), birthDate);
 const birthTime = $('#birth-time');
 const unknownBirthTime = $('#birth-time-unknown');
 const birthPlace = $('#birth-place');
@@ -252,24 +310,29 @@ function syncBirthTime() {
 }
 
 function focusBirthField(index) {
+  if (index === 0) return birthCalendar.focus();
   (index === 1 && unknownBirthTime.checked ? unknownBirthTime : birthFields[index]).focus();
 }
 
-const now = new Date();
-const month = String(now.getMonth() + 1).padStart(2, '0');
-const day = String(now.getDate()).padStart(2, '0');
-birthDate.max = now.getFullYear() + '-' + month + '-' + day;
 unknownBirthTime.addEventListener('change', syncBirthTime);
 
 nextButtons.forEach((button, index) => {
   button.addEventListener('click', () => {
-    if (!birthFields[index].reportValidity()) return;
+    if (index === 0 && !birthDate.validity.valid) {
+      $('#birth-calendar [data-birth-selected]').textContent = 'Choose a birth date before continuing.';
+      birthCalendar.focus();
+      return;
+    }
+    if (index !== 0 && !birthFields[index].reportValidity()) return;
     showBirthFace(index + 1);
     focusBirthField(index + 1);
   });
 });
 turnButtons.forEach((button, index) => {
-  button.addEventListener('click', () => showBirthFace(index));
+  button.addEventListener('click', () => {
+    showBirthFace(index);
+    focusBirthField(index);
+  });
 });
 
 function updateBirthReview(timeZone) {
@@ -300,6 +363,11 @@ function clearChart() {
   sampleStatus.textContent = '';
   disposeChronosphere?.();
   disposeChronosphere = undefined;
+  if (natalCompass) {
+    natalCompass = undefined;
+    portraitPanel = undefined;
+    renderCompass();
+  }
   chartSection.hidden = true;
   $('#natal-interpretation').replaceChildren();
   $('#natal-placements').replaceChildren();
@@ -402,6 +470,9 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   synopsis.replaceChildren(element('h3', 'Symbolic synopsis'));
   synopsis.append(element('p', 'Astrology offers a symbolic lens for reflection. It has no scientific validation for determining personality or predicting events.'));
   if (result.status === 'ready') {
+    natalCompass = { reading: result.reading, example };
+    portraitPanel = undefined;
+    renderCompass();
     const [theme] = result.reading.themes;
     synopsis.append(element('h3', theme.title));
     for (const [label, field] of [
@@ -418,7 +489,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       references.append(element('li', source.label + '. ' + source.description));
     }
     sources.append(element('summary', 'Sources for this synopsis'), references);
-    synopsis.append(sources);
+    synopsis.append(sources, element('a', 'Explore this reading in the Alchemical Compass', { href: '#forge', class: 'compass-birth-link' }));
   } else {
     synopsis.append(element('p', result.message));
   }
@@ -464,7 +535,10 @@ birthForm.addEventListener('submit', async (event) => {
   const incomplete = birthFields.findIndex((field) => !field.validity.valid);
   if (incomplete >= 0) {
     showBirthFace(incomplete);
-    birthFields[incomplete].reportValidity();
+    if (incomplete === 0) {
+      $('#birth-calendar [data-birth-selected]').textContent = 'Choose a birth date before calculating.';
+      birthCalendar.focus();
+    } else birthFields[incomplete].reportValidity();
     return;
   }
 
@@ -511,6 +585,7 @@ birthForm.addEventListener('input', ({ target }) => {
 });
 $('#birth-clear').addEventListener('click', () => {
   birthForm.reset();
+  birthCalendar.reset();
   resetBirthLookup();
   clearChart();
   for (const selector of ['#review-date', '#review-time', '#review-place']) $(selector).textContent = '';
