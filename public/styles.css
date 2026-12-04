@@ -466,27 +466,16 @@ footer span { color: var(--gold); }
   border: 1px solid var(--etch);
   border-radius: .55rem;
   box-shadow: 0 .2rem .8rem #080911b3;
-  cursor: grab;
-  touch-action: pan-y;
 }
-.chronosphere canvas:active { cursor: grabbing; }
 .chronosphere canvas[hidden] { display: none; }
 .chronosphere-options { min-width: 0; }
-.chronosphere-options label, .chronosphere-options legend { color: #ead2ad; font-weight: 500; }
-.chronosphere-layers {
-  border: 1px solid var(--line);
-  border-radius: .35rem;
-  padding: .4rem .8rem .65rem;
-  margin: 0;
+.chronosphere-chapter {
+  border-left: 1px solid var(--etch);
+  padding: .4rem 0 .4rem 1rem;
+  min-height: 8rem;
 }
-.chronosphere-layers label { display: flex; align-items: center; gap: .5rem; margin: .25rem 0; font-weight: 400; }
-.chronosphere-layers input, .chronosphere-sliders input { accent-color: var(--gold); }
-.chronosphere-sliders { margin: .9rem 0 .65rem; }
-.chronosphere-sliders label { display: flex; justify-content: space-between; gap: .5rem; }
-.chronosphere-sliders label span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.chronosphere-sliders input { display: block; width: 100%; margin: .3rem 0 .7rem; }
-.chronosphere-options select { margin-bottom: .35rem; }
-.chronosphere-options [data-chronosphere-detail] { margin: .4rem 0; }
+.chronosphere-chapter h4 { color: #efd1a2; font: 1.45rem Georgia, serif; margin: 0 0 .5rem; }
+.chronosphere-chapter p { margin: 0; }
 .chronosphere-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
 .chronosphere-note { font-size: .875rem; margin-bottom: 0; }
 @media (max-width: 52rem) { .chronosphere-layout { grid-template-columns: minmax(0, 1fr); } }

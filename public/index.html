@@ -130,39 +130,24 @@
       <section id="chronosphere" class="chronosphere panel" aria-labelledby="chronosphere-title" hidden>
         <div class="section-heading">
           <h3 id="chronosphere-title">The Chronosphere</h3>
-          <p>Drag to turn the instrument. Tap a planet symbol to see its placement.</p>
+          <p>Watch the instrument bring your chart into focus.</p>
         </div>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
-            <canvas width="1200" height="1200" role="img" aria-label="Layered natal chart with planetary symbols and aspect lines. Chart details are available in the placement and aspect selector."></canvas>
+            <canvas width="1200" height="1200" role="img" aria-label="Guided view of the natal chart. Calculated placements and aspects are listed below."></canvas>
           </figure>
-          <form class="chronosphere-options">
-            <div data-chronosphere-controls>
-              <fieldset class="chronosphere-layers">
-                <legend>Layers</legend>
-                <label><input name="natal" type="checkbox" checked> Natal foundation</label>
-                <label><input name="aspects" type="checkbox" checked> Aspect geometry</label>
-                <label><input name="imprint" type="checkbox" checked> Celestial Imprint</label>
-              </fieldset>
-              <div class="chronosphere-sliders">
-                <label for="chronosphere-rotation">Rotation <span data-value="rotation" aria-hidden="true"></span></label>
-                <input id="chronosphere-rotation" name="rotation" type="range" min="0" max="360" value="0">
-                <label for="chronosphere-tilt">Tilt <span data-value="tilt" aria-hidden="true"></span></label>
-                <input id="chronosphere-tilt" name="tilt" type="range" min="0" max="55" value="20">
-                <label for="chronosphere-separation">Layer separation <span data-value="separation" aria-hidden="true"></span></label>
-                <input id="chronosphere-separation" name="separation" type="range" min="0" max="100" value="0">
-              </div>
+          <div class="chronosphere-options">
+            <div class="chronosphere-chapter" aria-live="polite" aria-atomic="true">
+              <h4 data-chronosphere-phase></h4>
+              <p data-chronosphere-detail></p>
             </div>
-            <label for="chronosphere-fact">Trace the geometry</label>
-            <select id="chronosphere-fact" data-chronosphere-fact></select>
-            <p data-chronosphere-detail aria-live="polite"></p>
             <a href="#natal-interpretation" data-chronosphere-reading hidden>Read Gift, Shadow, and Direction</a>
-            <div class="chronosphere-actions">
+            <div class="chronosphere-actions" data-chronosphere-controls>
+              <button type="button" class="primary" data-chronosphere-play>Begin guided view</button>
               <button type="button" data-chronosphere-download>Download Imprint</button>
-              <button type="reset">Reset view</button>
             </div>
-            <p class="chronosphere-note">The inner Imprint is an artistic pattern derived from the chart. The instrument shows the birth chart at a fixed moment.</p>
-          </form>
+            <p class="chronosphere-note">The geometry uses your birth chart. The movement and the Celestial Imprint are artistic interpretations.</p>
+          </div>
         </div>
       </section>
       <div class="natal-results">
