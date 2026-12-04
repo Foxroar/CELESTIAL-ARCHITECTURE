@@ -43,25 +43,26 @@
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
         <h2 id="birth-details-title">Your birth details</h2>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
-          <div class="relic-viewport" aria-hidden="true">
+          <div class="relic-viewport">
             <div class="relic-stage" data-face="date">
-              <div class="relic-body">
-                <div class="relic-face relic-front"><i class="inscription inscription-sun"></i></div>
-                <div class="relic-face relic-top"><i class="inscription inscription-time"></i></div>
-                <div class="relic-face relic-right"><i class="inscription inscription-place"></i></div>
-                <div class="relic-face relic-left"><i class="inscription inscription-review"></i></div>
+              <div class="relic-body" aria-hidden="true">
+                <div class="relic-face relic-front"><span class="relic-tracery"></span><i class="inscription inscription-sun"></i></div>
+                <div class="relic-face relic-top"><span class="relic-tracery"></span><i class="inscription inscription-time"></i></div>
+                <div class="relic-face relic-right"><span class="relic-tracery"></span><i class="inscription inscription-place"></i></div>
+                <div class="relic-face relic-left"><span class="relic-tracery"></span><i class="inscription inscription-review"></i></div>
                 <div class="relic-face relic-back"></div>
                 <div class="relic-face relic-bottom"></div>
               </div>
+              <button id="relic-open" class="relic-open" type="button" aria-label="Open birth date" aria-expanded="false" aria-controls="birth-face-date" disabled></button>
             </div>
           </div>
-          <p class="relic-hint">Drag or swipe to turn.</p>
+          <p class="relic-hint">Swipe to turn. Tap the stone to open a face.</p>
           <div class="birth-turns" role="group" aria-label="Turn the stone">
-            <button type="button" data-birth-turn="date" aria-pressed="true" disabled>Date</button>
+            <button type="button" data-birth-turn="date" aria-pressed="false" disabled>Date</button>
             <button type="button" data-birth-turn="time" aria-pressed="false" disabled>Time</button>
             <button type="button" data-birth-turn="place" aria-pressed="false" disabled>Place</button>
           </div>
-          <div class="birth-step" data-birth-face="date">
+          <div class="birth-step" id="birth-face-date" data-birth-face="date" hidden>
             <fieldset class="birth-calendar" id="birth-calendar">
               <legend>Birth date</legend>
               <input id="birth-date" type="date" min="1900-01-01" required hidden>
@@ -77,19 +78,30 @@
             </fieldset>
             <button class="primary" type="button" data-birth-next disabled>Next</button>
           </div>
-          <div class="birth-step" data-birth-face="time" hidden>
-            <label for="birth-time">Birth time</label>
-            <input id="birth-time" type="time" aria-describedby="birth-time-hint" required>
-            <small id="birth-time-hint">Local time at birthplace</small>
+          <div class="birth-step" id="birth-face-time" data-birth-face="time" hidden>
+            <fieldset class="birth-clock">
+              <legend id="birth-time-heading" tabindex="-1">Birth time</legend>
+              <input id="birth-time" type="time" required hidden>
+              <div class="birth-clock-fields" aria-describedby="birth-time-hint">
+                <label for="birth-hour">Hour
+                  <input id="birth-hour" type="text" inputmode="numeric" maxlength="2" placeholder="HH" autocomplete="off">
+                </label>
+                <label for="birth-minute">Minute
+                  <input id="birth-minute" type="text" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="off">
+                </label>
+              </div>
+              <small id="birth-time-hint">Use 24-hour local time at your birthplace. For example, 9:30 PM is 21:30.</small>
+              <p id="birth-time-error" role="status"></p>
+            </fieldset>
             <label class="birth-checkbox" for="birth-time-unknown">
               <input id="birth-time-unknown" type="checkbox">
               <span>I don’t know my birth time</span>
             </label>
             <button class="primary" type="button" data-birth-next disabled>Next</button>
           </div>
-          <div class="birth-step" data-birth-face="place" hidden>
+          <div class="birth-step" id="birth-face-place" data-birth-face="place" hidden>
             <div id="birth-place-search">
-              <label for="birth-place">Birthplace</label>
+              <label id="birth-place-heading" for="birth-place" tabindex="-1">Birthplace</label>
               <input id="birth-place" type="text" maxlength="160" placeholder="City or postal code" autocomplete="off"
                 role="combobox" aria-autocomplete="list" aria-controls="birth-place-suggestions" aria-expanded="false"
                 aria-describedby="birth-place-hint birth-place-status" required>
@@ -107,7 +119,7 @@
             <p id="birth-status" role="status"></p>
             <button id="birth-submit" type="submit" class="primary" disabled>Calculate natal chart</button>
           </div>
-          <div class="birth-step birth-review" data-birth-face="review" hidden>
+          <div class="birth-step birth-review" id="birth-face-review" data-birth-face="review" hidden>
             <h3 id="birth-review-title" tabindex="-1">Your birth details</h3>
             <dl>
               <div><dt>Date</dt><dd id="review-date"></dd></div>
@@ -118,7 +130,7 @@
             <button id="birth-clear" type="button">Clear details</button>
           </div>
         </form>
-        <p id="birth-privacy">Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Chart calculation sends the date, time, and selected time zone to this app. We don’t save your birth details or reading.</p>
+        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Chart calculation sends the date, time, and selected time zone to this app. We don’t save your birth details or reading.</p>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>

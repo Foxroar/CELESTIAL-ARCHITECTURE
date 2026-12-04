@@ -495,3 +495,63 @@ footer span { color: var(--gold); }
 .portrait-offer { border-top: 1px solid var(--line); margin-top: 1.15rem; padding-top: 1.1rem; }
 .portrait-offer [role="status"]:empty { display: none; }
 .portrait-result canvas { display: block; width: 100%; height: auto; margin: .85rem 0; border: 1px solid var(--etch); border-radius: .35rem; }
+
+.relic-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12%;
+  background: transparent;
+  cursor: pointer;
+}
+.relic-open:hover, .relic-open:active { background: transparent; }
+.relic-open:focus-visible { outline-offset: 10px; }
+.relic-stage::before {
+  inset: -34% -46%;
+  background: radial-gradient(ellipse, #cfa5614d 0%, #7f6ca738 40%, transparent 69%);
+}
+.relic-face { overflow: hidden; }
+.relic-face::after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #f2ca8b91 0 13%, transparent 15%) 0 0 / 12% 12%,
+    radial-gradient(circle, #f2ca8b91 0 13%, transparent 15%) 100% 0 / 12% 12%,
+    radial-gradient(circle, #f2ca8b91 0 13%, transparent 15%) 0 100% / 12% 12%,
+    radial-gradient(circle, #f2ca8b91 0 13%, transparent 15%) 100% 100% / 12% 12%;
+  background-repeat: no-repeat;
+}
+.relic-tracery {
+  position: absolute;
+  inset: 16%;
+  border: 1px solid #e6b77d52;
+  border-radius: 33% 10% 33% 10%;
+  transform: rotate(45deg);
+  box-shadow: 0 0 .75rem #ba8f564a, inset 0 0 .8rem #a287c02e;
+}
+.relic-tracery::before, .relic-tracery::after {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border: 1px solid #a292cc7a;
+  border-radius: 50%;
+}
+.relic-tracery::after {
+  inset: -4%;
+  border-color: #edbe7d46;
+  border-style: dotted;
+}
+.relic-stage[data-open] .inscription {
+  box-shadow: 0 0 0 .23rem #2b201da1, inset 0 0 .4rem #171017a0, 0 0 1.2rem #e6b86c56;
+}
+.birth-clock { min-width: 0; padding: 0; margin: 0 0 .4rem; border: 0; }
+.birth-clock legend { font: 1.27rem Georgia, serif; color: #f0d4a8; margin-bottom: .45rem; }
+.birth-clock-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.birth-clock-fields input { margin-top: .25rem; }
+.birth-clock input[hidden], #birth-time-error:empty { display: none; }
+#birth-time-error { margin: .4rem 0; color: #f1c6ba; }

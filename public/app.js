@@ -270,9 +270,13 @@ const birthForm = $('#birth-form');
 const birthDate = $('#birth-date');
 const birthCalendar = bindBirthDate($('#birth-calendar'), birthDate);
 const birthTime = $('#birth-time');
+const birthHour = $('#birth-hour');
+const birthMinute = $('#birth-minute');
+const birthTimeError = $('#birth-time-error');
 const unknownBirthTime = $('#birth-time-unknown');
 const birthPlace = $('#birth-place');
 const relicStage = $('.relic-stage');
+const relicOpen = $('#relic-open');
 const relicBody = $('.relic-body');
 const birthSteps = [...birthForm.querySelectorAll('[data-birth-face]')];
 const turnButtons = [...birthForm.querySelectorAll('[data-birth-turn]')];
@@ -291,27 +295,54 @@ let activeBirthRequest;
 let sampleRequest;
 let disposeChronosphere;
 let currentFace = 0;
+let openFace = null;
 let selectedPlace;
 
-function showBirthFace(index) {
-  if (index !== 2) placeSearch.hide();
+function showBirthFace(index, { open = true } = {}) {
+  if (index !== 2 || !open) placeSearch.hide();
   const [pitch, yaw] = orientations[index];
   currentFace = index;
+  openFace = open ? index : null;
+  $('#birth-privacy').hidden = !open;
+  const face = birthSteps[index];
+  const title = ['birth date', 'birth time', 'birthplace', 'birth details'][index];
+  relicOpen.setAttribute('aria-label', (open ? 'Close ' : 'Open ') + title);
+  relicOpen.setAttribute('aria-controls', face.id);
+  relicOpen.setAttribute('aria-expanded', String(open));
+  relicStage.toggleAttribute('data-open', open);
   relicStage.dataset.face = birthSteps[index].dataset.birthFace;
   relicBody.style.setProperty('--pitch', pitch + 'deg');
   relicBody.style.setProperty('--yaw', yaw + 'deg');
-  birthSteps.forEach((step, i) => { step.hidden = i !== index; });
-  turnButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  birthSteps.forEach((step, i) => { step.hidden = i !== openFace; });
+  turnButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === openFace)));
 }
 
 function syncBirthTime() {
-  birthTime.disabled = unknownBirthTime.checked;
-  birthTime.required = !unknownBirthTime.checked;
+  const unknown = unknownBirthTime.checked;
+  for (const field of [birthTime, birthHour, birthMinute]) field.disabled = unknown;
+  birthTime.required = !unknown;
+  const hour = birthHour.value.trim();
+  const minute = birthMinute.value.trim();
+  const valid = /^\d{1,2}$/.test(hour) && /^\d{1,2}$/.test(minute) && +hour < 24 && +minute < 60;
+  birthTime.value = valid ? hour.padStart(2, '0') + ':' + minute.padStart(2, '0') : '';
+  birthTimeError.textContent = '';
 }
 
 function focusBirthField(index) {
   if (index === 0) return birthCalendar.focus();
-  (index === 1 && unknownBirthTime.checked ? unknownBirthTime : birthFields[index]).focus();
+  $(['', '#birth-time-heading', '#birth-place-heading', '#birth-review-title'][index]).focus({ preventScroll: true });
+}
+
+function toggleBirthFace(index) {
+  const open = openFace !== index;
+  showBirthFace(index, { open });
+  if (open) focusBirthField(index);
+}
+
+function reportBirthTime() {
+  birthTimeError.textContent = 'Enter an hour from 00 to 23 and a minute from 00 to 59, or mark the time unknown.';
+  const hourValid = /^\d{1,2}$/.test(birthHour.value.trim()) && +birthHour.value < 24;
+  (hourValid ? birthMinute : birthHour).focus();
 }
 
 unknownBirthTime.addEventListener('change', syncBirthTime);
@@ -323,16 +354,16 @@ nextButtons.forEach((button, index) => {
       birthCalendar.focus();
       return;
     }
-    if (index !== 0 && !birthFields[index].reportValidity()) return;
+    if (index === 1 && !birthTime.validity.valid) {
+      reportBirthTime();
+      return;
+    }
     showBirthFace(index + 1);
     focusBirthField(index + 1);
   });
 });
 turnButtons.forEach((button, index) => {
-  button.addEventListener('click', () => {
-    showBirthFace(index);
-    focusBirthField(index);
-  });
+  button.addEventListener('click', () => toggleBirthFace(index));
 });
 
 function updateBirthReview(timeZone) {
@@ -526,6 +557,7 @@ sampleButton.addEventListener('click', async () => {
 
 birthForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (openFace === null) return;
   if (currentFace < 2) {
     nextButtons[currentFace].click();
     return;
@@ -538,7 +570,8 @@ birthForm.addEventListener('submit', async (event) => {
     if (incomplete === 0) {
       $('#birth-calendar [data-birth-selected]').textContent = 'Choose a birth date before calculating.';
       birthCalendar.focus();
-    } else birthFields[incomplete].reportValidity();
+    } else if (incomplete === 1) reportBirthTime();
+    else birthFields[incomplete].reportValidity();
     return;
   }
 
@@ -578,7 +611,8 @@ for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
   $('#birth-zone-list').append(element('option', undefined, { value: zone }));
 }
 birthForm.addEventListener('input', ({ target }) => {
-  if (target !== birthDate && target !== birthTime && target !== unknownBirthTime) return;
+  if (![birthDate, birthHour, birthMinute, unknownBirthTime].includes(target)) return;
+  if (target !== birthDate) syncBirthTime();
   cancelBirthRequest();
   clearChart();
   birthStatus.textContent = '';
@@ -591,11 +625,16 @@ $('#birth-clear').addEventListener('click', () => {
   for (const selector of ['#review-date', '#review-time', '#review-place']) $(selector).textContent = '';
   birthPlace.setCustomValidity('');
   syncBirthTime();
-  showBirthFace(0);
-  focusBirthField(0);
+  showBirthFace(0, { open: false });
+  relicOpen.focus({ preventScroll: true });
 });
 
 let dragStart;
+let suppressStoneClick = false;
+relicOpen.addEventListener('click', (event) => {
+  if (event.detail && suppressStoneClick) return;
+  toggleBirthFace(currentFace);
+});
 
 function finishRelicDrag() {
   dragStart = undefined;
@@ -608,14 +647,18 @@ const dragAngle = (distance) => Math.max(-32, Math.min(32, distance / 3)) + 'deg
 
 relicStage.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0) return;
+  suppressStoneClick = false;
   dragStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  relicStage.setPointerCapture(event.pointerId);
 });
 relicStage.addEventListener('pointermove', (event) => {
   if (dragStart?.id !== event.pointerId) return;
   const dx = event.clientX - dragStart.x;
   const dy = event.clientY - dragStart.y;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+  if (!suppressStoneClick) {
+    suppressStoneClick = true;
+    relicOpen.setPointerCapture?.(event.pointerId);
+  }
   relicStage.dataset.dragging = '';
   relicBody.style.setProperty('--drag-x', dragAngle(-dy));
   relicBody.style.setProperty('--drag-y', dragAngle(dx));
@@ -632,13 +675,12 @@ relicStage.addEventListener('pointerup', (event) => {
   else if (dy > 0) index = 1;
 
   if (index === currentFace) return;
-  showBirthFace(index);
-  turnButtons[index].focus({ preventScroll: true });
+  showBirthFace(index, { open: false });
 });
 relicStage.addEventListener('lostpointercapture', finishRelicDrag);
 
 syncBirthTime();
-for (const button of [...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
+for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
 
 renderEntries();
 loadCompass();

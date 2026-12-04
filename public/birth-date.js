@@ -81,6 +81,6 @@ export function bindBirthDate(root, input) {
   reset();
   return {
     reset,
-    focus() { (days.querySelector('[aria-pressed="true"]') ?? year).focus(); },
+    focus() { (days.querySelector('[aria-pressed="true"]') ?? year).focus({ preventScroll: true }); },
   };
 }
