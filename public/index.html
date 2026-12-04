@@ -130,7 +130,7 @@
             <button id="birth-clear" type="button">Clear details</button>
           </div>
         </form>
-        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Chart calculation sends the date, time, and selected time zone to this app. We don’t save your birth details or reading.</p>
+        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Chart calculation sends the date, time, selected time zone, and confirmed birthplace coordinates to this app. We don’t save your birth details or reading.</p>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>
@@ -142,7 +142,7 @@
       <section id="chronosphere" class="chronosphere panel" aria-labelledby="chronosphere-title" hidden>
         <div class="section-heading">
           <h3 id="chronosphere-title">The Chronosphere</h3>
-          <p>Watch the instrument bring your chart into focus.</p>
+          <p>Watch the instrument bring your chart into focus, or tap a planet, aspect, or house to explore it.</p>
         </div>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
@@ -153,7 +153,9 @@
               <h4 data-chronosphere-phase></h4>
               <p data-chronosphere-detail></p>
             </div>
-            <a href="#natal-interpretation" data-chronosphere-reading hidden>Read Gift, Shadow, and Direction</a>
+            <label for="chronosphere-point">Explore a chart detail</label>
+            <select id="chronosphere-point" data-chronosphere-point></select>
+            <a href="#forge" data-chronosphere-reading hidden>Read in the Alchemical Compass</a>
             <div class="chronosphere-actions" data-chronosphere-controls>
               <button type="button" class="primary" data-chronosphere-play>Begin guided view</button>
               <button type="button" data-chronosphere-download>Download Imprint</button>
@@ -187,9 +189,20 @@
             <button type="button" aria-pressed="false" aria-controls="theme" data-state="integration">Integration</button>
           </div>
         </div>
-        <article class="panel" id="theme" aria-label="Illustrative interpretation" aria-live="polite">
-          <p>Opening the illustration…</p>
-        </article>
+        <div class="panel">
+          <div class="compass-preferences" id="compass-preferences" hidden>
+            <label for="compass-focus">Reading focus</label>
+            <select id="compass-focus"></select>
+            <label for="compass-depth">Reading depth</label>
+            <select id="compass-depth">
+              <option value="focused">Focused</option>
+              <option value="full">Full interpretation</option>
+            </select>
+          </div>
+          <article id="theme" aria-label="Illustrative interpretation" aria-live="polite">
+            <p>Opening the illustration…</p>
+          </article>
+        </div>
       </div>
     </section>
     <section id="garden" class="room" aria-labelledby="garden-title">

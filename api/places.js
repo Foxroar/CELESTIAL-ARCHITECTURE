@@ -27,7 +27,10 @@ export default async function handler(req, res) {
     const places = results.map((item) => {
       const postalCode = item.postcodes?.find((code) => normalizeCode(code) === normalizeCode(query));
       const label = [...new Set([item.name, item.admin1, item.country, postalCode].filter(Boolean))].join(', ');
-      return { label, timeZone: item.timezone, ...(postalCode ? { postalCode } : {}) };
+      const coordinates = Number.isFinite(item.latitude) && Number.isFinite(item.longitude)
+        ? { latitude: item.latitude, longitude: item.longitude }
+        : undefined;
+      return { label, timeZone: item.timezone, coordinates, ...(postalCode ? { postalCode } : {}) };
     });
     const unique = [...new Map(places.map((item) => [item.label + '|' + item.timeZone, item])).values()];
     return json(res, 200, { places: unique.slice(0, 9) });

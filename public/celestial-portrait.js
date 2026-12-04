@@ -5,10 +5,11 @@ const palettes = {
   Water: { signs: ['Cancer', 'Scorpio', 'Pisces'], sky: '#202c50', glow: '#95e2d5', land: '#2c5b71', motif: 'a tidal horizon' },
 };
 
-export function portraitInfluences(reading) {
-  const ids = new Set(reading.themes[0].evidenceReferences);
+export function portraitInfluences(reading, theme = reading.themes[0]) {
+  const ids = new Set(theme.evidenceReferences);
   return reading.sourceReferences.filter(({ id, kind, sign, bodies }) =>
-    kind === 'calculated' && ids.has(id) && (sign || bodies?.length === 2));
+    kind === 'calculated' && ids.has(id) && (sign || bodies?.length === 2))
+    .sort((a, b) => Number(b.id === theme.focusId) - Number(a.id === theme.focusId));
 }
 
 export function drawCelestialPortrait(ctx, influences, width, height) {

@@ -555,3 +555,12 @@ footer span { color: var(--gold); }
 .birth-clock-fields input { margin-top: .25rem; }
 .birth-clock input[hidden], #birth-time-error:empty { display: none; }
 #birth-time-error { margin: .4rem 0; color: #f1c6ba; }
+
+.compass-preferences {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.15rem;
+}
+.compass-preferences label, [for="chronosphere-point"] { color: var(--gold); }
+#chronosphere-point { margin-top: .45rem; }
+
+.chronosphere-chapter p { white-space: pre-line; }
