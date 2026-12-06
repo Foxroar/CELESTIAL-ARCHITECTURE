@@ -577,3 +577,11 @@ footer span { color: var(--gold); }
 }
 .birth-period input { margin: 0; accent-color: var(--gold); }
 .birth-period label:has(input:checked) { border-color: var(--gold); color: var(--gold); }
+
+#natal-interpretation details {
+  border-top: 1px solid var(--line);
+  margin-top: .85rem;
+  padding-top: .65rem;
+}
+
+#natal-interpretation li + li { margin-top: .6rem; }

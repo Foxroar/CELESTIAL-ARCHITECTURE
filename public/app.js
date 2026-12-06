@@ -96,7 +96,11 @@ function renderCompass() {
   if (!full) details.append(...sections);
   const sources = reading.sourceReferences.filter((source) => theme.evidenceReferences.includes(source.id));
   details.append(element('h3', 'Sources'));
-  for (const source of sources) details.append(element('p', source.label + '. ' + source.description));
+  for (const source of sources) {
+    const entry = element('p', source.label + '. ' + source.description);
+    if (source.url) entry.append(' ', element('a', 'Read the reference', { href: source.url }));
+    details.append(entry);
+  }
   details.append(element('p', theme.uncertainty));
   const takeAction = element('button', 'Use this practice in The Garden', { type: 'button' });
   takeAction.addEventListener('click', () => {
@@ -506,10 +510,43 @@ useZone.addEventListener('click', () => {
   (manualZone.hidden ? birthPlace : zoneInput).focus();
 });
 
+function openChartReading(theme) {
+  const link = element('a', theme.title, { href: '#forge' });
+  link.addEventListener('click', () => {
+    compassDepth.value = 'full';
+    selectCompassFocus(theme.focusId);
+  });
+  return link;
+}
+
+function traceChartFact(id) {
+  const link = element('a', 'Trace in the Chronosphere', { href: '#chronosphere' });
+  link.addEventListener('click', () => {
+    const control = $('#chronosphere-point');
+    control.value = id;
+    control.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  return link;
+}
+
+function readingChapter(title, themes, { trace = false, preview = false } = {}) {
+  const details = element('details');
+  const list = element('ul');
+  for (const theme of themes) {
+    const item = element('li');
+    item.append(openChartReading(theme));
+    if (preview) item.append(element('p', theme.revelation));
+    if (trace) item.append(' · ', traceChartFact(theme.focusId));
+    list.append(item);
+  }
+  details.append(element('summary', title), list);
+  return details;
+}
+
 function renderNatal({ chart, result }, { example = false } = {}) {
   $('#natal-title').textContent = example ? 'Sample natal chart' : 'Your natal chart';
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
-  const aspects = chart.facts.filter(({ kind }) => kind === 'aspect');
+  const aspects = chart.facts.filter(({ kind }) => kind === 'aspect').sort((a, b) => a.orb - b.orb);
   $('#natal-summary').textContent = chart.birthTimeKnown
     ? 'Tropical, geocentric positions calculated in ' + chart.timeZone + '. ' + (chart.houseSystem ? 'Houses use the Whole Sign system.' : 'Houses and angles need birthplace coordinates from a confirmed search match.')
     : 'Birth time is unknown. Only signs stable across the local day in ' + chart.timeZone + ' are shown. Exact degrees, aspects, houses and angles are omitted.';
@@ -517,48 +554,99 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   const data = $('#natal-placements');
   data.replaceChildren(element('h3', 'Calculated placements'));
   const list = element('dl', undefined, { class: 'natal-placement-list' });
-  for (const { body, sign, degree } of placements) {
-    const value = degree === undefined ? sign : sign + ' · ' + (Math.floor(degree * 10) / 10).toFixed(1) + '°';
+  for (const { body, sign, degree, house } of placements) {
+    const minutes = degree === undefined ? null : Math.floor(degree * 60);
+    const position = minutes === null ? '' : ` · ${Math.floor(minutes / 60)}°${String(minutes % 60).padStart(2, '0')}′`;
     const row = element('div');
-    row.append(element('dt', body), element('dd', value));
+    row.append(element('dt', body), element('dd', sign + position + (house ? ' · House ' + house : '')));
     list.append(row);
   }
   data.append(list);
+  if (chart.calculation) {
+    const { zodiac, frame, ephemeris, momentUtc, aspectOrbs } = chart.calculation;
+    const settings = element('details');
+    const boundaries = chart.facts.filter(({ degree }) => degree !== undefined && (degree <= 1 || degree >= 29));
+    settings.append(
+      element('summary', 'Calculation settings'),
+      element('p', [zodiac, frame, chart.houseSystem, ephemeris].filter(Boolean).join(' · ')),
+      element('p', momentUtc ? momentUtc.replace('T', ' ').replace(':00.000Z', ' UTC') + ' · ' + chart.timeZone
+        : 'Local date window in ' + chart.timeZone),
+      element('p', 'Calculation version ' + chart.version),
+      element('p', 'Maximum orbs · ' + Object.entries(aspectOrbs).map(([type, orb]) => type + ' ' + orb + '°').join(' · ')),
+    );
+    if (boundaries.length) settings.append(element('p',
+      'Within 1° of a sign boundary · ' + boundaries.map(({ label }) => label).join(', ') + '.'));
+    data.append(settings);
+  }
   if (aspects.length) {
     const detail = element('details');
     const aspectList = element('ul');
-    for (const aspect of aspects) aspectList.append(element('li', aspect.label + ' · orb ' + aspect.orb.toFixed(1) + '°'));
+    for (const aspect of aspects) aspectList.append(element('li', aspect.label + ' · orb ' + aspect.orb.toFixed(2) + '°'));
     detail.append(element('summary', 'Major aspects'), aspectList);
     data.append(detail);
   }
 
   const synopsis = $('#natal-interpretation');
-  synopsis.replaceChildren(element('h3', 'Symbolic synopsis'));
+  synopsis.replaceChildren(element('h3', 'Natal reading'));
   synopsis.append(element('p', 'Astrology offers a symbolic lens for reflection. It has no scientific validation for determining personality or predicting events.'));
   if (result.status === 'ready') {
     natalCompass = { reading: result.reading, example };
     portraitPanels.clear();
-    compassFocus.replaceChildren(...result.reading.themes.map((theme) =>
-      element('option', theme.title, { value: theme.focusId })));
+    const themes = result.reading.themes;
+    const patternThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart pattern');
+    const placementThemes = themes.filter(({ focusId }) => focusId.startsWith('placement-'));
+    const angleThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart angle');
+    const houseThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart house');
+    const aspectThemes = themes.filter(({ focusLabel }) => focusLabel === 'Major aspect');
+    const lifeThemes = themes.filter(({ focusLabel }) => focusLabel === 'Life synthesis');
+    const chapters = [
+      ['Life synthesis', lifeThemes], ['Planetary placements', placementThemes],
+      ['Chart angles', angleThemes], ['Chart houses', houseThemes], ['Major aspects', aspectThemes],
+      ['Standout patterns', patternThemes],
+    ];
+    compassFocus.replaceChildren(...chapters.filter(([, entries]) => entries.length).map(([label, entries]) => {
+      const group = element('optgroup', undefined, { label });
+      for (const theme of entries) group.append(element('option', theme.title, { value: theme.focusId }));
+      return group;
+    }));
+    const core = patternThemes[0] ?? lifeThemes[0] ?? placementThemes[0];
+    compassFocus.value = core.focusId;
     compassPreferences.hidden = false;
     renderCompass();
-    const [theme] = result.reading.themes;
-    synopsis.append(element('h3', theme.title));
-    for (const [label, field] of [
-      ['Revelation', 'revelation'], ['Gift', 'gift'], ['Shadow', 'shadow'],
-      ['Blind spot', 'blindSpot'], ['Alchemy', 'alchemy'], ['Direction', 'direction'], ['Reflection', 'reflection'],
+
+    synopsis.append(element('h4', 'Core pattern'), element('p', core.revelation),
+      element('p', core.gift), element('p', core.shadow), openChartReading(core));
+    if (patternThemes.length) synopsis.append(' · ', traceChartFact(core.focusId));
+    if (aspectThemes.length) {
+      const closest = aspectThemes[0];
+      synopsis.append(element('h4', 'Closest major aspect'), element('p', closest.revelation),
+        openChartReading(closest), ' · ', traceChartFact(closest.focusId));
+    }
+
+    for (const [label, entries] of chapters) {
+      if (entries.length) synopsis.append(readingChapter(label, entries, {
+        trace: label !== 'Life synthesis', preview: label === 'Life synthesis',
+      }));
+    }
+
+    const practiceThemes = [...lifeThemes, ...patternThemes, ...placementThemes].slice(0, 5);
+    const takeaways = element('details');
+    takeaways.append(element('summary', 'Strengths, challenges, and questions'));
+    for (const [title, key, entries] of [
+      ['Strengths to build on', 'gift', practiceThemes],
+      ['Challenges to work on', 'shadow', practiceThemes],
+      ['Questions to reflect on', 'reflection', practiceThemes.slice(0, 3)],
     ]) {
-      const value = Array.isArray(theme[field]) ? theme[field].join(' ') : theme[field];
-      synopsis.append(element('h4', label), element('p', value));
+      const list = element('ul');
+      for (const theme of entries) {
+        const item = element('li');
+        item.append(theme[key] + ' ', openChartReading(theme));
+        list.append(item);
+      }
+      takeaways.append(element('h4', title), list);
     }
-    synopsis.append(element('p', theme.uncertainty));
-    const sources = element('details');
-    const references = element('ul');
-    for (const source of result.reading.sourceReferences.filter(({ id }) => theme.evidenceReferences.includes(id))) {
-      references.append(element('li', source.label + '. ' + source.description));
-    }
-    sources.append(element('summary', 'Sources for this synopsis'), references);
-    synopsis.append(sources, element('a', 'Explore this reading in the Alchemical Compass', { href: '#forge', class: 'compass-birth-link' }));
+    takeaways.append(element('h4', 'A practice for this week'), element('p', practiceThemes[0].direction[0]));
+    synopsis.append(takeaways);
   } else {
     synopsis.append(element('p', result.message));
   }

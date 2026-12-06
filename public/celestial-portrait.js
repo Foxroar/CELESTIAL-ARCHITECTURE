@@ -7,8 +7,8 @@ const palettes = {
 
 export function portraitInfluences(reading, theme = reading.themes[0]) {
   const ids = new Set(theme.evidenceReferences);
-  return reading.sourceReferences.filter(({ id, kind, sign, bodies }) =>
-    kind === 'calculated' && ids.has(id) && (sign || bodies?.length === 2))
+  return reading.sourceReferences.filter(({ id, kind, body, sign, bodies }) =>
+    kind === 'calculated' && ids.has(id) && ((body && sign) || (id.startsWith('aspect-') && bodies?.length === 2)))
     .sort((a, b) => Number(b.id === theme.focusId) - Number(a.id === theme.focusId));
 }
 

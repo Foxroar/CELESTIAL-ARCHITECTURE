@@ -172,11 +172,11 @@ function drawAspects(ctx, model, view, selected) {
   ring(ctx, 161, view, offset, '#5ecbbd52', 3);
   ring(ctx, 157, view, offset, '#a5e9d65e', .75);
   for (const aspect of model.aspects) {
-    const active = selected?.id === aspect.id || aspect.bodies.includes(selected?.body);
-    const color = aspectColors[aspect.type] ?? '#b5d6ca';
+    const active = selected?.id === aspect.id || selected?.aspectIds?.includes(aspect.id) || aspect.bodies.includes(selected?.body);
+    const color = selected?.kind === 'pattern' && active ? '#ffe0a1' : aspectColors[aspect.type] ?? '#b5d6ca';
     const endpoints = aspect.bodies.map((body) => points.get(body));
     line(ctx, endpoints, color + (active ? '3f' : '17'), active ? 8 : 3);
-    line(ctx, endpoints, color + (active ? 'fa' : '8b'), active ? 2.7 : 1.15);
+    line(ctx, endpoints, color + (active ? 'fa' : selected?.kind === 'pattern' ? '35' : '8b'), active ? 2.7 : 1.15);
   }
   for (const point of points.values()) dot(ctx, point, 2.4, '#91d3c9ad');
 }
@@ -297,6 +297,11 @@ const aspectThemes = {
 const degrees = (value) => (Math.floor(value * 10) / 10).toFixed(1) + '°';
 
 export function describeChartPoint(fact, model) {
+  if (fact.kind === 'pattern') {
+    return fact.description + '\n\n' + (fact.aspectIds.length
+      ? 'Gold lines and bright planet markers identify the placements and aspects in this pattern.'
+      : 'The illuminated band identifies the common sign.' + (fact.house ? ' A house label marks the shared Whole Sign house.' : ''));
+  }
   if (fact.kind === 'placement') {
     const measured = fact.degree === undefined
       ? 'Sign stayed stable across the local birth date. Exact degree is unavailable.'
@@ -330,7 +335,7 @@ function drawChartSectors(ctx, sectors, view, selected) {
   const offset = -view.separation * .31;
   for (const item of sectors) {
     if (item.kind === 'house') {
-      const active = item.id === selected?.id;
+      const active = item.id === selected?.id || (selected?.kind === 'pattern' && selected.house === item.number);
       const color = active ? '#fff1c4' : '#d5b681bc';
       ring(ctx, 200, view, offset, active ? '#f4cf9480' : '#97784e45', active ? 7 : 1,
         item.longitude + 1, item.longitude + 29);
@@ -451,13 +456,14 @@ export function chronosphereFrame(phases, elapsed) {
 export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) {
   const { model, phases } = planChronosphere(chart, result);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
-  const facts = [...model.placements, ...sectors, ...model.aspects];
+  const patterns = chart.facts.filter(({ kind }) => kind === 'pattern');
+  const facts = [...patterns, ...model.placements, ...sectors, ...model.aspects];
   const themes = result.status === 'ready' ? result.reading.themes : [];
   const pointControl = root.querySelector('[data-chronosphere-point]');
   const byId = new Map(facts.map((item) => [item.id, item]));
   const doc = root.ownerDocument;
-  pointControl.replaceChildren(new doc.defaultView.Option('Choose a planet, aspect, house, or angle', ''));
-  for (const [label, list] of [['Planets', model.placements], ['Houses and angles', sectors], ['Aspects', model.aspects]]) {
+  pointControl.replaceChildren(new doc.defaultView.Option('Choose a pattern, planet, aspect, house, or angle', ''));
+  for (const [label, list] of [['Chart patterns', patterns], ['Planets', model.placements], ['Houses and angles', sectors], ['Aspects', model.aspects]]) {
     if (!list.length) continue;
     const group = doc.createElement('optgroup');
     group.label = label;
@@ -500,6 +506,10 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       layer(context, model, view, selected);
       context.restore();
     }
+    if (selected?.kind === 'pattern' && selected.sign) {
+      const index = zodiac.indexOf(selected.sign);
+      if (index >= 0) ring(context, 222, view, -view.separation * .31, '#f1ca7b97', 7, index * 30 + 2, index * 30 + 28);
+    }
     drawChartSectors(context, sectors, view, selected);
     drawPlanetNodes(context, getPlanetMarkers(model.points, view), selected, win.Path2D);
   }
@@ -510,7 +520,9 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       : chronosphereFrame(phases, elapsed);
     const { phase } = frame;
     const selected = inspected ?? phase.selected;
-    displayedView = inspected?.kind === 'aspect' ? { ...frame.view, aspects: 1 } : frame.view;
+    displayedView = inspected?.kind === 'aspect' || inspected?.aspectIds?.length
+      ? { ...frame.view, aspects: 1 }
+      : frame.view;
     if (ctx) paint(canvas, ctx, displayedView, selected);
     currentPhase = phase;
     const title = inspected?.label ?? phase.title;
