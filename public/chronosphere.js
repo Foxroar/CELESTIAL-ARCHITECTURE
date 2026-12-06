@@ -82,9 +82,9 @@ function dot(ctx, point, radius, color) {
 
 function drawBackground(ctx, backdrop) {
   const field = ctx.createRadialGradient(center, center - 38, 18, center, center, 420);
-  field.addColorStop(0, '#27223c');
-  field.addColorStop(.55, '#141527');
-  field.addColorStop(1, '#070914');
+  field.addColorStop(0, '#164051');
+  field.addColorStop(.55, '#101d30');
+  field.addColorStop(1, '#060914');
   ctx.fillStyle = field;
   ctx.fillRect(0, 0, size, size);
 
@@ -177,6 +177,12 @@ function drawAspects(ctx, model, view, selected) {
     const endpoints = aspect.bodies.map((body) => points.get(body));
     line(ctx, endpoints, color + (active ? '3f' : '17'), active ? 8 : 3);
     line(ctx, endpoints, color + (active ? 'fa' : selected?.kind === 'pattern' ? '35' : '8b'), active ? 2.7 : 1.15);
+    if (active) {
+      for (const point of endpoints) {
+        dot(ctx, point, 7, color + '30');
+        dot(ctx, point, 3.2, color);
+      }
+    }
   }
   for (const point of points.values()) dot(ctx, point, 2.4, '#91d3c9ad');
 }
@@ -186,7 +192,9 @@ function drawImprint(ctx, model, view) {
   ring(ctx, 124, view, offset, '#a78fbe63', 1);
   ring(ctx, 117, view, offset, '#ead2ae6a');
   ring(ctx, 97, view, offset, '#dcb5814c');
-  ring(ctx, 67, view, offset, '#c0a29459');
+  for (const radius of [42, 52, 65, 81]) {
+    ring(ctx, radius, view, offset, '#e7be7f75', .75);
+  }
   // The inner polygons are an artistic echo of the calculated angular order.
   const angles = model.points.map(({ longitude }) => longitude).sort((a, b) => a - b);
   for (const band of model.signBands) {
@@ -199,14 +207,14 @@ function drawImprint(ctx, model, view) {
   }
   const point = { x: center, y: center + offset };
   const halo = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, 52);
-  halo.addColorStop(0, '#ffeac9a8');
-  halo.addColorStop(.22, '#f3c59149');
-  halo.addColorStop(1, '#f3c59100');
+  halo.addColorStop(0, '#b6fbff');
+  halo.addColorStop(.22, '#56dced79');
+  halo.addColorStop(1, '#2dbee600');
   dot(ctx, point, 52, halo);
   const diamond = [0, 90, 180, 270].map((angle) => projectLongitude(angle, 18, view, offset));
   line(ctx, diamond, '#efd2a78c', 1, true);
-  dot(ctx, point, 6, '#ffd99870');
-  dot(ctx, point, 3.4, '#fff3d8');
+  dot(ctx, point, 6, '#76e6f699');
+  dot(ctx, point, 3.4, '#e1fcff');
 }
 
 const badgeRadius = 16;
@@ -404,18 +412,27 @@ const closestRotation = (from, to) => from + (((to - from + 180) % 360 + 360) % 
 
 export function planChronosphere(chart, result) {
   const model = getChronosphereGeometry(chart);
-  const theme = result.status === 'ready' ? result.reading.themes[0] : null;
+  const reading = result.status === 'ready' ? result.reading : null;
+  const path = reading?.path;
+  const themes = reading?.themes ?? [];
+  const theme = themes.find(({ focusId }) => focusId === path?.coreId) ?? themes[0];
+  const integration = themes.find(({ focusId }) => focusId === path?.integrationId);
+  const pattern = chart.facts.find(({ kind, id }) => kind === 'pattern' && id === theme?.focusId);
   const cited = new Set(theme?.evidenceReferences);
-  const focus = model.placements.find(({ id }) => cited.has(id)) ?? model.placements[0];
+  const focus = model.placements.find(({ id }) => id === pattern?.apexId || id === theme?.focusId) ??
+    model.placements.find(({ id }) => cited.has(id)) ?? model.placements[0];
   const attention = (aspect) => Number(cited.has(aspect.id)) * 2 + Number(aspect.bodies.includes(focus?.body));
-  const aspect = [...model.aspects].sort((a, b) => attention(b) - attention(a) || a.orb - b.orb)[0];
+  const aspect = path ? model.aspects.find(({ id }) => id === path.connectionId) :
+    [...model.aspects].sort((a, b) => attention(b) - attention(a) || a.orb - b.orb)[0];
   const originRotation = Number.isFinite(focus?.longitude) ? closestRotation(0, -focus.longitude) : 26;
   const phases = [{
     title: 'Natal foundation',
     detail: model.signBands.length
       ? 'The gold arcs show signs that stayed stable across the local birth date. The exact positions are uncertain without a birth time.'
-      : focus ? focus.label + ' comes forward on the engraved birth ring.' : 'The engraved ring holds the available birth-chart geometry.',
-    selected: focus, duration: 8000,
+      : pattern ? pattern.label + ' comes forward on the engraved birth ring.'
+        : focus ? focus.label + ' comes forward on the engraved birth ring.' : 'The engraved ring holds the available birth-chart geometry.',
+    compassFocusId: theme?.focusId,
+    selected: pattern ?? focus, duration: 8000,
     view: { ...initialView, rotation: originRotation, tilt: 12 },
   }];
   if (aspect) {
@@ -423,6 +440,7 @@ export function planChronosphere(chart, result) {
     phases.push({
       title: 'Aspect geometry',
       detail: aspect.label + ' · ' + aspect.orb.toFixed(1) + '° orb. The illuminated line connects the two calculated positions.',
+      compassFocusId: aspect.id,
       selected: aspect, duration: 10000,
       view: { rotation: closestRotation(originRotation, -endpoint.longitude), tilt: 34, separation: 52, aspects: 1, imprint: 0 },
     });
@@ -430,7 +448,9 @@ export function planChronosphere(chart, result) {
   const lastView = phases.at(-1).view;
   phases.push({
     title: 'Celestial Imprint',
-    detail: 'The layers settle around an artistic pattern derived from the chart.',
+    detail: 'The layers settle around an artistic pattern derived from the chart.' +
+      (integration ? '\n\n' + integration.reflection : ''),
+    compassFocusId: integration?.focusId,
     duration: 9000,
     view: { ...lastView, rotation: lastView.rotation + 24, tilt: 20, separation: 0, imprint: 1 },
   });
@@ -531,7 +551,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     if (detail.textContent !== description) detail.textContent = description;
     const related = themes.find(({ focusId }) => focusId === selected?.id) ??
       themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
-    compassFocus = related?.focusId;
+    compassFocus = (inspected ? null : phase.compassFocusId) ?? related?.focusId;
     readingLink.hidden = !compassFocus;
   }
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
@@ -12,14 +12,16 @@
   <a class="skip" href="#content">Skip to content</a>
   <header class="site-header">
     <a class="wordmark" href="#entrance">Celestial Architecture</a>
-    <nav aria-label="Main navigation">
-      <a href="#birth-details">Birth details</a>
-      <a href="#forge">The Forge</a>
-      <a href="#garden">The Garden</a>
+    <nav class="workspace-nav" aria-label="Workspace">
+      <a href="#birth-details">Birth</a>
+      <a href="#natal-chart">Chart</a>
+      <a href="#natal-reading">Reading</a>
+      <a href="#forge">Compass</a>
+      <a href="#garden">Garden</a>
     </nav>
   </header>
-  <main id="content">
-    <section id="entrance" class="entrance" aria-labelledby="entrance-title">
+  <main id="content" tabindex="-1">
+    <section id="entrance" class="entrance" data-workspace="entrance" aria-labelledby="entrance-title">
       <div class="entrance-copy">
         <div class="entrance-emblem" aria-hidden="true">
           <span class="emblem-ring"></span>
@@ -33,15 +35,18 @@
           <span class="emblem-center"></span>
         </div>
         <p class="eyebrow">Celestial Architecture</p>
-        <h1 id="entrance-title">The Art of<br>Conscious Becoming</h1>
+        <h1 id="entrance-title">The Art of<br> Conscious Becoming</h1>
         <p>Enter not to discover what fate has written for you, but to explore what you may yet write for yourself.</p>
         <p>May you find clarity within your contradictions, strength within your vulnerability, and possibility within what you have yet to understand.</p>
         <p>Your architecture is the beginning. Your becoming is yours.</p>
-        <button id="chronosphere-example" type="button">Explore a sample Chronosphere</button>
-        <p id="chronosphere-example-status" role="status"></p>
+        <div class="workspace-actions">
+          <a class="button primary" href="#birth-details">Enter birth details</a>
+          <button id="chronosphere-example" type="button" data-chart-sample>Explore a sample Chronosphere</button>
+        </div>
+        <p class="sample-status" data-sample-status role="status"></p>
       </div>
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
-        <h2 id="birth-details-title">Your birth details</h2>
+        <h2 id="birth-details-title" tabindex="-1">Your birth details</h2>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
           <div class="relic-viewport">
             <div class="relic-stage" data-face="date">
@@ -138,10 +143,18 @@
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>
-    <section id="natal-chart" class="room" aria-labelledby="natal-title" hidden>
+    <section id="natal-chart" class="room" data-workspace="natal-chart" aria-labelledby="natal-title">
       <div class="section-heading">
         <h2 id="natal-title" tabindex="-1">Your natal chart</h2>
         <p id="natal-summary"></p>
+      </div>
+      <div class="panel workspace-empty" data-chart-empty>
+        <p>Enter your birth details to calculate your chart, or explore a sample.</p>
+        <div class="workspace-actions">
+          <a class="button primary" href="#birth-details">Enter birth details</a>
+          <button type="button" data-chart-sample>Open sample chart</button>
+        </div>
+        <p class="sample-status" data-sample-status role="status"></p>
       </div>
       <section id="chronosphere" class="chronosphere panel" aria-labelledby="chronosphere-title" hidden>
         <div class="section-heading">
@@ -150,7 +163,7 @@
         </div>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
-            <canvas width="1200" height="1200" role="img" aria-label="Guided view of the natal chart. Calculated placements and aspects are listed below."></canvas>
+            <canvas width="1200" height="1200" role="img" aria-label="Guided view of the natal chart. Calculated placements and aspects are available in the Reading view."></canvas>
           </figure>
           <div class="chronosphere-options">
             <div class="chronosphere-chapter" aria-live="polite" aria-atomic="true">
@@ -168,15 +181,31 @@
           </div>
         </div>
       </section>
-      <div class="natal-results">
+      <div class="workspace-actions" id="chart-reading-action" hidden>
+        <a class="button primary" href="#natal-reading">Read this chart</a>
+      </div>
+    </section>
+    <section id="natal-reading" class="room" data-workspace="natal-reading" aria-labelledby="natal-reading-title">
+      <div class="section-heading">
+        <h2 id="natal-reading-title" tabindex="-1">Your natal reading</h2>
+      </div>
+      <div class="panel workspace-empty" data-chart-empty>
+        <p>Calculate a chart to open the reading, or see how it works with a sample.</p>
+        <div class="workspace-actions">
+          <a class="button primary" href="#birth-details">Enter birth details</a>
+          <button type="button" data-chart-sample>Open sample reading</button>
+        </div>
+        <p class="sample-status" data-sample-status role="status"></p>
+      </div>
+      <div class="natal-results" id="natal-results" hidden>
         <article id="natal-interpretation" class="panel" aria-label="Natal reading"></article>
         <article id="natal-placements" class="panel" aria-label="Calculated chart data"></article>
       </div>
     </section>
-    <section id="forge" class="room" aria-labelledby="forge-title">
+    <section id="forge" class="room" data-workspace="forge" aria-labelledby="forge-title">
       <div class="section-heading">
         <p class="eyebrow">The Forge</p>
-        <h2 id="forge-title">The Alchemical Compass</h2>
+        <h2 id="forge-title" tabindex="-1">The Alchemical Compass</h2>
         <p>Explore how a strength can become a limitation, and what can happen when you work with both.</p>
       </div>
       <div class="compass">
@@ -209,10 +238,10 @@
         </div>
       </div>
     </section>
-    <section id="garden" class="room" aria-labelledby="garden-title">
+    <section id="garden" class="room" data-workspace="garden" aria-labelledby="garden-title">
       <div class="section-heading">
         <p class="eyebrow">The Garden</p>
-        <h2 id="garden-title">The Path of Becoming</h2>
+        <h2 id="garden-title" tabindex="-1">The Path of Becoming</h2>
         <p>Choose a practice, return to an insight, or keep a private reflection in this browser.</p>
       </div>
       <p class="notice">Your entries stay in this browser. Anyone with access to this browser profile can open them. Export a copy before clearing browser data.</p>
@@ -243,6 +272,5 @@
       <div id="entries"></div>
     </section>
   </main>
-  <footer>Celestial Architecture <span>·</span> The Art of Conscious Becoming</footer>
 </body>
 </html>

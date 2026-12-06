@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { natalSynopsis } from '../lib/natal-reading.js';
 import { calculateNatalChart } from '../lib/natal-chart.js';
 import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, chronosphereFrame, chartPointAt, describeChartPoint } from '../public/chronosphere.js';
 
@@ -83,4 +84,30 @@ test('planet badges and house sectors select detailed chart facts without changi
   const moon = getPlanetMarkers(model.points, view).find(({ item }) => item.body === 'Moon');
   assert.equal(chartPointAt(moon.badge, model, sectors, view), moon.item);
   assert.match(describeChartPoint(moon.item, model), /feelings and habits/);
+});
+
+
+test('the guided view follows the reviewed reading from its central pattern to evidence and practice', async () => {
+  const input = { date: '2000-01-01', timeZone: 'UTC' };
+  for (const time of ['12:00', null]) {
+    const chart = calculateNatalChart({ ...input, time });
+    const result = await natalSynopsis(chart);
+    const { path, themes } = result.reading;
+    const core = themes.find(({ focusId }) => focusId === path.coreId);
+    const integration = themes.find(({ focusId }) => focusId === path.integrationId);
+    assert.ok(core.evidenceReferences.some((id) => id.startsWith('placement-') && integration.evidenceReferences.includes(id)));
+    const { phases } = planChronosphere(chart, result);
+    assert.equal(phases[0].compassFocusId, core.focusId);
+    assert.equal(phases.at(-1).compassFocusId, integration.focusId);
+    assert.ok(phases.at(-1).detail.includes(integration.reflection));
+    if (time === null) {
+      assert.equal(path.connectionId, null);
+      assert.equal(phases.length, 2);
+    } else {
+      const connection = themes.find(({ focusId }) => focusId === path.connectionId);
+      assert.ok(connection);
+      assert.equal(phases[1].selected.id, connection.focusId);
+      assert.ok(connection.evidenceReferences.some((id) => id.startsWith('placement-') && core.evidenceReferences.includes(id)));
+    }
+  }
 });
