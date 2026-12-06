@@ -135,12 +135,13 @@ test('Compass focus options use distinct chart-supported personal placements', a
   const chart = calculateNatalChart(j2000);
   const result = await natalSynopsis(chart);
   assert.equal(result.status, 'ready');
-  const personalThemes = result.reading.themes.filter(({ focusId }) => focusId.startsWith('placement-'));
+  const personalThemes = result.reading.themes.filter(({ focusLabel, focusId }) =>
+    focusId.startsWith('placement-') && focusLabel !== 'Planetary placement');
   assert.deepEqual(personalThemes.map(({ focusId }) => focusId),
     ['placement-sun', 'placement-moon', 'placement-mercury', 'placement-venus', 'placement-mars']);
   assert.equal(new Set(personalThemes.map(({ direction }) => direction[0])).size, 5);
   assert.ok(result.reading.themes.every(({ focusId, evidenceReferences }) =>
-    evidenceReferences.includes(focusId) && evidenceReferences.every((id) =>
+    (focusId.startsWith('synthesis-') || evidenceReferences.includes(focusId)) && evidenceReferences.every((id) =>
       result.reading.sourceReferences.some((source) => source.id === id))));
 });
 
@@ -192,4 +193,62 @@ test('unknown birth times never generate angle-dependent visual figures', () => 
   const chart = calculateNatalChart({ ...j2000, time: null });
   assert.ok(chart.facts.filter(({ kind }) => kind === 'pattern').every(({ type, aspectIds, house, requiresBirthTime }) =>
     type === 'sign-cluster' && !aspectIds.length && house === undefined && !requiresBirthTime));
+});
+
+
+test('historical standard time and summer daylight time match independent ten-planet reference positions', () => {
+  // Swiss Ephemeris 2.10.03, Moshier, tropical geocentric of date (degrees).
+  const references = [
+    ['1988-10-30', '06:15', '1988-10-30T11:15:00.000Z',
+      [217.253452, 104.999927, 199.512332, 180.598429, 359.911630, 64.056946, 268.787432, 268.292203, 277.890560, 222.297701]],
+    ['2024-07-21', '08:00', '2024-07-21T12:00:00.000Z',
+      [119.215048, 300.168844, 146.125521, 132.066217, 60.440878, 72.442167, 349.042723, 56.532099, 359.834602, 300.911369]],
+  ];
+  for (const [date, time, utc, longitudes] of references) {
+    const chart = calculateNatalChart({ date, time, timeZone: 'America/New_York' });
+    assert.equal(chart.calculation.momentUtc, utc);
+    assert.equal(chart.calculation.zodiac, 'Tropical');
+    assert.equal(chart.calculation.frame, 'Geocentric');
+    const placements = chart.facts.filter(({ kind }) => kind === 'placement');
+    assert.equal(placements.length, longitudes.length);
+    placements.forEach(({ longitude }, i) => compare(longitude, longitudes[i], 0.01));
+  }
+});
+
+test('the reading covers calculated placements, angles, houses and all major aspects in orb order', async () => {
+  const chart = calculateNatalChart({ ...j2000, coordinates: { latitude: 51.4779, longitude: 0 } });
+  const { reading } = await natalSynopsis(chart);
+  const byFocus = new Map(reading.themes.map((theme) => [theme.focusId, theme]));
+  for (const fact of chart.facts) assert.ok(byFocus.get(fact.id)?.evidenceReferences.includes(fact.id), fact.id);
+  const aspects = chart.facts.filter(({ kind }) => kind === 'aspect').sort((a, b) => a.orb - b.orb);
+  assert.deepEqual(reading.themes.filter(({ focusLabel }) => focusLabel === 'Major aspect').map(({ focusId }) => focusId),
+    aspects.map(({ id }) => id));
+  for (const { id, bodies, orb, type } of aspects) {
+    const theme = byFocus.get(id);
+    assert.ok(orb <= chart.calculation.aspectOrbs[type]);
+    assert.ok(theme.revelation.includes(orb.toFixed(2) + '°'));
+    assert.ok(bodies.every((body) => theme.evidenceReferences.includes('placement-' + body.toLowerCase())));
+  }
+});
+
+test('life synthesis cites multiple placements and only uses aspects when both endpoints are cited', async () => {
+  for (const time of [j2000.time, null]) {
+    const chart = calculateNatalChart({ ...j2000, time, coordinates: { latitude: 51.4779, longitude: 0 } });
+    const { reading } = await natalSynopsis(chart);
+    const synthesis = reading.themes.filter(({ focusLabel }) => focusLabel === 'Life synthesis');
+    assert.ok(synthesis.length >= 3);
+    for (const { evidenceReferences, reflection, direction } of synthesis) {
+      assert.ok(evidenceReferences.filter((id) => id.startsWith('placement-')).length >= 2);
+      assert.ok(reflection.endsWith('?'));
+      assert.ok(direction.length);
+      for (const id of evidenceReferences.filter((ref) => ref.startsWith('aspect-'))) {
+        const aspect = chart.facts.find((fact) => fact.id === id);
+        assert.ok(aspect.bodies.every((body) => evidenceReferences.includes('placement-' + body.toLowerCase())));
+      }
+    }
+    if (!time) {
+      assert.equal(chart.calculation.momentUtc, null);
+      assert.ok(!reading.themes.some(({ focusLabel }) => ['Chart angle', 'Chart house', 'Major aspect'].includes(focusLabel)));
+    }
+  }
 });
