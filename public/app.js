@@ -11,6 +11,64 @@ function element(tag, text, attrs = {}) {
   return node;
 }
 
+const viewport = $('#content');
+const workspacePanels = [...viewport.querySelectorAll('[data-workspace]')];
+const workspaceLinks = [...document.querySelectorAll('.workspace-nav a, .wordmark')];
+const routes = {
+  '#entrance': ['entrance', '#entrance-title'],
+  '#birth-details': ['entrance', '#birth-details-title'],
+  '#natal-chart': ['natal-chart', '#natal-title'],
+  '#chronosphere': ['natal-chart', '#chronosphere-title'],
+  '#natal-reading': ['natal-reading', '#natal-reading-title'],
+  '#natal-placements': ['natal-reading', '#natal-placements'],
+  '#forge': ['forge', '#forge-title'],
+  '#garden': ['garden', '#garden-title'],
+};
+let activeRoute;
+
+function showWorkspace(hash, { focus = true } = {}) {
+  const route = Object.hasOwn(routes, hash) ? hash : '#entrance';
+  const [workspace, heading] = routes[route];
+  if (activeRoute !== route) viewport.scrollTop = 0;
+  activeRoute = route;
+  viewport.dataset.view = route.slice(1);
+  for (const panel of workspacePanels) panel.hidden = panel.dataset.workspace !== workspace;
+  const activeLink = {
+    '#chronosphere': '#natal-chart', '#natal-placements': '#natal-reading',
+  }[route] ?? route;
+  for (const link of workspaceLinks) {
+    if (link.hash === activeLink) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (focus) {
+    const target = $(heading);
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    if (route === '#natal-placements') target.scrollIntoView?.({ block: 'nearest' });
+  }
+}
+
+function navigateWorkspace(hash) {
+  if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+  showWorkspace(hash);
+}
+
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.('a[href^="#"]');
+  if (!link) return;
+  if (link.hash === '#content') {
+    event.preventDefault();
+    viewport.focus({ preventScroll: true });
+  } else if (Object.hasOwn(routes, link.hash)) {
+    event.preventDefault();
+    navigateWorkspace(link.hash);
+  }
+});
+window.addEventListener('hashchange', () => showWorkspace(window.location.hash));
+document.body.classList.add('workspace-app');
+showWorkspace(window.location.hash, { focus: false });
+
 const themePanel = $('#theme');
 const compassPreferences = $('#compass-preferences');
 const compassFocus = $('#compass-focus');
@@ -106,13 +164,14 @@ function renderCompass() {
   takeAction.addEventListener('click', () => {
     const input = $('#practice-text');
     if (input.disabled) {
-      $('#garden').scrollIntoView();
+      navigateWorkspace('#garden');
       return;
     }
     if (input.value.trim() && !window.confirm('Replace the practice draft with this suggestion?')) return;
     resetForm($('#practice'));
     $('#category').value = 'Creative experiment';
     input.value = theme.direction[0];
+    navigateWorkspace('#garden');
     input.focus();
   });
   themePanel.replaceChildren(
@@ -311,9 +370,19 @@ const manualZone = $('#birth-manual-zone');
 const zoneInput = $('#birth-zone');
 const calculate = $('#birth-submit');
 const birthStatus = $('#birth-status');
-const chartSection = $('#natal-chart');
-const sampleButton = $('#chronosphere-example');
-const sampleStatus = $('#chronosphere-example-status');
+const sampleButtons = [...document.querySelectorAll('[data-chart-sample]')];
+const sampleStatuses = [...document.querySelectorAll('[data-sample-status]')];
+
+function setSampleState({ busy = false, message = '' } = {}) {
+  for (const button of sampleButtons) button.disabled = busy;
+  for (const status of sampleStatuses) status.textContent = message;
+}
+
+function setChartReady(ready) {
+  for (const element of document.querySelectorAll('[data-chart-empty]')) element.hidden = ready;
+  $('#chart-reading-action').hidden = !ready;
+  $('#natal-results').hidden = !ready;
+}
 let activeBirthRequest;
 let sampleRequest;
 let disposeChronosphere;
@@ -428,8 +497,7 @@ function cancelBirthRequest() {
 function clearChart() {
   sampleRequest?.abort();
   sampleRequest = undefined;
-  sampleButton.disabled = false;
-  sampleStatus.textContent = '';
+  setSampleState();
   disposeChronosphere?.();
   disposeChronosphere = undefined;
   if (natalCompass) {
@@ -438,7 +506,9 @@ function clearChart() {
     compassPreferences.hidden = true;
     renderCompass();
   }
-  chartSection.hidden = true;
+  setChartReady(false);
+  $('#natal-title').textContent = 'Your natal chart';
+  $('#natal-reading-title').textContent = 'Your natal reading';
   $('#natal-interpretation').replaceChildren();
   $('#natal-placements').replaceChildren();
   $('#natal-summary').textContent = '';
@@ -545,6 +615,7 @@ function readingChapter(title, themes, { trace = false, preview = false } = {}) 
 
 function renderNatal({ chart, result }, { example = false } = {}) {
   $('#natal-title').textContent = example ? 'Sample natal chart' : 'Your natal chart';
+  $('#natal-reading-title').textContent = example ? 'Sample natal reading' : 'Your natal reading';
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
   const aspects = chart.facts.filter(({ kind }) => kind === 'aspect').sort((a, b) => a.orb - b.orb);
   $('#natal-summary').textContent = chart.birthTimeKnown
@@ -609,19 +680,33 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       for (const theme of entries) group.append(element('option', theme.title, { value: theme.focusId }));
       return group;
     }));
-    const core = patternThemes[0] ?? lifeThemes[0] ?? placementThemes[0];
+    const path = result.reading.path;
+    const core = themes.find(({ focusId }) => focusId === path?.coreId) ??
+      patternThemes[0] ?? lifeThemes[0] ?? placementThemes[0];
+    const connection = aspectThemes.find(({ focusId }) => focusId === path?.connectionId);
+    const integration = themes.find(({ focusId }) => focusId === path?.integrationId) ?? core;
     compassFocus.value = core.focusId;
     compassPreferences.hidden = false;
     renderCompass();
 
-    synopsis.append(element('h4', 'Core pattern'), element('p', core.revelation),
+    const pathPanel = element('div', undefined, { class: 'reading-path' });
+    const foundation = element('section');
+    const coreFactId = core.focusId.startsWith('synthesis-') ? core.evidenceReferences.find((id) => id.startsWith('placement-')) : core.focusId;
+    foundation.append(element('h4', 'Core pattern'), element('p', core.revelation),
       element('p', core.gift), element('p', core.shadow), openChartReading(core));
-    if (patternThemes.length) synopsis.append(' · ', traceChartFact(core.focusId));
-    if (aspectThemes.length) {
-      const closest = aspectThemes[0];
-      synopsis.append(element('h4', 'Closest major aspect'), element('p', closest.revelation),
-        openChartReading(closest), ' · ', traceChartFact(closest.focusId));
+    if (coreFactId) foundation.append(' · ', traceChartFact(coreFactId));
+    pathPanel.append(foundation);
+    if (connection) {
+      const evidence = element('section');
+      evidence.append(element('h4', 'Chart connection'), element('p', connection.revelation),
+        openChartReading(connection), ' · ', traceChartFact(connection.focusId));
+      pathPanel.append(evidence);
     }
+    const practice = element('section');
+    practice.append(element('h4', 'Integration'), element('p', integration.reflection),
+      element('p', integration.direction[0]), openChartReading(integration));
+    pathPanel.append(practice);
+    synopsis.append(pathPanel);
 
     for (const [label, entries] of chapters) {
       if (entries.length) synopsis.append(readingChapter(label, entries, {
@@ -645,41 +730,41 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       }
       takeaways.append(element('h4', title), list);
     }
-    takeaways.append(element('h4', 'A practice for this week'), element('p', practiceThemes[0].direction[0]));
+    takeaways.append(element('h4', 'A practice for this week'), element('p', integration.direction[0]));
     synopsis.append(takeaways);
   } else {
     synopsis.append(element('p', result.message));
   }
   disposeChronosphere?.();
   disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
-  chartSection.hidden = false;
-  chartSection.scrollIntoView?.({ block: 'start' });
-  $('#natal-title').focus({ preventScroll: true });
+  setChartReady(true);
+  if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
+    navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');
+  }
 }
 
-sampleButton.addEventListener('click', async () => {
+async function openSampleChart() {
   cancelBirthRequest();
   clearChart();
   const controller = new AbortController();
   sampleRequest = controller;
-  sampleButton.disabled = true;
-  sampleStatus.textContent = 'Opening the sample chart…';
+  setSampleState({ busy: true, message: 'Opening the sample chart…' });
   try {
     const response = await postBirth('/api/natal', {
       date: '2000-01-01', time: '12:00', timeZone: 'UTC', coordinates: { latitude: 51.4779, longitude: 0 },
     }, controller.signal);
     if (controller.signal.aborted) return;
     renderNatal(response, { example: true });
-    sampleStatus.textContent = '';
+    setSampleState();
   } catch (error) {
-    if (!controller.signal.aborted) sampleStatus.textContent = error.message;
+    if (!controller.signal.aborted) setSampleState({ message: error.message });
   } finally {
     if (sampleRequest === controller) {
       sampleRequest = undefined;
-      sampleButton.disabled = false;
     }
   }
-});
+}
+for (const button of sampleButtons) button.addEventListener('click', openSampleChart);
 
 birthForm.addEventListener('submit', async (event) => {
   event.preventDefault();
