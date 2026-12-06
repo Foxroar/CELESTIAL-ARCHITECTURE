@@ -635,6 +635,11 @@ textarea, select {
 
 #natal-interpretation li + li { margin-top: .6rem; }
 
+.talent-study label { color: var(--gold); }
+.talent-study textarea { resize: vertical; }
+.talent-study .talent-experiment { margin-bottom: 1.25rem; }
+.talent-study .talent-experiment ol { padding-inline-start: 1.3rem; }
+
 .reading-path {
   margin: 1rem 0 1.35rem;
   border-left: 1px solid #b48d647d;

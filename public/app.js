@@ -613,10 +613,75 @@ function readingChapter(title, themes, { trace = false, preview = false } = {}) 
   return details;
 }
 
+function buildTalentStudy(talents, growth) {
+  const study = element('details', undefined, { class: 'talent-study' });
+  study.append(element('summary', 'Hidden talents and potential'),
+    element('p', 'Treat these as possible strengths. Compare each one with something you have actually done.'));
+
+  const choice = element('select', undefined, { id: 'talent-focus' });
+  for (const talent of talents) choice.append(element('option', talent.title, { value: talent.focusId }));
+  const hypothesis = element('div', undefined, { 'aria-live': 'polite' });
+  const form = element('form', undefined, { class: 'talent-experiment' });
+  const worksheet = element('div', undefined, { 'aria-live': 'polite' });
+  const fields = [
+    ['talent-example', 'A real example', 'Where have you used a skill like this?'],
+    ['talent-goal', 'What you want to try', 'Name a small outcome, who it helps, or a constraint.'],
+    ['talent-done', 'How you will know it is done', 'Describe something you can observe.'],
+  ].map(([id, label, placeholder]) => {
+    const input = element('textarea', undefined, { id, rows: '2', maxlength: '400', placeholder, required: '' });
+    form.append(element('label', label, { for: id }), input);
+    return input;
+  });
+  const apply = element('button', 'Build my experiment', { type: 'submit' });
+  const reset = element('button', 'Clear notes', { type: 'reset' });
+  form.append(element('div', undefined, { class: 'workspace-actions' }), worksheet);
+  form.querySelector('.workspace-actions').append(apply, reset);
+
+  function selectedTalent() {
+    return talents.find(({ focusId }) => focusId === choice.value);
+  }
+
+  function revealTalent() {
+    const talent = selectedTalent();
+    hypothesis.replaceChildren(element('p', talent.revelation), element('p', talent.gift),
+      element('p', talent.shadow), element('p', talent.reflection), openChartReading(talent));
+    worksheet.replaceChildren();
+  }
+  choice.addEventListener('change', revealTalent);
+  form.addEventListener('input', () => worksheet.replaceChildren());
+  form.addEventListener('reset', () => worksheet.replaceChildren());
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const talent = selectedTalent();
+    const [example, goal, done] = fields.map(({ value }) => value.trim());
+    if (!example || !goal || !done) {
+      worksheet.replaceChildren(element('p', 'Add an example, an outcome, and a finish line to build your experiment.'));
+      return;
+    }
+    const plan = element('ol');
+    plan.append(element('li', `Start from your example. ${example}`),
+      element('li', `Try one version for this goal. ${goal}`), element('li', talent.direction[0]),
+      element('li', `Review it against your finish line. ${done} ${talent.direction[1]}`));
+    worksheet.replaceChildren(element('h4', 'Your experiment'), plan,
+      element('p', 'What did the trial confirm, and what would you revise next time?'));
+  });
+  study.append(element('label', 'Talent to explore', { for: choice.id }), choice, hypothesis);
+  if (growth) {
+    const axis = element('details');
+    axis.append(element('summary', 'Growth direction'), element('p', growth.revelation), openChartReading(growth));
+    study.append(axis);
+  }
+  study.append(element('h4', 'Test it in your own work'),
+    element('p', 'These optional notes stay in this view for this session and are never sent to the app server.'), form);
+  revealTalent();
+  return study;
+}
+
 function renderNatal({ chart, result }, { example = false } = {}) {
   $('#natal-title').textContent = example ? 'Sample natal chart' : 'Your natal chart';
   $('#natal-reading-title').textContent = example ? 'Sample natal reading' : 'Your natal reading';
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
+  const axis = chart.facts.find(({ kind }) => kind === 'node-axis');
   const aspects = chart.facts.filter(({ kind }) => kind === 'aspect').sort((a, b) => a.orb - b.orb);
   $('#natal-summary').textContent = chart.birthTimeKnown
     ? 'Tropical, geocentric positions calculated in ' + chart.timeZone + '. ' + (chart.houseSystem ? 'Houses use the Whole Sign system.' : 'Houses and angles need birthplace coordinates from a confirmed search match.')
@@ -633,6 +698,15 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     list.append(row);
   }
   data.append(list);
+  if (axis) {
+    const nodes = element('details');
+    nodes.append(element('summary', 'Mean lunar nodes'), element('p', axis.description));
+    for (const [label, node] of [['North Node', axis.north], ['South Node', axis.south]]) {
+      nodes.append(element('p', `${label} in ${node.sign} · ${node.degree.toFixed(2)}°` +
+        (node.house ? ' · House ' + node.house : '')));
+    }
+    data.append(nodes);
+  }
   if (chart.calculation) {
     const { zodiac, frame, ephemeris, momentUtc, aspectOrbs } = chart.calculation;
     const settings = element('details');
@@ -670,12 +744,15 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     const houseThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart house');
     const aspectThemes = themes.filter(({ focusLabel }) => focusLabel === 'Major aspect');
     const lifeThemes = themes.filter(({ focusLabel }) => focusLabel === 'Life synthesis');
+    const talentThemes = themes.filter(({ focusLabel }) => focusLabel === 'Hidden talent');
+    const growth = themes.find(({ focusLabel }) => focusLabel === 'Growth direction');
     const chapters = [
       ['Life synthesis', lifeThemes], ['Planetary placements', placementThemes],
       ['Chart angles', angleThemes], ['Chart houses', houseThemes], ['Major aspects', aspectThemes],
       ['Standout patterns', patternThemes],
     ];
-    compassFocus.replaceChildren(...chapters.filter(([, entries]) => entries.length).map(([label, entries]) => {
+    const groups = [...chapters, ['Hidden talents', talentThemes], ['Growth direction', growth ? [growth] : []]];
+    compassFocus.replaceChildren(...groups.filter(([, entries]) => entries.length).map(([label, entries]) => {
       const group = element('optgroup', undefined, { label });
       for (const theme of entries) group.append(element('option', theme.title, { value: theme.focusId }));
       return group;
@@ -706,6 +783,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     practice.append(element('h4', 'Integration'), element('p', integration.reflection),
       element('p', integration.direction[0]), openChartReading(integration));
     pathPanel.append(practice);
+    if (talentThemes.length) synopsis.append(buildTalentStudy(talentThemes, growth));
     synopsis.append(pathPanel);
 
     for (const [label, entries] of chapters) {

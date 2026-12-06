@@ -23,6 +23,12 @@ The synopsis builds on a curated symbolic catalog and leads with a compound char
 
 Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoNames-based lookup. The chart endpoint receives the date, time, time zone, and coordinates when available from the confirmed birthplace match. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
 
+### Hidden talents and potential
+
+The Reading view selects up to three talent hypotheses from calculated placements, prioritizing tight planetary aspects and adding sign concentrations and Whole Sign house context where supported. Each hypothesis has a complete Compass interpretation and a short trial. The optional worksheet combines a lived example, an outcome, and a definition of done with a draft-and-review practice. Worksheet notes stay in browser memory and are never sent to the server.
+
+The growth section uses tropical mean lunar nodes calculated with the Meeus polynomial. It adds the closest planetary conjunction to the North Node within 3° when one is present. Mean nodes and the growth section are omitted when birth time is unknown. Whole Sign house references are available only when the natal chart supports them.
+
 ## Chronosphere and Celestial Imprint
 
 Open the Chronosphere with a calculated chart or the sample chart. Its natal and aspect layers use the same facts as the placement table. The guided view rotates and separates the instrument as it reveals a natal placement, a calculated aspect when available, and the Celestial Imprint. Users can pause, resume, replay, or step through stills with reduced motion. Select a detected chart pattern to highlight its supporting geometry and open the matching Compass focus. Tap a planet, house, angle, or displayed aspect, or choose it in the chart detail selector. The finished Imprint can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
