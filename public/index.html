@@ -16,6 +16,7 @@
       <a href="#birth-details">Birth</a>
       <a href="#natal-chart">Chart</a>
       <a href="#natal-reading">Reading</a>
+      <a href="#learn">Learn</a>
       <a href="#forge">Compass</a>
       <a href="#garden">Garden</a>
     </nav>
@@ -200,6 +201,20 @@
       <div class="natal-results" id="natal-results" hidden>
         <article id="natal-interpretation" class="panel" aria-label="Natal reading"></article>
         <article id="natal-placements" class="panel" aria-label="Calculated chart data"></article>
+      </div>
+    </section>
+    <section id="learn" class="room" data-workspace="learn" aria-labelledby="learn-title">
+      <div class="section-heading">
+        <h2 id="learn-title" tabindex="-1">Learn astrology</h2>
+        <p>Read a chart, trace its evidence, and practice turning symbolism into useful questions.</p>
+      </div>
+      <div class="learn-tracks" data-learn-tracks role="group" aria-label="Choose a learning level"></div>
+      <div class="learn-layout">
+        <aside class="panel learn-menu" aria-label="Lessons in this level">
+          <p data-learn-progress role="status"></p>
+          <ol data-learn-lessons></ol>
+        </aside>
+        <article id="learn-lesson" class="panel learn-lesson" data-learn-content aria-label="Current lesson"></article>
       </div>
     </section>
     <section id="forge" class="room" data-workspace="forge" aria-labelledby="forge-title">

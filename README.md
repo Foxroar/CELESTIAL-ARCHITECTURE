@@ -15,6 +15,10 @@ npm run dev
 
 Open http://localhost:3000. Enter birth date, local birth time or an explicit unknown choice, and birthplace on the birth stone. Choose a birthplace from the city or postal-code suggestions, or enter the IANA time zone directly. Calculate the chart from the Place step.
 
+## Learn
+
+The workspace's Learn view has beginner, intermediate, and advanced lessons. Each includes a worked example, an applied exercise, and a self-check with feedback. Learners can switch levels freely. The browser stores only the IDs of completed lessons. The curriculum and its examples are available without entering birth details.
+
 ## Natal chart
 
 The natal endpoint calculates tropical geocentric longitudes using Astronomy Engine and converts local birth times using the confirmed IANA time zone. This version supports dates from 1900 onward and reports the ten planetary placements and major longitude aspects. A known time and confirmed birthplace coordinates also give the Ascendant, Midheaven, and Whole Sign houses. An unknown time yields only sign placements stable across the local birth date. Close sign boundaries are omitted. Exact degrees, aspects, houses, and angles are withheld for unknown time. Manual time-zone entry also leaves houses and angles unavailable because it provides no coordinates.
