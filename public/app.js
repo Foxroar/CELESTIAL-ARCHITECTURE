@@ -538,11 +538,17 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   if (result.status === 'ready') {
     natalCompass = { reading: result.reading, example };
     portraitPanels.clear();
-    compassFocus.replaceChildren(...result.reading.themes.map((theme) =>
-      element('option', theme.title, { value: theme.focusId })));
+    const patternThemes = result.reading.themes.filter(({ focusLabel }) => focusLabel === 'Chart pattern');
+    const patternList = element('optgroup', undefined, { label: 'Chart patterns' });
+    const planetList = element('optgroup', undefined, { label: 'Planetary focus' });
+    for (const theme of result.reading.themes) {
+      const group = theme.focusLabel === 'Chart pattern' ? patternList : planetList;
+      group.append(element('option', theme.title, { value: theme.focusId }));
+    }
+    compassFocus.replaceChildren(...(patternThemes.length ? [patternList] : []), planetList);
     compassPreferences.hidden = false;
     renderCompass();
-    const [theme] = result.reading.themes;
+    const theme = patternThemes[0] ?? result.reading.themes[0];
     synopsis.append(element('h3', theme.title));
     for (const [label, field] of [
       ['Revelation', 'revelation'], ['Gift', 'gift'], ['Shadow', 'shadow'],
@@ -558,7 +564,23 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       references.append(element('li', source.label + '. ' + source.description));
     }
     sources.append(element('summary', 'Sources for this synopsis'), references);
-    synopsis.append(sources, element('a', 'Explore this reading in the Alchemical Compass', { href: '#forge', class: 'compass-birth-link' }));
+    const compassLink = element('a', 'Explore this reading in the Alchemical Compass', { href: '#forge', class: 'compass-birth-link' });
+    compassLink.addEventListener('click', () => selectCompassFocus(theme.focusId));
+    synopsis.append(sources, compassLink);
+    if (patternThemes.length) {
+      const patterns = element('section', undefined, { class: 'natal-pattern-links', 'aria-label': 'Chart patterns' });
+      patterns.append(element('h4', 'Trace the chart patterns'));
+      for (const item of patternThemes) {
+        const link = element('a', item.title, { href: '#chronosphere' });
+        link.addEventListener('click', () => {
+          const control = $('#chronosphere-point');
+          control.value = item.focusId;
+          control.dispatchEvent(new window.Event('change', { bubbles: true }));
+        });
+        patterns.append(link);
+      }
+      synopsis.append(patterns);
+    }
   } else {
     synopsis.append(element('p', result.message));
   }

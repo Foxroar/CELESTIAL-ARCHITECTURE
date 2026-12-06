@@ -135,9 +135,10 @@ test('Compass focus options use distinct chart-supported personal placements', a
   const chart = calculateNatalChart(j2000);
   const result = await natalSynopsis(chart);
   assert.equal(result.status, 'ready');
-  assert.deepEqual(result.reading.themes.map(({ focusId }) => focusId),
+  const personalThemes = result.reading.themes.filter(({ focusId }) => focusId.startsWith('placement-'));
+  assert.deepEqual(personalThemes.map(({ focusId }) => focusId),
     ['placement-sun', 'placement-moon', 'placement-mercury', 'placement-venus', 'placement-mars']);
-  assert.equal(new Set(result.reading.themes.map(({ direction }) => direction[0])).size, 5);
+  assert.equal(new Set(personalThemes.map(({ direction }) => direction[0])).size, 5);
   assert.ok(result.reading.themes.every(({ focusId, evidenceReferences }) =>
     evidenceReferences.includes(focusId) && evidenceReferences.every((id) =>
       result.reading.sourceReferences.some((source) => source.id === id))));
@@ -166,4 +167,29 @@ test('unknown time or missing coordinates withhold houses and angles', () => {
     assert.equal(chart.houseSystem, null);
     assert.ok(chart.facts.every(({ kind, house }) => kind !== 'house' && kind !== 'angle' && house === undefined));
   }
+});
+
+test('chart patterns cite the exact figure edges and deepen the symbolic synopsis', async () => {
+  const chart = calculateNatalChart({
+    ...j2000, coordinates: { latitude: 51.4779, longitude: 0 },
+  });
+  const figure = chart.facts.find(({ type }) => type === 't-square');
+  assert.ok(figure);
+  assert.equal(figure.apexId, 'placement-uranus');
+  const edges = figure.aspectIds.map((id) => chart.facts.find((fact) => fact.id === id));
+  assert.deepEqual(edges.map(({ type }) => type).sort(), ['opposition', 'square', 'square']);
+  assert.ok(edges.every(({ orb }) => orb <= 5));
+  const reading = (await natalSynopsis(chart)).reading;
+  const focus = reading.themes.find(({ focusId }) => focusId === figure.id);
+  assert.match(focus.revelation, /Both square Uranus/);
+  assert.ok(figure.evidenceIds.every((id) => focus.evidenceReferences.includes(id)));
+  const concentration = chart.facts.find(({ type }) => type === 'sign-cluster');
+  assert.ok(concentration.house);
+  assert.equal(chart.facts.filter(({ type, sign }) => type === 'sign-cluster' && sign === concentration.sign).length, 1);
+});
+
+test('unknown birth times never generate angle-dependent visual figures', () => {
+  const chart = calculateNatalChart({ ...j2000, time: null });
+  assert.ok(chart.facts.filter(({ kind }) => kind === 'pattern').every(({ type, aspectIds, house, requiresBirthTime }) =>
+    type === 'sign-cluster' && !aspectIds.length && house === undefined && !requiresBirthTime));
 });
