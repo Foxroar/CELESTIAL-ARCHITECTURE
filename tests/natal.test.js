@@ -141,7 +141,7 @@ test('Compass focus options use distinct chart-supported personal placements', a
     ['placement-sun', 'placement-moon', 'placement-mercury', 'placement-venus', 'placement-mars']);
   assert.equal(new Set(personalThemes.map(({ direction }) => direction[0])).size, 5);
   assert.ok(result.reading.themes.every(({ focusId, evidenceReferences }) =>
-    (focusId.startsWith('synthesis-') || evidenceReferences.includes(focusId)) && evidenceReferences.every((id) =>
+    (focusId.startsWith('synthesis-') || focusId.startsWith('talent-') || evidenceReferences.includes(focusId)) && evidenceReferences.every((id) =>
       result.reading.sourceReferences.some((source) => source.id === id))));
 });
 
@@ -251,4 +251,51 @@ test('life synthesis cites multiple placements and only uses aspects when both e
       assert.ok(!reading.themes.some(({ focusLabel }) => ['Chart angle', 'Chart house', 'Major aspect'].includes(focusLabel)));
     }
   }
+});
+
+test('tropical mean lunar nodes match independent mean-equinox references', () => {
+  // Swiss Ephemeris 2.10.03, Moshier, FLG_NONUT, mean tropical ecliptic of date.
+  for (const [date, reference] of [['2000-01-01', 125.04451592429585], ['1996-04-18', 196.69096584694532],
+    ['2002-09-18', 72.56733463648787]]) {
+    const chart = calculateNatalChart({ date, time: '12:00', timeZone: 'UTC', coordinates: { latitude: 40, longitude: -74 } });
+    const axis = chart.facts.find(({ kind }) => kind === 'node-axis');
+    compare(axis.north.longitude, reference, 0.001);
+    compare(axis.south.longitude, (axis.north.longitude + 180) % 360, 0.000001);
+    for (const point of [axis.north, axis.south]) {
+      assert.equal(chart.facts.find(({ id }) => id === point.houseId).sign, point.sign);
+    }
+  }
+});
+
+test('talent hypotheses cite available chart evidence and lead to a trial and review', async () => {
+  const chart = calculateNatalChart({ ...j2000, date: '2000-01-21', coordinates: { latitude: 40, longitude: -74 } });
+  const { reading } = await natalSynopsis(chart);
+  const talents = reading.themes.filter(({ focusLabel }) => focusLabel === 'Hidden talent');
+  assert.equal(talents.length, 3);
+  const byId = new Map(chart.facts.map((fact) => [fact.id, fact]));
+  for (const talent of talents) {
+    const anchor = talent.focusId.replace('talent-', 'placement-');
+    assert.ok(talent.evidenceReferences.includes(anchor));
+    assert.ok(talent.direction.length === 2);
+    const aspect = talent.evidenceReferences.map((id) => byId.get(id)).find((fact) => fact?.kind === 'aspect');
+    if (aspect) {
+      assert.ok(aspect.orb <= 4);
+      assert.ok(aspect.bodies.includes(byId.get(anchor).body));
+    }
+  }
+  const growth = reading.themes.find(({ focusLabel }) => focusLabel === 'Growth direction');
+  const axis = byId.get(growth.focusId);
+  assert.ok(axis.northConjunctions[0].orb < 1.1);
+  assert.ok(growth.evidenceReferences.includes('placement-moon'));
+  assert.match(growth.revelation, /Moon is conjunct the North Node/);
+});
+
+test('an untimed talent study offers stable placements without nodes or unsupported aspects', async () => {
+  const chart = calculateNatalChart({ ...j2000, time: null });
+  const { reading } = await natalSynopsis(chart);
+  assert.ok(!reading.themes.some(({ focusLabel }) => focusLabel === 'Growth direction'));
+  const talents = reading.themes.filter(({ focusLabel }) => focusLabel === 'Hidden talent');
+  assert.ok(talents.length);
+  assert.ok(talents.every(({ evidenceReferences }) => evidenceReferences.every((id) =>
+    !/^(?:aspect-|house-|mean-lunar-node)/.test(id))));
 });
