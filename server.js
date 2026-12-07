@@ -13,6 +13,8 @@ const assets = {
   '/celestial-portrait.js': ['celestial-portrait.js', 'text/javascript'],
   '/birthplace.js': ['birthplace.js', 'text/javascript'],
   '/chronosphere.js': ['chronosphere.js', 'text/javascript'],
+  '/instrument.css': ['instrument.css', 'text/css'],
+  '/instrument-stone.webp': ['instrument-stone.webp', 'image/webp'],
   '/styles.css': ['styles.css', 'text/css'],
   '/chronosphere-nebula.webp': ['chronosphere-nebula.webp', 'image/webp'],
   '/basalt.webp': ['basalt.webp', 'image/webp'],

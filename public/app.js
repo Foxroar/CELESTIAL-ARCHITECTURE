@@ -12,6 +12,7 @@ function element(tag, text, attrs = {}) {
 }
 
 const viewport = $('#content');
+const instrument = viewport.closest('.stone-workspace');
 const workspacePanels = [...viewport.querySelectorAll('[data-workspace]')];
 const workspaceLinks = [...document.querySelectorAll('.workspace-nav a, .wordmark')];
 const routes = {
@@ -32,6 +33,7 @@ function showWorkspace(hash, { focus = true } = {}) {
   if (activeRoute !== route) viewport.scrollTop = 0;
   activeRoute = route;
   viewport.dataset.view = route.slice(1);
+  instrument.dataset.view = viewport.dataset.view;
   for (const panel of workspacePanels) panel.hidden = panel.dataset.workspace !== workspace;
   const activeLink = {
     '#chronosphere': '#natal-chart', '#natal-placements': '#natal-reading',
@@ -203,6 +205,7 @@ function selectCompassFocus(id) {
 for (const button of controls) {
   button.addEventListener('click', () => {
     perspective = button.dataset.state;
+    instrument.dataset.perspective = perspective;
     compassGeometry.dataset.perspective = perspective;
     compassGeometry.setAttribute('aria-label', perspectives[perspective][2]);
     for (const control of controls) control.setAttribute('aria-pressed', String(control === button));
@@ -425,6 +428,7 @@ function syncBirthTime() {
 }
 
 function focusBirthField(index) {
+  birthSteps[index].scrollIntoView?.({ block: 'nearest' });
   if (index === 0) return birthCalendar.focus();
   $(['', '#birth-time-heading', '#birth-place-heading', '#birth-review-title'][index]).focus({ preventScroll: true });
 }

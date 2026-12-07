@@ -88,66 +88,6 @@ a { color: var(--gold); }
 .workspace-empty { width: min(100%, 38rem); }
 .workspace-empty p:first-child { margin-top: 0; }
 .entrance-copy p { max-width: 36rem; }
-.entrance-emblem {
-  position: relative;
-  isolation: isolate;
-  width: clamp(8.5rem, 19vw, 12.75rem);
-  aspect-ratio: 1;
-  margin: 0 0 1.5rem .15rem;
-  border: 1px solid #b7986787;
-  border-radius: 50% 48% 51% 49% / 49% 51% 48% 52%;
-  background:
-    radial-gradient(circle at 50% 47%, transparent 48%, #100d14a6 85%),
-    linear-gradient(145deg, #e7ba783d, transparent 47%, #07070d9c),
-    var(--basalt) 30% 45% / 137%, #413f3b;
-  box-shadow: inset .1rem .15rem .3rem #f4ce9660, inset -.15rem -.2rem .6rem #08070cc7,
-    0 .35rem 0 -.15rem #242027, 0 .85rem 1.35rem #060712a8;
-}
-.entrance-emblem span { position: absolute; }
-.emblem-ring {
-  inset: 7%;
-  border: 1px solid var(--etch);
-  border-radius: 50%;
-  box-shadow: inset 0 0 .55rem #120e16a6;
-}
-.emblem-ring::before {
-  content: "";
-  position: absolute;
-  inset: 2%;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from 7.5deg, #c9a978b8 0deg 1deg, transparent 1deg 15deg);
-  mask-image: radial-gradient(transparent 65%, #000 66% 70%, transparent 71%);
-}
-.emblem-ring-inner { inset: 18%; border-color: #ddb67d7e; }
-.emblem-ring-inner::before { display: none; }
-.emblem-petal {
-  left: 31%;
-  top: 31%;
-  width: 38%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 1px solid #cbaa7480;
-  transform: translate(var(--petal-x, 0), var(--petal-y, 0));
-}
-.emblem-petal-north { --petal-y: -33%; }
-.emblem-petal-east { --petal-x: 33%; }
-.emblem-petal-south { --petal-y: 33%; }
-.emblem-petal-west { --petal-x: -33%; }
-.emblem-triangle {
-  inset: 18%;
-  background: #ebc992c7;
-  clip-path: var(--inscribed-triangle);
-  filter: drop-shadow(0 0 2px #f3cb8e60);
-}
-.emblem-triangle-inverse { transform: rotate(180deg); }
-.emblem-center {
-  inset: 47%;
-  border: 1px solid #e9c48c;
-  border-radius: 50%;
-  background: #e9c48c8c;
-  box-shadow: 0 0 .7rem #f5cd8c86;
-}
-
 .birth-cube { min-width: 0; text-align: center; }
 .birth-cube h2 { font-size: clamp(1.65rem, 3.1vw, 2.4rem); margin-bottom: 0; }
 .birth-cube > p { font-size: .875rem; margin: .75rem 0 .25rem; }
@@ -438,8 +378,6 @@ textarea, select {
   .workspace-app main { scrollbar-gutter: auto; }
   .entrance, .garden-tools { grid-template-columns: minmax(0, 1fr); }
   .compass { grid-template-columns: minmax(0, 1fr); }
-  .entrance-emblem { margin: 0 auto 1rem; }
-  .entrance-copy h1 br { display: none; }
   .compass-geometry { max-width: 9.5rem; }
   .compass-controls { padding-block: .85rem .7rem; }
 }
