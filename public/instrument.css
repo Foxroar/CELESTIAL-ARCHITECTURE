@@ -1,0 +1,334 @@
+.stone-workspace {
+  --slab: url("/instrument-stone.webp");
+  --rail: clamp(6.8rem, 10vw, 10rem);
+  --inlay: #91dfd4;
+  --inlay-rgb: 93 211 193;
+  --stone-rim: #aa8757;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 94rem);
+  min-width: 0;
+  color: #f2e8d1;
+  background:
+    linear-gradient(150deg, #91745143, #1b141149 36%, #110f1199 77%, #6b4f30a3),
+    var(--slab) center / cover, #503b2f;
+  border: 1px solid var(--stone-rim);
+  border-radius: 1.25rem .9rem 1.2rem .85rem;
+  box-shadow: inset 0 2px 2px #fff1bf56, inset 0 -6px 6px #160d0d,
+    inset 0 0 0 5px #e8c69024, 0 .6rem 0 -.1rem #2c201b, 0 .85rem 0 -.1rem #181313,
+    0 1.5rem 3rem #030306ce;
+}
+.stone-workspace::before,
+.stone-workspace::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .38rem;
+  border: 1px solid #291b12;
+  border-radius: .9rem .6rem .95rem .62rem;
+  box-shadow: 0 1px 0 #e7c08b6e, inset 0 1px 1px #080809ab;
+  pointer-events: none;
+}
+.stone-workspace::after {
+  inset: .7rem;
+  border-width: 1px 0;
+  border-style: solid;
+  border-color: #e3b67965;
+  box-shadow: none;
+  background:
+    linear-gradient(90deg, transparent 13%, #35271c 13% 16%, #e1bc7990 16% 17%, transparent 17% 83%,
+      #e1bc7990 83% 84%, #35271c 84% 87%, transparent 87%) top center / 100% 1px no-repeat;
+}
+.stone-workspace[data-view="forge"][data-perspective="shadow"] {
+  --inlay: #d7b4ef;
+  --inlay-rgb: 177 125 221;
+}
+.stone-workspace[data-view="forge"][data-perspective="integration"] {
+  --inlay: #f1d294;
+  --inlay-rgb: 236 189 102;
+}
+body.workspace-app {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: max(1.1rem, env(safe-area-inset-top)) max(1.1rem, env(safe-area-inset-right))
+    max(1.6rem, env(safe-area-inset-bottom)) max(1.1rem, env(safe-area-inset-left));
+  justify-items: center;
+  background:
+    radial-gradient(ellipse at 50% 0, #373244, transparent 62%),
+    radial-gradient(ellipse at 50% 100%, #142b2c, transparent 53%), #0a0c15;
+}
+.stone-workspace .site-header {
+  position: static;
+  display: grid;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: .94rem .75rem .76rem;
+}
+.stone-workspace .wordmark {
+  color: #f0d9ac;
+  font-size: clamp(.79rem, 1.6vw, 1.15rem);
+  text-align: center;
+  letter-spacing: .22em;
+  text-shadow: 0 -1px #100b09, 0 2px 6px #0e0a09;
+}
+.stone-workspace #content {
+  margin: 0 .8rem .9rem;
+  min-width: 0;
+  min-height: 0;
+  scrollbar-color: #a68b5e #101c24;
+  border: 1px solid #ac8855;
+  border-radius: .85rem .66rem .8rem .55rem;
+  background:
+    radial-gradient(ellipse at 50% 0, rgb(var(--inlay-rgb) / .14), transparent 48%),
+    radial-gradient(ellipse at 50% 65%, #20303a60, transparent 68%), #101421;
+  box-shadow: 0 0 0 3px #211817, 0 0 0 4px #d3ae7358, 0 0 0 8px #38291d83,
+    inset 0 1px 14px #030b10, inset 0 0 30px rgb(var(--inlay-rgb) / .07);
+}
+.stone-workspace :is(.room, .entrance) {
+  padding: clamp(.95rem, 3vw, 2.2rem);
+  background: none;
+}
+.stone-workspace .section-heading h2 {
+  margin-bottom: .38rem;
+  font-size: clamp(1.8rem, 3.25vw, 2.85rem);
+}
+.stone-workspace .section-heading .eyebrow { margin: 0 0 .45rem; }
+.stone-workspace .panel {
+  border-color: #c2aa783f;
+  background:
+    radial-gradient(ellipse at 80% 0, rgb(var(--inlay-rgb) / .06), transparent 65%),
+    linear-gradient(145deg, #232737, #101521);
+}
+
+.stone-workspace .workspace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .3rem;
+}
+.stone-workspace .workspace-nav a {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: .42rem;
+  align-items: center;
+  padding: .43rem .65rem;
+  min-height: 2.75rem;
+  font-size: clamp(.76rem, 1.25vw, .94rem);
+  color: #f4e3bf;
+  border: 1px solid #ad8d6069;
+  border-radius: .37rem .3rem .45rem .28rem;
+  background:
+    linear-gradient(148deg, #ae8c573d, #23191a8a 60%, #251c197a),
+    var(--slab) center / 16rem auto, #3c2c28;
+  box-shadow: inset 0 1px 0 #e3cc984d, inset 0 -1px 1px #120c0b,
+    0 .17rem .12rem #1b1210, 0 .26rem 0 #1a1110;
+  transition: transform .24s ease-out, border-color .24s ease-out, box-shadow .24s ease-out;
+}
+.stone-workspace .workspace-nav a::before {
+  content: "";
+  width: .43rem;
+  height: .43rem;
+  flex: 0 0 .43rem;
+  border: 1px solid #ddb98383;
+  transform: rotate(45deg);
+  box-shadow: inset 0 1px 3px #020607;
+}
+.stone-workspace .workspace-nav a:hover,
+.stone-workspace .workspace-nav a[aria-current],
+.stone-workspace[data-view="entrance"] .workspace-nav a[href="#birth-details"] {
+  border-color: var(--inlay);
+  color: #fff9e8;
+  transform: translateY(-.13rem);
+  box-shadow: 0 .29rem 0 #131411, inset 0 1px 1px #fff9d455,
+    inset 0 -12px 20px rgb(var(--inlay-rgb) / .13), 0 0 14px rgb(var(--inlay-rgb) / .34);
+}
+.stone-workspace .workspace-nav a[aria-current]::before,
+.stone-workspace[data-view="entrance"] .workspace-nav a[href="#birth-details"]::before {
+  background: var(--inlay);
+  box-shadow: 0 0 .72rem var(--inlay);
+}
+@media (min-width: 50rem) {
+  .stone-workspace #content { margin: .12rem var(--rail) 3.65rem; }
+  .stone-workspace .site-header { padding: 1.05rem 0 .95rem; }
+  .stone-workspace .workspace-nav { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .stone-workspace .workspace-nav a {
+    position: absolute;
+    top: var(--seat, 70%);
+    left: .86rem;
+    width: calc(var(--rail) - 1.58rem);
+    margin-top: -1.36rem;
+    pointer-events: auto;
+  }
+  .stone-workspace .workspace-nav a[href="#birth-details"] {
+    top: auto;
+    bottom: .62rem;
+    left: calc(50% - 4.5rem);
+    width: 9rem;
+    margin-top: 0;
+  }
+  .stone-workspace .workspace-nav a:is([href="#natal-chart"], [href="#forge"]) { --seat: 31%; }
+  .stone-workspace .workspace-nav a:is([href="#natal-reading"], [href="#garden"]) { --seat: 50%; }
+  .stone-workspace .workspace-nav a:is([href="#learn"], [href="#convergence"]) { --seat: 69%; }
+  .stone-workspace .workspace-nav a:is([href="#forge"], [href="#garden"], [href="#convergence"]) { left: auto; right: .86rem; }
+  .stone-workspace .workspace-nav a:not([href="#birth-details"])::after {
+    content: "";
+    position: absolute;
+    width: .92rem;
+    height: 2px;
+    inset: 50% -.95rem auto auto;
+    background: linear-gradient(90deg, var(--inlay), transparent);
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+  .stone-workspace .workspace-nav a:is([href="#forge"], [href="#garden"], [href="#convergence"])::after {
+    inset: 50% auto auto -.95rem;
+    rotate: 180deg;
+  }
+  .stone-workspace .workspace-nav a:is(:hover, [aria-current])::after { opacity: .86; }
+}
+
+.stone-workspace .entrance {
+  display: flex;
+  flex-direction: column;
+  gap: .76rem;
+  align-items: center;
+  text-align: center;
+}
+.stone-workspace[data-view="entrance"] .entrance-copy { display: contents; }
+.stone-workspace[data-view="entrance"] .entrance:not(:has(.birth-step:not([hidden]), .entrance-story[open])) {
+  min-height: 100%;
+  justify-content: center;
+}
+.stone-workspace[data-view="entrance"] #birth-details > a { display: none; }
+.stone-workspace .entrance h1 {
+  font-size: clamp(1.9rem, 4vw, 3.15rem);
+  margin: 0;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+.entrance-actions { order: 1; width: min(100%, 35rem); margin-top: .45rem; }
+.entrance-story { max-width: 34rem; margin-inline: auto; }
+.stone-workspace .birth-cube { width: min(100%, 45rem); }
+.stone-workspace .birth-cube h2 { font-size: clamp(1.38rem, 2.9vw, 1.88rem); }
+.stone-workspace[data-view="entrance"] .birth-cube h2 {
+  font-size: clamp(1.06rem, 2vw, 1.26rem);
+  color: var(--inlay);
+  margin-top: .12rem;
+}
+.stone-workspace .relic-viewport {
+  position: relative;
+  isolation: isolate;
+  padding: 1.65rem 0 1.1rem;
+}
+.stone-workspace .relic-stage { --edge: clamp(6.75rem, 24cqi, 9rem); }
+.birth-dial-etching {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: min(100%, 12rem);
+  aspect-ratio: 1;
+  border: 1px solid #c3ab755d;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 57%, #97cdc84f 57.5% 58%, transparent 58.5% 64%, #caa46c7b 64.5% 65%, transparent 65.5%),
+    radial-gradient(circle, rgb(var(--inlay-rgb) / .23), transparent 71%);
+  pointer-events: none;
+  z-index: -1;
+  transition: border-color .35s ease, box-shadow .35s ease;
+}
+.relic-viewport:has([data-open]) .birth-dial-etching {
+  border-color: var(--inlay);
+  box-shadow: 0 0 1rem rgb(var(--inlay-rgb) / .23), inset 0 0 1rem rgb(var(--inlay-rgb) / .17);
+}
+.birth-dial-etching::after {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 2deg, #e9c78c83 0 1deg, transparent 1deg 10deg);
+  mask-image: radial-gradient(transparent 61%, #000 62% 67%, transparent 68%);
+}
+.stone-workspace .relic-face {
+  background:
+    linear-gradient(var(--light, 135deg), #a5ceaa85, #1b766e68 39%, #082321d4),
+    var(--slab) var(--texture-position, center) / 190%, #20413a;
+  box-shadow: inset 0 1px 3px #dce6b987, inset 0 0 .6rem #050a0a;
+}
+.stone-workspace .relic-stage::before {
+  background: radial-gradient(ellipse, rgb(var(--inlay-rgb) / .24), transparent 65%);
+}
+.stone-workspace .relic-tracery { border-color: #9bdfc58f; }
+.stone-workspace .relic-tracery::before { border-color: #c2dc9e8c; }
+.stone-workspace .relic-stage[data-open] .inscription {
+  color: #e6ffcd;
+  box-shadow: 0 0 0 .22rem #0a211ca1, inset 0 0 .5rem #123d35, 0 0 1.4rem #48ba8c91;
+}
+.stone-workspace .birth-turns button {
+  min-height: 2.75rem;
+  min-width: clamp(3.8rem, 12vw, 5.35rem);
+  background: linear-gradient(145deg, #68523b73, #211e28);
+}
+.stone-workspace .birth-turns [aria-pressed="true"] {
+  color: #e6fff6;
+  border-color: var(--inlay);
+  box-shadow: inset 0 0 14px rgb(var(--inlay-rgb) / .17), 0 0 10px rgb(var(--inlay-rgb) / .11);
+}
+.stone-workspace .birth-step {
+  max-width: 25rem;
+  border: 1px solid #bda26f64;
+  border-radius: .58rem;
+  padding: .9rem;
+  background: #121b26;
+  box-shadow: inset 0 1px 0 #dcc79b29;
+}
+@media (min-width: 66rem) {
+  .stone-workspace #birth-form:has(.birth-step:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(13rem, .85fr) minmax(14rem, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    gap: .3rem 1.2rem;
+    align-items: start;
+  }
+  .stone-workspace #birth-form > .birth-step { grid-column: 2; grid-row: 2 / span 3; width: 100%; margin-top: 0; }
+  .stone-workspace #comparison-entry-note { grid-column: 1 / -1; }
+  .stone-workspace #birth-form > :is(.relic-viewport, .relic-hint, .birth-turns) { grid-column: 1; }
+}
+.stone-workspace .compass-controls {
+  background: radial-gradient(ellipse at 50% 28%, rgb(var(--inlay-rgb) / .16), transparent 75%),
+    linear-gradient(148deg, #3a332ac7, #131c25), var(--slab) center / cover;
+}
+.stone-workspace .compass-geometry {
+  background:
+    radial-gradient(circle, #275b50, #10332f90 67%, #071412d9),
+    var(--slab) center / cover;
+  box-shadow: inset 0 1px 3px #d8ddac86, inset 0 -.2rem .7rem #020806, 0 .45rem .7rem #090a0d9b;
+}
+.stone-workspace .states button[aria-pressed="true"] {
+  border-color: var(--inlay);
+  color: #fff3d8;
+  box-shadow: inset 0 -.35rem .85rem rgb(var(--inlay-rgb) / .2), 0 0 .85rem rgb(var(--inlay-rgb) / .2);
+}
+@media (max-width: 49.999rem) {
+  body.workspace-app {
+    padding: max(.28rem, env(safe-area-inset-top)) max(.33rem, env(safe-area-inset-right))
+      max(.53rem, env(safe-area-inset-bottom)) max(.33rem, env(safe-area-inset-left));
+  }
+  .stone-workspace { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .stone-workspace .site-header { display: contents; }
+  .stone-workspace .wordmark { grid-row: 1; padding: .8rem 0 .62rem; }
+  .stone-workspace #content { grid-row: 2; margin: 0 .58rem; }
+  .stone-workspace .workspace-nav { grid-row: 3; padding: .55rem .37rem .63rem; }
+  .stone-workspace .workspace-nav a { padding: .35rem .36rem; gap: .28rem; }
+  .stone-workspace .workspace-nav a::before { width: .31rem; height: .31rem; flex-basis: .31rem; }
+  .stone-workspace .relic-stage { --edge: min(7.2rem, 42cqi); }
+  .birth-dial-etching { width: min(100%, 10.65rem); }
+}
+@media (max-width: 23rem) {
+  .stone-workspace .workspace-nav a::before { display: none; }
+  .stone-workspace .workspace-nav a { padding-inline: .39rem; }
+  .stone-workspace .states button { padding-inline: .5rem; }
+}

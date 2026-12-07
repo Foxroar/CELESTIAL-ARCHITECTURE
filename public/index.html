@@ -6,10 +6,12 @@
   <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/instrument.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
+  <div class="stone-workspace">
   <header class="site-header">
     <a class="wordmark" href="#entrance">Celestial Architecture</a>
     <nav class="workspace-nav" aria-label="Workspace">
@@ -23,32 +25,23 @@
   <main id="content" tabindex="-1">
     <section id="entrance" class="entrance" data-workspace="entrance" aria-labelledby="entrance-title">
       <div class="entrance-copy">
-        <div class="entrance-emblem" aria-hidden="true">
-          <span class="emblem-ring"></span>
-          <span class="emblem-ring emblem-ring-inner"></span>
-          <span class="emblem-petal emblem-petal-north"></span>
-          <span class="emblem-petal emblem-petal-east"></span>
-          <span class="emblem-petal emblem-petal-south"></span>
-          <span class="emblem-petal emblem-petal-west"></span>
-          <span class="emblem-triangle"></span>
-          <span class="emblem-triangle emblem-triangle-inverse"></span>
-          <span class="emblem-center"></span>
-        </div>
-        <p class="eyebrow">Celestial Architecture</p>
-        <h1 id="entrance-title">The Art of<br> Conscious Becoming</h1>
-        <p>Enter not to discover what fate has written for you, but to explore what you may yet write for yourself.</p>
-        <p>May you find clarity within your contradictions, strength within your vulnerability, and possibility within what you have yet to understand.</p>
-        <p>Your architecture is the beginning. Your becoming is yours.</p>
-        <div class="workspace-actions">
-          <a class="button primary" href="#birth-details">Enter birth details</a>
+        <h1 id="entrance-title">The Art of Conscious Becoming</h1>
+        <div class="entrance-actions">
           <button id="chronosphere-example" type="button" data-chart-sample>Explore a sample Chronosphere</button>
+          <p class="sample-status" data-sample-status role="status"></p>
+          <details class="entrance-story">
+            <summary>About Celestial Architecture</summary>
+            <p>Enter not to discover what fate has written for you, but to explore what you may yet write for yourself.</p>
+            <p>May you find clarity within your contradictions, strength within your vulnerability, and possibility within what you have yet to understand.</p>
+            <p>Your architecture is the beginning. Your becoming is yours.</p>
+          </details>
         </div>
-        <p class="sample-status" data-sample-status role="status"></p>
       </div>
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
         <h2 id="birth-details-title" tabindex="-1">Your birth details</h2>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
           <div class="relic-viewport">
+            <div class="birth-dial-etching" aria-hidden="true"></div>
             <div class="relic-stage" data-face="date">
               <div class="relic-body" aria-hidden="true">
                 <div class="relic-face relic-front"><span class="relic-tracery"></span><i class="inscription inscription-sun"></i></div>
@@ -272,5 +265,6 @@
       <div id="entries"></div>
     </section>
   </main>
+  </div>
 </body>
 </html>
