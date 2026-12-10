@@ -299,3 +299,47 @@ test('an untimed talent study offers stable placements without nodes or unsuppor
   assert.ok(talents.every(({ evidenceReferences }) => evidenceReferences.every((id) =>
     !/^(?:aspect-|house-|mean-lunar-node)/.test(id))));
 });
+
+test('Phase 1 resolves and labels a verified fall-back morning', () => {
+  const input = { date: '2023-11-05', time: '04:23', timeZone: 'America/New_York' };
+  const chart = calculateNatalChart(input);
+  assert.equal(chart.calculation.momentUtc, '2023-11-05T09:23:00.000Z');
+  assert.equal(chart.calculation.timing.offset, '-05:00');
+  assert.equal(chart.calculation.timing.zoneLabel, 'EST');
+  assert.equal(chart.calculation.timing.extraHour, true);
+  for (const [time, extraHour] of [['00:30', false], ['12:01', false]]) {
+    assert.equal(calculateNatalChart({ ...input, time }).calculation.timing.extraHour, extraHour);
+  }
+  assert.throws(() => calculateNatalChart({ ...input, time: '01:30' }), (error) => {
+    assert.deepEqual(error.occurrences.map(({ utc }) => utc), ['2023-11-05T05:30:00Z', '2023-11-05T06:30:00Z']);
+    return true;
+  });
+  for (const [occurrence, hour] of [['earlier', '05'], ['later', '06']]) {
+    const resolved = calculateNatalChart({ ...input, time: '01:30', occurrence });
+    assert.equal(resolved.calculation.momentUtc, '2023-11-05T' + hour + ':30:00.000Z');
+    assert.equal(resolved.calculation.timing.extraHour, false);
+  }
+  assert.throws(() => calculateNatalChart({ ...input, date: '2023-03-12', time: '02:30' }), /skipped/);
+});
+
+test('Phase 1 serves one deterministic card grounded in the selected chart aspect', async () => {
+  const input = { ...j2000, coordinates: { latitude: 51.4779, longitude: 0 } };
+  const first = fakeResponse();
+  const second = fakeResponse();
+  await handler(post(input), first);
+  await handler(post(input), second);
+  const { chart, talentCard } = first.body;
+  assert.equal(chart.calculation.timing.extraHour, false);
+  assert.deepEqual(talentCard, second.body.talentCard);
+  const fact = chart.facts.find(({ id }) => id === talentCard.factId);
+  assert.equal(talentCard.orb, fact.orb);
+  assert.deepEqual(talentCard.placements.map(({ body }) => body), fact.bodies);
+  for (const point of talentCard.placements) {
+    const placement = chart.facts.find(({ body }) => body === point.body);
+    assert.equal(point.house, placement.house);
+  }
+  assert.ok(talentCard.tension && talentCard.experiment);
+  await handler(post({ date: '2000-01-02', time: null, timeZone: 'UTC' }), second);
+  assert.equal(second.body.talentCard, null);
+  assert.ok(!second.body.chart.facts.some(({ body }) => body === 'Moon'));
+});

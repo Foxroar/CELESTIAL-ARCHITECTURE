@@ -612,6 +612,7 @@ function cancelBirthRequest() {
 }
 
 function clearChart() {
+  $('#birth-occurrence').replaceChildren();
   primaryInput = undefined;
   clearComparison();
   sampleRequest?.abort();
@@ -670,7 +671,9 @@ async function postBirth(path, data, signal) {
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
-    throw new Error(result?.message ?? 'The service could not complete your request. Please try again.');
+    const error = new Error(result?.message ?? 'The service could not complete your request. Please try again.');
+    error.occurrences = result?.occurrences;
+    throw error;
   }
   return result;
 }
@@ -733,71 +736,36 @@ function readingChapter(title, themes, { trace = false, preview = false } = {}) 
   return details;
 }
 
-function buildTalentStudy(talents, growth) {
-  const study = element('details', undefined, { class: 'talent-study' });
-  study.append(element('summary', 'Hidden talents and potential'),
-    element('p', 'Treat these as possible strengths. Compare each one with something you have actually done.'));
-
-  const choice = element('select', undefined, { id: 'talent-focus' });
-  for (const talent of talents) choice.append(element('option', talent.title, { value: talent.focusId }));
-  const hypothesis = element('div', undefined, { 'aria-live': 'polite' });
-  const form = element('form', undefined, { class: 'talent-experiment' });
-  const worksheet = element('div', undefined, { 'aria-live': 'polite' });
-  const fields = [
-    ['talent-example', 'A real example', 'Where have you used a skill like this?'],
-    ['talent-goal', 'What you want to try', 'Name a small outcome, who it helps, or a constraint.'],
-    ['talent-done', 'How you will know it is done', 'Describe something you can observe.'],
-  ].map(([id, label, placeholder]) => {
-    const input = element('textarea', undefined, { id, rows: '2', maxlength: '400', placeholder, required: '' });
-    form.append(element('label', label, { for: id }), input);
-    return input;
-  });
-  const apply = element('button', 'Build my experiment', { type: 'submit' });
-  const reset = element('button', 'Clear notes', { type: 'reset' });
-  form.append(element('div', undefined, { class: 'workspace-actions' }), worksheet);
-  form.querySelector('.workspace-actions').append(apply, reset);
-
-  function selectedTalent() {
-    return talents.find(({ focusId }) => focusId === choice.value);
+function buildTalentCard(card, chart) {
+  const section = element('section');
+  section.append(element('h4', 'Discover My Hidden Talents'));
+  if (!card) {
+    section.append(element('p', chart.birthTimeKnown ? 'The available evidence does not support an aspect reading.'
+      : 'An unknown or approximate birth time is treated as a full-day range. This card needs a verified aspect.'));
+    return section;
   }
-
-  function revealTalent() {
-    const talent = selectedTalent();
-    hypothesis.replaceChildren(element('p', talent.revelation), element('p', talent.gift),
-      element('p', talent.shadow), element('p', talent.reflection), openChartReading(talent));
-    worksheet.replaceChildren();
+  section.append(element('h5', 'From your chart'), element('p', card.label));
+  const why = element('details');
+  const orb = card.orb === 0 ? 'Exact' : card.orb < .01 ? 'Less than 0.01° from exact' : card.orb.toFixed(2) + '° from exact';
+  why.append(element('summary', 'Why this?'), element('p', orb + '. The smallest orb comes first. Ties use the chart fact ID.'),
+    element('p', ['Western tropical', chart.houseSystem].filter(Boolean).join(' · ')));
+  for (const point of card.placements) {
+    const minutes = Math.floor(point.degree * 60);
+    why.append(element('p', `${point.body} in ${point.sign} ${Math.floor(minutes / 60)}°${String(minutes % 60).padStart(2, '0')}′` +
+      (point.house ? ' · House ' + point.house : '')));
   }
-  choice.addEventListener('change', revealTalent);
-  form.addEventListener('input', () => worksheet.replaceChildren());
-  form.addEventListener('reset', () => worksheet.replaceChildren());
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const talent = selectedTalent();
-    const [example, goal, done] = fields.map(({ value }) => value.trim());
-    if (!example || !goal || !done) {
-      worksheet.replaceChildren(element('p', 'Add an example, an outcome, and a finish line to build your experiment.'));
-      return;
-    }
-    const plan = element('ol');
-    plan.append(element('li', `Start from your example. ${example}`),
-      element('li', `Try one version for this goal. ${goal}`), element('li', talent.direction[0]),
-      element('li', `Review it against your finish line. ${done} ${talent.direction[1]}`));
-    worksheet.replaceChildren(element('h4', 'Your experiment'), plan,
-      element('p', 'What did the trial confirm, and what would you revise next time?'));
-  });
-  study.append(element('label', 'Talent to explore', { for: choice.id }), choice, hypothesis);
-  if (growth) {
-    const axis = element('details');
-    axis.append(element('summary', 'Growth direction'), element('p', growth.revelation), openChartReading(growth));
-    study.append(axis);
-  }
-  study.append(element('h4', 'Test it in your own work'),
-    element('p', 'These optional notes stay in this view for this session and are never sent to the app server.'), form);
-  revealTalent();
-  return study;
+  why.append(traceChartFact(card.factId));
+  section.append(why, element('h5', 'One way to read it'), element('p', card.strength),
+    element('h5', 'What might trip you up'), element('p', card.tension), element('p', card.potential),
+    element('h5', 'One small experiment'), element('p', card.question), element('p', card.experiment));
+  const notes = element('details');
+  const note = element('textarea', undefined, { id: 'talent-private-note', rows: '2' });
+  notes.append(element('summary', 'What you shared (optional)'), element('label', 'Private note for this session', { for: note.id }), note);
+  section.append(notes);
+  return section;
 }
 
-function renderNatal({ chart, result }, { example = false } = {}) {
+function renderNatal({ chart, result, talentCard }, { example = false } = {}) {
   $('#natal-title').textContent = example ? 'Sample natal chart' : 'Your natal chart';
   $('#natal-reading-title').textContent = example ? 'Sample natal reading' : 'Your natal reading';
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
@@ -830,6 +798,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   if (chart.calculation) {
     const { zodiac, frame, ephemeris, momentUtc, aspectOrbs } = chart.calculation;
     const settings = element('details');
+    const timing = chart.calculation.timing;
     const boundaries = chart.facts.filter(({ degree }) => degree !== undefined && (degree <= 1 || degree >= 29));
     settings.append(
       element('summary', 'Calculation settings'),
@@ -839,6 +808,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       element('p', 'Calculation version ' + chart.version),
       element('p', 'Maximum orbs · ' + Object.entries(aspectOrbs).map(([type, orb]) => type + ' ' + orb + '°').join(' · ')),
     );
+    if (timing) settings.append(element('p', `${timing.date} at ${timing.time} · ${timing.zoneLabel} (UTC${timing.offset})`));
     if (boundaries.length) settings.append(element('p',
       'Within 1° of a sign boundary · ' + boundaries.map(({ label }) => label).join(', ') + '.'));
     data.append(settings);
@@ -854,6 +824,19 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   const synopsis = $('#natal-interpretation');
   synopsis.replaceChildren(element('h3', 'Natal reading'));
   synopsis.append(element('p', 'Astrology offers a symbolic lens for reflection. It has no scientific validation for determining personality or predicting events.'));
+  synopsis.append(buildTalentCard(talentCard, chart));
+  if (chart.calculation?.timing?.extraHour) {
+    const reflection = element('details');
+    const dismiss = element('button', 'Dismiss reflection', { type: 'button' });
+    reflection.append(element('summary', 'An Extra Hour of Night'),
+      element('p', 'The local clock repeated an hour before the recorded birth time. The clock change did not lengthen astronomical night.'),
+      element('p', 'If you choose to keep that image, what comes into focus when you give yourself a little more time in the dark?'), dismiss);
+    dismiss.addEventListener('click', () => {
+      reflection.remove();
+      $('#natal-reading-title').focus();
+    });
+    synopsis.append(reflection);
+  }
   if (result.status === 'ready') {
     natalCompass = { reading: result.reading, example };
     portraitPanels.clear();
@@ -903,7 +886,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     practice.append(element('h4', 'Integration'), element('p', integration.reflection),
       element('p', integration.direction[0]), openChartReading(integration));
     pathPanel.append(practice);
-    if (talentThemes.length) synopsis.append(buildTalentStudy(talentThemes, growth));
+
     synopsis.append(pathPanel);
 
     for (const [label, entries] of chapters) {
@@ -997,6 +980,8 @@ birthForm.addEventListener('submit', async (event) => {
     date: birthDate.value, time: unknownBirthTime.checked ? null : birthTime.value, timeZone,
     ...(!unknownBirthTime.checked && manualZone.hidden && selectedPlace?.coordinates ? { coordinates: selectedPlace.coordinates } : {}),
   };
+  const occurrence = $('#birth-occurrence select')?.value;
+  if (occurrence) birth.occurrence = occurrence;
   const isSecond = Boolean(primaryForm);
   if (isSecond && !canEnterSecondProfile()) return;
   if (!isSecond) clearChart();
@@ -1021,7 +1006,19 @@ birthForm.addEventListener('submit', async (event) => {
       birthStatus.textContent = 'Your natal chart is ready.';
     }
   } catch (error) {
-    if (!controller.signal.aborted) birthStatus.textContent = error.message;
+    if (!controller.signal.aborted) {
+      birthStatus.textContent = error.message;
+      if (!isSecond && error.occurrences) {
+        const area = $('#birth-occurrence');
+        const select = element('select', undefined, { id: 'birth-occurrence-choice' });
+        select.append(element('option', 'Choose an occurrence', { value: '' }));
+        for (const item of error.occurrences) {
+          select.append(element('option', `${item.id === 'earlier' ? 'First' : 'Second'} · UTC${item.offset} · ${item.utc.slice(11, 16)} UTC`, { value: item.id }));
+        }
+        area.replaceChildren(element('label', 'Repeated birth time', { for: select.id }), select);
+        select.focus();
+      }
+    }
   } finally {
     finishBirthRequest(controller);
   }
@@ -1043,6 +1040,7 @@ birthForm.addEventListener('input', ({ target }) => {
   birthStatus.textContent = '';
 });
 function clearBirthForm() {
+  $('#birth-occurrence').replaceChildren();
   birthForm.reset();
   birthCalendar.reset();
   resetBirthLookup();

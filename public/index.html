@@ -100,7 +100,7 @@
             </fieldset>
             <label class="birth-checkbox" for="birth-time-unknown">
               <input id="birth-time-unknown" type="checkbox">
-              <span>I don’t know my birth time</span>
+              <span>My birth time is unknown or approximate</span>
             </label>
             <button class="primary" type="button" data-birth-next disabled>Next</button>
           </div>
@@ -121,6 +121,7 @@
                 spellcheck="false" autocapitalize="off">
               <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
             </div>
+            <div id="birth-occurrence"></div>
             <p id="birth-status" role="status"></p>
             <button id="birth-submit" type="submit" class="primary" disabled>Calculate natal chart</button>
           </div>
