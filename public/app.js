@@ -1,4 +1,5 @@
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
+import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { mountChronosphere } from './chronosphere.js';
@@ -22,6 +23,7 @@ const routes = {
   '#chronosphere': ['natal-chart', '#chronosphere-title'],
   '#natal-reading': ['natal-reading', '#natal-reading-title'],
   '#natal-placements': ['natal-reading', '#natal-placements'],
+  '#learn': ['learn', '#learn-title'],
   '#forge': ['forge', '#forge-title'],
   '#garden': ['garden', '#garden-title'],
 };
@@ -977,4 +979,5 @@ syncBirthTime();
 for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
 
 renderEntries();
+mountLearning($('#learn'));
 loadCompass();
