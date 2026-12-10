@@ -332,3 +332,17 @@ body.workspace-app {
   .stone-workspace .workspace-nav a { padding-inline: .39rem; }
   .stone-workspace .states button { padding-inline: .5rem; }
 }
+
+#birth-entry-mode { margin: .3rem 0; }
+#birth-status { grid-column: 1 / -1; margin: .45rem 0; text-align: center; }
+#birth-status:empty { display: none; }
+#birth-occurrences { margin: .75rem 0; }
+#birth-occurrence-options .birth-checkbox { min-height: 2.6rem; align-items: center; }
+#birth-occurrence-options input[type="radio"] { width: auto; margin: 0; }
+.birth-review dt { flex-basis: 5.25rem; }
+.stone-workspace #birth-form[data-quick-entry] {
+  display: block;
+}
+.stone-workspace #birth-form[data-quick-entry] > .birth-step {
+  margin: .55rem auto;
+}
