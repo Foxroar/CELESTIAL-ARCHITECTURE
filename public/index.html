@@ -41,6 +41,7 @@
       </div>
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
         <h2 id="birth-details-title" tabindex="-1">Your birth details</h2>
+        <button id="birth-entry-mode" type="button" hidden>Quick birth entry</button>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
           <p id="comparison-entry-note" hidden>Enter Person B’s details to compare with your chart. <a href="#convergence">Return to The Convergence</a></p>
           <div class="relic-viewport">
@@ -64,9 +65,10 @@
             <button type="button" data-birth-turn="place" aria-pressed="false" disabled>Place</button>
           </div>
           <div class="birth-step" id="birth-face-date" data-birth-face="date" hidden>
+            <label id="quick-date-label" for="birth-date" hidden>Birth date</label>
+            <input id="birth-date" type="date" min="1900-01-01" required hidden>
             <fieldset class="birth-calendar" id="birth-calendar">
               <legend>Birth date</legend>
-              <input id="birth-date" type="date" min="1900-01-01" required hidden>
               <div class="birth-calendar-fields">
                 <label>Month<select data-birth-month></select></label>
                 <label>Year<select data-birth-year></select></label>
@@ -82,7 +84,7 @@
           <div class="birth-step" id="birth-face-time" data-birth-face="time" hidden>
             <fieldset class="birth-clock">
               <legend id="birth-time-heading" tabindex="-1">Birth time</legend>
-              <input id="birth-time" type="time" required hidden>
+              <input id="birth-time" aria-labelledby="birth-time-heading" aria-describedby="birth-time-hint" type="time" required hidden>
               <div class="birth-clock-fields" aria-describedby="birth-time-hint">
                 <label for="birth-hour">Hour
                   <input id="birth-hour" type="text" inputmode="numeric" maxlength="2" placeholder="HH" autocomplete="off">
@@ -101,6 +103,10 @@
             <label class="birth-checkbox" for="birth-time-unknown">
               <input id="birth-time-unknown" type="checkbox">
               <span>I don’t know my birth time</span>
+            </label>
+            <label class="birth-checkbox" for="birth-time-approximate">
+              <input id="birth-time-approximate" type="checkbox">
+              <span>My birth time is approximate</span>
             </label>
             <button class="primary" type="button" data-birth-next disabled>Next</button>
           </div>
@@ -121,21 +127,32 @@
                 spellcheck="false" autocapitalize="off">
               <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
             </div>
-            <p id="birth-status" role="status"></p>
-            <button id="birth-submit" type="submit" class="primary" disabled>Calculate natal chart</button>
+            <button id="birth-submit" type="submit" class="primary" disabled>Review birth details</button>
           </div>
           <div class="birth-step birth-review" id="birth-face-review" data-birth-face="review" hidden>
-            <h3 id="birth-review-title" tabindex="-1">Your birth details</h3>
+            <h3 id="birth-review-title" tabindex="-1">Confirm your birth details</h3>
             <dl>
               <div><dt>Date</dt><dd id="review-date"></dd></div>
               <div><dt>Time</dt><dd id="review-time"></dd></div>
               <div><dt>Place</dt><dd id="review-place"></dd></div>
+              <div><dt>Time zone</dt><dd id="review-zone"></dd></div>
+              <div><dt>Western chart</dt><dd id="review-settings"></dd></div>
             </dl>
-            <a class="button primary" href="#natal-chart">View your natal chart</a>
-            <button id="birth-clear" type="button">Clear details</button>
+            <fieldset id="birth-occurrences" hidden>
+              <legend>Which occurrence of this time?</legend>
+              <p id="birth-occurrences-help">The clocks moved back. The first time was before the change. The second was after it. If you’re unsure, edit your details and mark the time unknown.</p>
+              <div id="birth-occurrence-options"></div>
+            </fieldset>
+            <div class="workspace-actions">
+              <button class="primary" id="birth-confirm" type="submit">Confirm and calculate</button>
+              <a class="button primary" id="birth-view-chart" href="#natal-chart" hidden>View your natal chart</a>
+              <button id="birth-edit" type="button">Edit details</button>
+              <button id="birth-clear" type="button">Clear details</button>
+            </div>
           </div>
+          <p id="birth-status" role="status" tabindex="-1"></p>
         </form>
-        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Chart calculation sends the date, time, selected time zone, and confirmed birthplace coordinates to this app. We don’t save your birth details or reading.</p>
+        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Review sends the date, time, and selected time zone to this app to check the local clock. Chart calculation also sends matched birthplace coordinates when available. We don’t save your birth details or reading.</p>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>
@@ -152,6 +169,12 @@
         </div>
         <p class="sample-status" data-sample-status role="status"></p>
       </div>
+      <section id="chart-pattern" class="panel" hidden></section>
+      <details id="extra-hour-of-night" class="panel" hidden>
+        <summary>An Extra Hour of Night</summary>
+        <p>The local clocks had already moved back at your confirmed birth time. The chart uses the confirmed instant. This optional reflection takes the clock change as a symbolic prompt.</p>
+        <p>Think of a moment you’ve been able to revisit. What would you do with a little more time there, and is there a small way to make that space now?</p>
+      </details>
       <section id="chronosphere" class="chronosphere panel" aria-labelledby="chronosphere-title" hidden>
         <div class="section-heading">
           <h3 id="chronosphere-title">The Chronosphere</h3>

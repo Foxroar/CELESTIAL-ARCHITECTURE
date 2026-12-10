@@ -51,6 +51,57 @@ test('invalid inputs and skipped or repeated local clock times are rejected', ()
   ]) assert.throws(() => calculateNatalChart(input), { name: 'Error' });
 });
 
+test('fall-back symbolism uses the resolved instant and leaves the chart facts intact', () => {
+  const date = '2024-11-03';
+  const timeZone = 'America/Toronto';
+  const calculate = (time, occurrence) => calculateNatalChart({ date, time, timeZone, occurrence });
+  assert.equal(calculateNatalChart(j2000).extraHourOfNight, undefined);
+  assert.equal(calculate('00:55').extraHourOfNight, undefined);
+  assert.equal(calculate('01:30', 'earlier').extraHourOfNight, undefined);
+  assert.equal(calculate('01:30', 'earlier').calculation.momentUtc, date + 'T05:30:00.000Z');
+  const later = calculate('01:30', 'later');
+  assert.equal(later.extraHourOfNight, true);
+  assert.equal(later.calculation.momentUtc, date + 'T06:30:00.000Z');
+  assert.deepEqual(later.facts, calculateNatalChart({ date, time: '06:30', timeZone: 'UTC' }).facts);
+  assert.equal(calculate('03:00').extraHourOfNight, true);
+  assert.equal(calculateNatalChart({ date: '2024-11-04', time: '03:00', timeZone }).extraHourOfNight, undefined);
+  assert.equal(calculateNatalChart({ date: '2024-04-07', time: '01:45', timeZone: 'Australia/Lord_Howe',
+    occurrence: 'later' }).extraHourOfNight, true);
+  assert.throws(() => calculate('01:30'), { code: 'repeated-time' });
+  assert.throws(() => calculate('03:00', 'later'), /only one occurrence/);
+});
+
+test('birth review distinguishes repeated and skipped times before calculating a chart', async () => {
+  const timeZone = 'America/Toronto';
+  const res = fakeResponse();
+  const repeated = { date: '2024-11-03', time: '01:30', timeZone };
+  await handler(post({ ...repeated, review: true }), res);
+  assert.equal(res.body.code, 'repeated-time');
+  assert.deepEqual(res.body.occurrences, [{ value: 'earlier', offset: '-04:00' }, { value: 'later', offset: '-05:00' }]);
+  assert.equal(res.body.chart, undefined);
+  await handler(post({ date: '2024-03-10', time: '02:30', timeZone, review: true }), res);
+  assert.equal(res.body.code, 'skipped-time');
+  assert.equal(res.body.occurrences, undefined);
+  await handler(post({ ...repeated, time: '03:00', review: true }), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body, { review: { timeZone, offset: '-05:00' } });
+  await handler(post({ ...repeated, occurrence: 'later' }), res);
+  assert.equal(res.body.chart.extraHourOfNight, true);
+});
+
+test('approximate times offer the same conservative chart facts as an unknown time', () => {
+  const synthetic = { date: '2024-11-03', timeZone: 'America/Toronto', coordinates: { latitude: 43.65, longitude: -79.38 } };
+  const approximate = calculateNatalChart({ ...synthetic, time: '01:30', timePrecision: 'approximate' });
+  const unknown = calculateNatalChart({ ...synthetic, time: null });
+  assert.equal(approximate.timePrecision, 'approximate');
+  assert.equal(approximate.birthTimeKnown, false);
+  assert.equal(approximate.extraHourOfNight, undefined);
+  assert.equal(approximate.calculation.momentUtc, null);
+  assert.equal(approximate.houseSystem, null);
+  assert.deepEqual(approximate.facts, unknown.facts);
+  assert.ok(approximate.facts.every(({ degree, requiresBirthTime }) => degree === undefined && !requiresBirthTime));
+});
+
 test('a well-supported synopsis carries all dimensions and resolvable evidence', async () => {
   const result = await natalSynopsis(calculateNatalChart(j2000));
   assert.equal(result.status, 'ready');
