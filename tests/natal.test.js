@@ -84,6 +84,47 @@ test('natal endpoint handles a valid request and keeps gate notes internal', asy
   assert.equal(res.statusCode, 405);
 });
 
+test('an ordinary Toronto birth offers a chart-backed talent without the extra-hour reflection', async () => {
+  const res = fakeResponse();
+  await handler(post({ date: '2006-11-05', time: '03:30', timeZone: 'America/Toronto' }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.extraHourOfNight, undefined);
+  const talent = res.body.result.reading.themes.find(({ focusLabel }) => focusLabel === 'Hidden talent');
+  assert.ok(res.body.chart.facts.some(({ id, label }) =>
+    talent.evidenceReferences.includes(id) && talent.revelation.includes(label)));
+  assert.ok(talent.gift && talent.shadow && talent.direction.every(Boolean));
+});
+
+test('a historical fall-back morning offers a reflection without changing the chart or reading', async () => {
+  const input = { date: '2006-10-29', time: '03:30', timeZone: 'America/Toronto' };
+  const res = fakeResponse();
+  const utc = fakeResponse();
+  await handler(post(input), res);
+  await handler(post({ ...input, time: '08:30', timeZone: 'UTC' }), utc);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.extraHourOfNight, true);
+  assert.equal(utc.body.extraHourOfNight, undefined);
+  assert.equal(res.body.chart.calculation.momentUtc, '2006-10-29T08:30:00.000Z');
+  assert.deepEqual(res.body.chart.facts, utc.body.chart.facts);
+  assert.equal(res.body.result.status, 'ready');
+  assert.deepEqual(res.body.result.reading.themes, utc.body.result.reading.themes);
+});
+
+test('a repeated hour is rejected and an unknown time gets no extra-hour reflection', async () => {
+  const input = { date: '2006-10-29', time: '01:30', timeZone: 'America/Toronto' };
+  const res = fakeResponse();
+  await handler(post(input), res);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /skipped or repeated/);
+  assert.equal(res.body.chart, undefined);
+  assert.equal(res.body.extraHourOfNight, undefined);
+
+  await handler(post({ ...input, time: null }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.chart.birthTimeKnown, false);
+  assert.equal(res.body.extraHourOfNight, undefined);
+});
+
 test('place lookup sends only the search query and preserves disambiguated matches', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(url.host, 'geocoding-api.open-meteo.com');

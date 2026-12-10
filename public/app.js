@@ -681,7 +681,23 @@ function buildTalentStudy(talents, growth) {
   return study;
 }
 
-function renderNatal({ chart, result }, { example = false } = {}) {
+function buildHiddenTalentCard(talent) {
+  const card = element('article', undefined, { class: 'panel', 'aria-labelledby': 'hidden-talent-title' });
+  card.append(element('h4', 'Discover My Hidden Talents', { id: 'hidden-talent-title' }), element('p', talent.title));
+  const fields = element('dl');
+  for (const [label, text] of [
+    ['Chart pattern', talent.revelation],
+    ['Possible strength', talent.gift],
+    ['Possible blind spot', talent.shadow],
+    ['Small experiment', talent.direction.join(' ')],
+  ]) {
+    fields.append(element('dt', label), element('dd', text));
+  }
+  card.append(fields, openChartReading(talent));
+  return card;
+}
+
+function renderNatal({ chart, result, extraHourOfNight }, { example = false } = {}) {
   $('#natal-title').textContent = example ? 'Sample natal chart' : 'Your natal chart';
   $('#natal-reading-title').textContent = example ? 'Sample natal reading' : 'Your natal reading';
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
@@ -787,7 +803,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     practice.append(element('h4', 'Integration'), element('p', integration.reflection),
       element('p', integration.direction[0]), openChartReading(integration));
     pathPanel.append(practice);
-    if (talentThemes.length) synopsis.append(buildTalentStudy(talentThemes, growth));
+    if (talentThemes.length) synopsis.append(buildHiddenTalentCard(talentThemes[0]), buildTalentStudy(talentThemes, growth));
     synopsis.append(pathPanel);
 
     for (const [label, entries] of chapters) {
@@ -816,6 +832,15 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     synopsis.append(takeaways);
   } else {
     synopsis.append(element('p', result.message));
+  }
+  if (extraHourOfNight) {
+    const reflection = element('details');
+    reflection.append(
+      element('summary', 'An Extra Hour of Night'),
+      element('p', 'Local clocks turned back an hour on your birth date. This optional reflection is separate from your chart.'),
+      element('p', 'If you had an extra hour this week, what would you make time for? Try giving it ten minutes and see how it feels.'),
+    );
+    synopsis.append(reflection);
   }
   disposeChronosphere?.();
   disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
