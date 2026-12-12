@@ -13,7 +13,7 @@ npm test
 npm run dev
 ```
 
-Open http://localhost:3000. Enter birth date, local birth time or an explicit unknown choice, and birthplace on the birth stone. Choose a birthplace from the city or postal-code suggestions, or enter the IANA time zone directly. Calculate the chart from the Place step.
+Open http://localhost:3000. Use Quick birth entry or the birth stone to enter the birth date, local time, and birthplace. Choose a city or postal-code match, or enter the IANA time zone directly. Review the place, local time zone, and Western chart settings before calculating. A repeated time requires an explicit choice of occurrence. A skipped time requires a correction or an unknown-time choice.
 
 ## Learn
 
@@ -21,11 +21,11 @@ The workspace's Learn view has beginner, intermediate, and advanced lessons. Eac
 
 ## Natal chart
 
-The natal endpoint calculates tropical geocentric longitudes using Astronomy Engine and converts local birth times using the confirmed IANA time zone. This version supports dates from 1900 onward and reports the ten planetary placements and major longitude aspects. A known time and confirmed birthplace coordinates also give the Ascendant, Midheaven, and Whole Sign houses. An unknown time yields only sign placements stable across the local birth date. Close sign boundaries are omitted. Exact degrees, aspects, houses, and angles are withheld for unknown time. Manual time-zone entry also leaves houses and angles unavailable because it provides no coordinates.
+The natal endpoint calculates tropical geocentric longitudes using Astronomy Engine and converts local birth times using the confirmed IANA time zone. This version supports dates from 1900 onward and reports the ten planetary placements and major longitude aspects. A known time and confirmed birthplace coordinates also give the Ascendant, Midheaven, and Whole Sign houses. An approximate or unknown time yields only sign placements stable across the local birth date. Close sign boundaries are omitted. Exact degrees, aspects, houses, and angles are withheld when the time is uncertain. A confirmed birth instant after a fall-back change on the same local date offers an optional symbolic reflection and uses the same chart calculation. Manual time-zone entry also leaves houses and angles unavailable because it provides no coordinates.
 
 The synopsis builds on a curated symbolic catalog and leads with a compound chart pattern when supported. T-squares and grand trines require three calculated aspect edges within five degrees of exact. Sign concentrations require at least three stable placements including a personal planet. An aspect hub is an alternate focus when no other pattern is present. Each interpretation traces its placements, aspects, or house context through the V0.6 source validator and quality-review contract. Live AI synthesis and independent model critique are pending. The app distinguishes the synopsis from the chart data.
 
-Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoNames-based lookup. The chart endpoint receives the date, time, time zone, and coordinates when available from the confirmed birthplace match. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
+Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoNames-based lookup. The chart endpoint reviews the date, time, precision, and time zone. It also receives coordinates from the confirmed birthplace match and the occurrence of a repeated time when supplied for calculation. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
 
 ### Hidden talents and potential
 
