@@ -615,7 +615,7 @@ entryMode.addEventListener('click', () => {
 function setQuickEntry(enabled) {
   quickEntry = enabled;
   birthForm.toggleAttribute('data-quick-entry', quickEntry);
-  for (const selector of ['.relic-viewport', '.relic-hint', '.birth-turns', '#birth-calendar', '.birth-clock-fields', '.birth-period']) {
+  for (const selector of ['.birth-instrument', '#birth-calendar', '.birth-clock-fields', '.birth-period']) {
     birthForm.querySelector(selector).hidden = quickEntry;
   }
   for (const control of nextButtons) control.hidden = quickEntry;
@@ -1264,12 +1264,9 @@ relicStage.addEventListener('pointerup', (event) => {
   finishRelicDrag();
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 38) return;
 
-  let index = 0;
-  if (Math.abs(dx) >= Math.abs(dy)) index = dx < 0 ? 2 : 0;
-  else if (dy > 0) index = 1;
-
-  if (index === currentFace) return;
-  showBirthFace(index, { open: false });
+  const forward = Math.abs(dx) >= Math.abs(dy) ? dx < 0 : dy < 0;
+  const index = ((currentFace % 3) + (forward ? 1 : 2)) % 3;
+  showBirthFace(index);
 });
 relicStage.addEventListener('lostpointercapture', finishRelicDrag);
 
