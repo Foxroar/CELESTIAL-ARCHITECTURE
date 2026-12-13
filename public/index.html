@@ -44,25 +44,27 @@
         <button id="birth-entry-mode" type="button" hidden>Quick birth entry</button>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
           <p id="comparison-entry-note" hidden>Enter Person B’s details to compare with your chart. <a href="#convergence">Return to The Convergence</a></p>
-          <div class="relic-viewport">
-            <div class="birth-dial-etching" aria-hidden="true"></div>
-            <div class="relic-stage" data-face="date">
-              <div class="relic-body" aria-hidden="true">
-                <div class="relic-face relic-front"><span class="relic-tracery"></span><i class="inscription inscription-sun"></i></div>
-                <div class="relic-face relic-top"><span class="relic-tracery"></span><i class="inscription inscription-time"></i></div>
-                <div class="relic-face relic-right"><span class="relic-tracery"></span><i class="inscription inscription-place"></i></div>
-                <div class="relic-face relic-left"><span class="relic-tracery"></span><i class="inscription inscription-review"></i></div>
-                <div class="relic-face relic-back"></div>
-                <div class="relic-face relic-bottom"></div>
+          <div class="birth-instrument">
+            <div class="relic-viewport">
+              <div class="birth-dial-etching" aria-hidden="true"></div>
+              <div class="relic-stage" data-face="date">
+                <div class="relic-body" aria-hidden="true">
+                  <div class="relic-face relic-front"><span class="relic-tracery"></span><i class="inscription inscription-sun"></i></div>
+                  <div class="relic-face relic-top"><span class="relic-tracery"></span><i class="inscription inscription-time"></i></div>
+                  <div class="relic-face relic-right"><span class="relic-tracery"></span><i class="inscription inscription-place"></i></div>
+                  <div class="relic-face relic-left"><span class="relic-tracery"></span><i class="inscription inscription-review"></i></div>
+                  <div class="relic-face relic-back"></div>
+                  <div class="relic-face relic-bottom"></div>
+                </div>
+                <button id="relic-open" class="relic-open" type="button" aria-label="Open birth date" aria-expanded="false" aria-controls="birth-face-date" disabled></button>
               </div>
-              <button id="relic-open" class="relic-open" type="button" aria-label="Open birth date" aria-expanded="false" aria-controls="birth-face-date" disabled></button>
             </div>
-          </div>
-          <p class="relic-hint">Swipe to turn. Tap the stone to open a face.</p>
-          <div class="birth-turns" role="group" aria-label="Turn the stone">
-            <button type="button" data-birth-turn="date" aria-pressed="false" disabled>Date</button>
-            <button type="button" data-birth-turn="time" aria-pressed="false" disabled>Time</button>
-            <button type="button" data-birth-turn="place" aria-pressed="false" disabled>Place</button>
+            <div class="birth-turns" role="group" aria-label="Turn the stone">
+              <button type="button" data-birth-turn="date" aria-pressed="false" disabled><span aria-hidden="true">☉</span>Date</button>
+              <button type="button" data-birth-turn="time" aria-pressed="false" disabled><span aria-hidden="true">⌛︎</span>Time</button>
+              <button type="button" data-birth-turn="place" aria-pressed="false" disabled><span aria-hidden="true">✧</span>Place</button>
+            </div>
+            <p class="relic-hint">Tap a rune or swipe the stone.</p>
           </div>
           <div class="birth-step" id="birth-face-date" data-birth-face="date" hidden>
             <label id="quick-date-label" for="birth-date" hidden>Birth date</label>
@@ -70,8 +72,9 @@
             <fieldset class="birth-calendar" id="birth-calendar">
               <legend>Birth date</legend>
               <div class="birth-calendar-fields">
-                <label>Month<select data-birth-month></select></label>
-                <label>Year<select data-birth-year></select></label>
+                <label>Birth year<input data-birth-year type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-describedby="birth-year-help"></label>
+                <small id="birth-year-help"></small>
+                <div data-birth-month role="group" aria-label="Birth month"></div>
               </div>
               <div class="birth-calendar-grid" aria-hidden="true">
                 <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
