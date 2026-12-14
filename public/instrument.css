@@ -224,12 +224,12 @@ body.workspace-app {
   isolation: isolate;
   padding: 1.65rem 0 1.1rem;
 }
-.stone-workspace .relic-stage { --edge: clamp(6.75rem, 24cqi, 9rem); }
+.stone-workspace .relic-stage { --edge: clamp(8.775rem, 31.2cqi, 11.7rem); }
 .birth-dial-etching {
   position: absolute;
   inset: 50% auto auto 50%;
   translate: -50% -50%;
-  width: min(100%, 12rem);
+  width: min(100%, 15.6rem);
   aspect-ratio: 1;
   border: 1px solid #c3ab755d;
   border-radius: 50%;
@@ -291,10 +291,9 @@ body.workspace-app {
   margin-inline: auto;
   padding: .5rem 0 0;
 }
-.birth-instrument .relic-viewport { padding: 2rem 0 3rem; }
+.birth-instrument .relic-viewport { padding: 3.5rem 0; }
+.birth-instrument .birth-turns { gap: .8rem; margin-top: .75rem; }
 .birth-instrument .birth-turns button {
-  position: absolute;
-  top: 39%;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -310,9 +309,6 @@ body.workspace-app {
   border-color: #968366;
 }
 .birth-turns button span { font: 1.15rem/1 Georgia, serif; }
-.birth-turns [data-birth-turn="date"] { left: 2%; }
-.birth-turns [data-birth-turn="place"] { right: 2%; }
-.birth-instrument [data-birth-turn="time"] { top: auto; bottom: 1.7rem; left: calc(50% - 1.675rem); }
 .birth-instrument .relic-hint { margin: .75rem 0 .2rem; }
 .birth-instrument [data-open][data-face="date"] .inscription-sun,
 .birth-instrument [data-open][data-face="time"] .inscription-time,
@@ -320,6 +316,24 @@ body.workspace-app {
   color: #ecffdf;
   background: radial-gradient(circle, #83e6c355, transparent 70%);
   filter: drop-shadow(0 0 .38rem #80efc2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .relic-stage[data-open][data-face="date"] .inscription-sun::before {
+    animation: sun-dial-turn .85s ease-out;
+  }
+  .relic-stage[data-open][data-face="time"] .inscription-time::after {
+    animation: hourglass-turn .9s ease-in-out;
+  }
+  .relic-stage[data-open][data-face="place"] .inscription-place::after {
+    animation: compass-settle .85s ease-out;
+  }
+}
+@keyframes sun-dial-turn { from { transform: rotate(-75deg); } to { transform: rotate(0); } }
+@keyframes hourglass-turn { from { transform: rotate(-180deg); } to { transform: rotate(0); } }
+@keyframes compass-settle {
+  0% { transform: rotate(-35deg); }
+  65% { transform: rotate(9deg); }
+  100% { transform: rotate(0); }
 }
 .birth-instrument .birth-turns button[aria-pressed="true"] {
   color: #ebfff2;
@@ -375,8 +389,8 @@ body.workspace-app {
   .stone-workspace .workspace-nav { grid-row: 3; padding: .55rem .37rem .63rem; }
   .stone-workspace .workspace-nav a { padding: .35rem .36rem; gap: .28rem; }
   .stone-workspace .workspace-nav a::before { width: .31rem; height: .31rem; flex-basis: .31rem; }
-  .stone-workspace .relic-stage { --edge: min(7.2rem, 42cqi); }
-  .birth-dial-etching { width: min(100%, 10.65rem); }
+  .stone-workspace .relic-stage { --edge: min(9.36rem, 54.6cqi); }
+  .birth-dial-etching { width: min(100%, 13.845rem); }
 }
 @media (max-width: 23rem) {
   .stone-workspace .workspace-nav a::before { display: none; }
