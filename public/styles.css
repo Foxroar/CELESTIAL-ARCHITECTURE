@@ -459,6 +459,10 @@ textarea, select {
 }
 .chronosphere-chapter h4 { color: #efd1a2; font: 1.45rem Georgia, serif; margin: 0 0 .5rem; }
 .chronosphere-chapter p { margin: 0; }
+.chronosphere-chapter h5 { font-size: 1.02rem; margin: 1rem 0 .35rem; }
+.chronosphere-chapter ul { padding-inline-start: 1.25rem; margin: 0; }
+.chronosphere-chapter li + li { margin-top: .45rem; }
+.chronosphere-chapter details { margin-top: 1rem; }
 .chronosphere-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
 .chronosphere-note { font-size: .875rem; margin-bottom: 0; }
 @media (max-width: 52rem) {

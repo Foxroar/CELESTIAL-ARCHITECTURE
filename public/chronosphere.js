@@ -1,3 +1,5 @@
+import { pointReading } from './point-reading.js';
+
 const size = 600;
 const center = size / 2;
 const rad = Math.PI / 180;
@@ -521,11 +523,35 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     if (heading.textContent !== title) heading.textContent = title;
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
-    const paragraphs = [description];
-    if (inspected && direct) paragraphs.push('One way to read it', direct.revelation,
-      'Possible strength · ' + direct.gift, 'When it gets difficult · ' + direct.shadow,
-      'Try this · ' + direct.direction[0]);
-    detail.textContent = paragraphs.join('\n\n');
+    const article = inspected && result.status === 'ready' && (direct || inspected.kind === 'sign')
+      ? pointReading(inspected, model, sectors, direct) : null;
+    detail.replaceChildren();
+    function append(parent, tag, text) {
+      const node = doc.createElement(tag);
+      node.textContent = text;
+      parent.append(node);
+      return node;
+    }
+    if (article) {
+      append(detail, 'p', article.intro);
+      for (const { title, items } of article.sections) {
+        append(detail, 'h5', title);
+        const list = append(detail, 'ul', '');
+        for (const [label, text] of items) {
+          const item = append(list, 'li', '');
+          append(item, 'strong', label + '. ');
+          item.append(text);
+        }
+      }
+      const evidence = append(detail, 'details', '');
+      append(evidence, 'summary', 'From your chart');
+      append(evidence, 'p', description);
+    } else {
+      append(detail, 'p', description);
+      if (inspected && direct) {
+        for (const text of [direct.revelation, direct.gift, direct.shadow, direct.direction[0]]) append(detail, 'p', text);
+      }
+    }
     compassFocus = (inspected ? null : phase.compassFocusId) ?? related?.focusId;
     readingLink.hidden = !compassFocus;
   }
@@ -558,7 +584,10 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     if (!width || !height) return;
     const fact = chartPointAt({ x: (event.clientX - left) * size / width, y: (event.clientY - top) * size / height },
       model, sectors, displayedView);
-    if (fact) inspect(fact);
+    if (fact) {
+      inspect(fact);
+      if (win.matchMedia('(max-width: 52rem)').matches) heading.scrollIntoView({ block: 'nearest' });
+    }
   });
   listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });
   listen(play, 'click', () => {
