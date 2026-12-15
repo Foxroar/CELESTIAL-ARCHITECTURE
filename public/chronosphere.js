@@ -563,7 +563,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     } else {
       append(detail, 'p', description);
       if (inspected && direct) {
-        for (const text of [direct.revelation, direct.gift, direct.shadow, direct.direction[0]]) append(detail, 'p', text);
+        for (const text of [direct.revelation, direct.gift, direct.shadow]) append(detail, 'p', text);
       }
     }
     compassFocus = (inspected ? null : phase.compassFocusId) ?? related?.focusId;
