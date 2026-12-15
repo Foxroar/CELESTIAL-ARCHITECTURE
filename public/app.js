@@ -524,8 +524,10 @@ pairSample.addEventListener('click', async () => {
 });
 let quickEntry = false;
 let reviewedInput;
+let birthFaceRevision = 0;
 
 function showBirthFace(index, { open = true } = {}) {
+  birthFaceRevision += 1;
   if ((!quickEntry && index !== 2) || !open || index === 3) placeSearch.hide();
   const [pitch, yaw] = orientations[index];
   currentFace = index;
@@ -569,10 +571,27 @@ function focusBirthField(index) {
   $(['', '#birth-time-heading', '#birth-place-heading', '#birth-review-title'][index]).focus({ preventScroll: true });
 }
 
+async function turnToBirthFace(index) {
+  const turning = !quickEntry && index !== currentFace && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const trigger = document.activeElement;
+  showBirthFace(index);
+  const revision = birthFaceRevision;
+  if (turning) {
+    relicStage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // Flush the new transform before looking up its CSS transition.
+    relicBody.getBoundingClientRect();
+    const transition = relicBody.getAnimations().find((animation) => animation.transitionProperty === 'transform');
+    if (transition) await transition.finished.catch(() => {});
+  }
+  if (birthFaceRevision === revision && !birthForm.closest('[hidden]') && document.activeElement === trigger) {
+    focusBirthField(index);
+  }
+}
+
 function toggleBirthFace(index) {
   const open = openFace !== index;
-  showBirthFace(index, { open });
-  if (open) focusBirthField(index);
+  if (open) turnToBirthFace(index);
+  else showBirthFace(index, { open });
 }
 
 function reportBirthTime() {
@@ -634,8 +653,7 @@ nextButtons.forEach((button, index) => {
       reportBirthTime();
       return;
     }
-    showBirthFace(index + 1);
-    focusBirthField(index + 1);
+    turnToBirthFace(index + 1);
   });
 });
 turnButtons.forEach((button, index) => {
@@ -665,8 +683,7 @@ function updateBirthReview(input, { timeZone, offset }, occurrences = []) {
   occurrencePanel.hidden = occurrences.length === 0;
   confirmBirth.hidden = false;
   $('#birth-view-chart').hidden = true;
-  showBirthFace(3);
-  focusBirthField(3);
+  turnToBirthFace(3);
 }
 
 function showCompletedBirthReview() {
@@ -1189,8 +1206,7 @@ birthForm.addEventListener('submit', async (event) => {
 $('#birth-edit').addEventListener('click', () => {
   cancelBirthRequest();
   birthStatus.textContent = '';
-  showBirthFace(1);
-  focusBirthField(1);
+  turnToBirthFace(1);
 });
 
 zoneInput.addEventListener('input', () => {
