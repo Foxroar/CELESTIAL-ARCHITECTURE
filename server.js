@@ -17,6 +17,8 @@ const assets = {
   '/birthplace.js': ['birthplace.js', 'text/javascript'],
   '/convergence.js': ['convergence.js', 'text/javascript'],
   '/chronosphere.js': ['chronosphere.js', 'text/javascript'],
+  '/point-reading.js': ['point-reading.js', 'text/javascript'],
+  '/placement-lenses.js': ['placement-lenses.js', 'text/javascript'],
   '/instrument.css': ['instrument.css', 'text/css'],
   '/instrument-stone.webp': ['instrument-stone.webp', 'image/webp'],
   '/styles.css': ['styles.css', 'text/css'],

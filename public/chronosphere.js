@@ -331,7 +331,7 @@ export function describeChartPoint(fact, model) {
   if (fact.kind === 'aspect') {
     const members = fact.bodies.map((body) => model.placements.find((placement) => placement.body === body));
     const positions = members.map((placement) => placement.label + ' ' + degrees(placement.degree));
-    return positions.join(' · ') + '\n' + fact.orb.toFixed(1) + '° from an exact ' + fact.type +
+    return positions.join(' · ') + '\n' + fact.orb.toFixed(2) + '° from an exact ' + fact.type +
       '.\n\nTraditional symbolism reads this as ' + aspectThemes[fact.type] + ', here linking ' +
       fact.bodies.map((body) => planetThemes[body]).join(' with ') + '.';
   }
@@ -533,7 +533,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
     const article = inspected && result.status === 'ready' && (direct || inspected.kind === 'sign')
-      ? pointReading(inspected, model, sectors, direct) : null;
+      ? pointReading(inspected, model, sectors) : null;
     nextPlanetReading.hidden = sequence.length < 2;
     if (sequence.length > 1) {
       nextPlanetReading.textContent = sequence[0].body + ' · ' + (sequenceIndex + 1) + ' of ' + sequence.length +
@@ -547,14 +547,17 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       return node;
     }
     if (article) {
+      if (article.facts) {
+        const factsLine = append(detail, 'p', article.facts.join(' · '));
+        factsLine.className = 'chronosphere-reading-facts';
+      }
       append(detail, 'p', article.intro);
       for (const { title, items } of article.sections) {
         append(detail, 'h5', title);
-        const list = append(detail, 'ul', '');
         for (const [label, text] of items) {
-          const item = append(list, 'li', '');
-          append(item, 'strong', label + '. ');
-          item.append(text);
+          const paragraph = append(detail, 'p', '');
+          if (label) append(paragraph, 'strong', label + '. ');
+          paragraph.append(text);
         }
       }
       const evidence = append(detail, 'details', '');
