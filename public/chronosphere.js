@@ -1,3 +1,5 @@
+import { pointReading } from './point-reading.js';
+
 const size = 600;
 const center = size / 2;
 const rad = Math.PI / 180;
@@ -34,7 +36,8 @@ export function getChronosphereGeometry(chart) {
     .filter((placement) => !pointBodies.has(placement.body))
     .map(({ sign }) => zodiac.indexOf(sign))
     .filter((index) => index >= 0))];
-  return { placements, points, aspects, signBands };
+  const signs = zodiac.map((sign) => ({ id: 'sign-' + sign.toLowerCase(), kind: 'sign', sign, label: sign }));
+  return { placements, points, aspects, signBands, signs };
 }
 
 export function projectLongitude(longitude, radius, { rotation, tilt }, offset = 0) {
@@ -305,6 +308,11 @@ const aspectThemes = {
 const degrees = (value) => (Math.floor(value * 10) / 10).toFixed(1) + '°';
 
 export function describeChartPoint(fact, model) {
+  if (fact.kind === 'sign') {
+    const members = model.placements.filter((item) => item.sign === fact.sign);
+    return members.length ? 'Placements in ' + fact.sign + ' · ' + members.map((item) => item.body).join(', ') +
+      '. Choose a planet in the chart detail menu for its individual reading.' : 'No calculated placements in this sign.';
+  }
   if (fact.kind === 'pattern') {
     return fact.description + '\n\n' + (fact.aspectIds.length
       ? 'Gold lines and bright planet markers identify the placements and aspects in this pattern.'
@@ -387,8 +395,10 @@ export function chartPointAt(point, model, sectors, view) {
   }
   const rx = point.x - center;
   const ry = (point.y - center - offset) / Math.cos(view.tilt * rad);
-  if (Math.abs(Math.hypot(rx, ry) - 202) <= 10) {
-    const angle = ((Math.atan2(ry, rx) / rad + 90 - view.rotation) % 360 + 360) % 360;
+  const radius = Math.hypot(rx, ry);
+  const angle = ((Math.atan2(ry, rx) / rad + 90 - view.rotation) % 360 + 360) % 360;
+  if (radius >= 213 && radius <= 248) return model.signs[Math.floor(angle / 30)];
+  if (Math.abs(radius - 202) <= 10) {
     const house = sectors.find(({ kind, longitude }) => kind === 'house' && angle >= longitude && angle < longitude + 30);
     if (house) return house;
   }
@@ -407,9 +417,6 @@ export function chartPointAt(point, model, sectors, view) {
   }
 }
 
-const initialView = { rotation: 0, tilt: 20, separation: 0, aspects: 0, imprint: 0 };
-const closestRotation = (from, to) => from + (((to - from + 180) % 360 + 360) % 360 - 180);
-
 export function planChronosphere(chart, result) {
   const model = getChronosphereGeometry(chart);
   const reading = result.status === 'ready' ? result.reading : null;
@@ -424,7 +431,7 @@ export function planChronosphere(chart, result) {
   const attention = (aspect) => Number(cited.has(aspect.id)) * 2 + Number(aspect.bodies.includes(focus?.body));
   const aspect = path ? model.aspects.find(({ id }) => id === path.connectionId) :
     [...model.aspects].sort((a, b) => attention(b) - attention(a) || a.orb - b.orb)[0];
-  const originRotation = Number.isFinite(focus?.longitude) ? closestRotation(0, -focus.longitude) : 26;
+  const view = { rotation: 0, tilt: 0, separation: 0, aspects: model.aspects.length ? 1 : 0, imprint: 0 };
   const phases = [{
     title: 'Natal foundation',
     detail: model.signBands.length
@@ -432,58 +439,37 @@ export function planChronosphere(chart, result) {
       : pattern ? pattern.label + ' comes forward on the engraved birth ring.'
         : focus ? focus.label + ' comes forward on the engraved birth ring.' : 'The engraved ring holds the available birth-chart geometry.',
     compassFocusId: theme?.focusId,
-    selected: pattern ?? focus, duration: 8000,
-    view: { ...initialView, rotation: originRotation, tilt: 12 },
+    selected: pattern ?? focus, view,
   }];
   if (aspect) {
-    const endpoint = model.points.find(({ body }) => body === aspect.bodies[1]);
     phases.push({
       title: 'Aspect geometry',
       detail: aspect.label + ' · ' + aspect.orb.toFixed(1) + '° orb. The illuminated line connects the two calculated positions.',
       compassFocusId: aspect.id,
-      selected: aspect, duration: 10000,
-      view: { rotation: closestRotation(originRotation, -endpoint.longitude), tilt: 34, separation: 52, aspects: 1, imprint: 0 },
+      selected: aspect, view,
     });
   }
-  const lastView = phases.at(-1).view;
   phases.push({
     title: 'Celestial Imprint',
-    detail: 'The layers settle around an artistic pattern derived from the chart.' +
+    detail: 'The inner engraving is an artistic pattern derived from this chart.' +
       (integration ? '\n\n' + integration.reflection : ''),
     compassFocusId: integration?.focusId,
-    duration: 9000,
-    view: { ...lastView, rotation: lastView.rotation + 24, tilt: 20, separation: 0, imprint: 1 },
+    view: { ...view, imprint: 1 },
   });
   return { model, phases, cited };
-}
-
-export function chronosphereFrame(phases, elapsed) {
-  let start = initialView;
-  let remaining = elapsed;
-  for (const [index, phase] of phases.entries()) {
-    if (remaining <= phase.duration || index === phases.length - 1) {
-      const t = Math.max(0, Math.min(1, remaining / (phase.duration * .72)));
-      const eased = t * t * (3 - 2 * t);
-      const view = Object.fromEntries(Object.keys(initialView).map((key) =>
-        [key, start[key] + (phase.view[key] - start[key]) * eased]));
-      return { phase, view };
-    }
-    remaining -= phase.duration;
-    start = phase.view;
-  }
 }
 
 export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) {
   const { model, phases } = planChronosphere(chart, result);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
   const patterns = chart.facts.filter(({ kind }) => kind === 'pattern');
-  const facts = [...patterns, ...model.placements, ...sectors, ...model.aspects];
+  const facts = [...patterns, ...model.placements, ...sectors, ...model.aspects, ...model.signs];
   const themes = result.status === 'ready' ? result.reading.themes : [];
   const pointControl = root.querySelector('[data-chronosphere-point]');
   const byId = new Map(facts.map((item) => [item.id, item]));
   const doc = root.ownerDocument;
   pointControl.replaceChildren(new doc.defaultView.Option('Choose a pattern, planet, aspect, house, or angle', ''));
-  for (const [label, list] of [['Chart patterns', patterns], ['Planets', model.placements], ['Houses and angles', sectors], ['Aspects', model.aspects]]) {
+  for (const [label, list] of [['Chart patterns', patterns], ['Planets', model.placements], ['Houses and angles', sectors], ['Aspects', model.aspects], ['Zodiac signs', model.signs]]) {
     if (!list.length) continue;
     const group = doc.createElement('optgroup');
     group.label = label;
@@ -500,17 +486,9 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   const download = root.querySelector('[data-chronosphere-download]');
   const win = root.ownerDocument.defaultView;
   const backdrop = ctx ? new win.Image() : null;
-  const motion = win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const abort = new win.AbortController();
   const listen = (element, event, handler) => element.addEventListener(event, handler, { signal: abort.signal });
-  const duration = phases.reduce((sum, phase) => sum + phase.duration, 0);
-  let elapsed = 0;
   let still = 0;
-  let animating = false;
-  let request;
-  let previous;
-  let lastDraw = 0;
-  let currentPhase;
   let inspected;
   let displayedView;
   let compassFocus;
@@ -526,7 +504,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       layer(context, model, view, selected);
       context.restore();
     }
-    if (selected?.kind === 'pattern' && selected.sign) {
+    if ((selected?.kind === 'pattern' || selected?.kind === 'sign') && selected.sign) {
       const index = zodiac.indexOf(selected.sign);
       if (index >= 0) ring(context, 222, view, -view.separation * .31, '#f1ca7b97', 7, index * 30 + 2, index * 30 + 28);
     }
@@ -535,52 +513,51 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   }
 
   function render() {
-    const frame = motion?.matches || !ctx
-      ? { phase: phases[still], view: phases[still].view }
-      : chronosphereFrame(phases, elapsed);
-    const { phase } = frame;
+    const phase = phases[still];
     const selected = inspected ?? phase.selected;
-    displayedView = inspected?.kind === 'aspect' || inspected?.aspectIds?.length
-      ? { ...frame.view, aspects: 1 }
-      : frame.view;
+    displayedView = phase.view;
     if (ctx) paint(canvas, ctx, displayedView, selected);
-    currentPhase = phase;
-    const title = inspected?.label ?? phase.title;
+    const title = inspected?.kind === 'placement' && inspected.house
+      ? inspected.label + ' · House ' + inspected.house : inspected?.label ?? phase.title;
     const description = inspected ? describeChartPoint(inspected, model) : phase.detail;
     if (heading.textContent !== title) heading.textContent = title;
-    if (detail.textContent !== description) detail.textContent = description;
-    const related = themes.find(({ focusId }) => focusId === selected?.id) ??
-      themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
+    const direct = themes.find(({ focusId }) => focusId === selected?.id);
+    const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
+    const article = inspected && result.status === 'ready' && (direct || inspected.kind === 'sign')
+      ? pointReading(inspected, model, sectors, direct) : null;
+    detail.replaceChildren();
+    function append(parent, tag, text) {
+      const node = doc.createElement(tag);
+      node.textContent = text;
+      parent.append(node);
+      return node;
+    }
+    if (article) {
+      append(detail, 'p', article.intro);
+      for (const { title, items } of article.sections) {
+        append(detail, 'h5', title);
+        const list = append(detail, 'ul', '');
+        for (const [label, text] of items) {
+          const item = append(list, 'li', '');
+          append(item, 'strong', label + '. ');
+          item.append(text);
+        }
+      }
+      const evidence = append(detail, 'details', '');
+      append(evidence, 'summary', 'From your chart');
+      append(evidence, 'p', description);
+    } else {
+      append(detail, 'p', description);
+      if (inspected && direct) {
+        for (const text of [direct.revelation, direct.gift, direct.shadow, direct.direction[0]]) append(detail, 'p', text);
+      }
+    }
     compassFocus = (inspected ? null : phase.compassFocusId) ?? related?.focusId;
     readingLink.hidden = !compassFocus;
   }
 
   function updatePlay() {
-    const stepping = motion?.matches || !ctx;
-    play.textContent = stepping
-      ? (still === phases.length - 1 ? 'Replay stills' : 'Next view')
-      : animating ? 'Pause' : elapsed >= duration ? 'Replay guided view' : elapsed ? 'Resume' : 'Begin guided view';
-  }
-
-  function tick(now) {
-    if (!animating) return;
-    if (previous !== undefined) elapsed = Math.min(duration, elapsed + Math.min(100, now - previous));
-    previous = now;
-    if (now - lastDraw >= 32 || elapsed === duration) {
-      render();
-      lastDraw = now;
-    }
-    if (elapsed === duration) {
-      animating = false;
-      updatePlay();
-    } else request = win.requestAnimationFrame(tick);
-  }
-
-  function stop() {
-    animating = false;
-    if (request !== undefined) win.cancelAnimationFrame(request);
-    request = undefined;
-    previous = undefined;
+    play.textContent = 'Show ' + phases[(still + 1) % phases.length].title;
   }
 
   root.hidden = false;
@@ -595,7 +572,6 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   updatePlay();
 
   function inspect(fact) {
-    stop();
     inspected = fact;
     pointControl.value = fact?.id ?? '';
     render();
@@ -608,36 +584,18 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     if (!width || !height) return;
     const fact = chartPointAt({ x: (event.clientX - left) * size / width, y: (event.clientY - top) * size / height },
       model, sectors, displayedView);
-    if (fact) inspect(fact);
+    if (fact) {
+      inspect(fact);
+      if (win.matchMedia('(max-width: 52rem)').matches) heading.scrollIntoView({ block: 'nearest' });
+    }
   });
   listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });
   listen(play, 'click', () => {
     inspected = undefined;
     pointControl.value = '';
-    if (motion?.matches || !ctx) {
-      still = (still + 1) % phases.length;
-      render();
-    } else if (animating) stop();
-    else {
-      if (elapsed >= duration) elapsed = 0;
-      animating = true;
-      request = win.requestAnimationFrame(tick);
-    }
-    updatePlay();
-  });
-  if (motion) listen(motion, 'change', () => {
-    const phase = currentPhase;
-    stop();
-    still = Math.max(0, phases.indexOf(phase));
-    elapsed = phases.slice(0, still).reduce((sum, item) => sum + item.duration, 0) + (still ? 1 : 0);
+    still = (still + 1) % phases.length;
     render();
     updatePlay();
-  });
-  listen(root.ownerDocument, 'visibilitychange', () => {
-    if (root.ownerDocument.hidden && animating) {
-      stop();
-      updatePlay();
-    }
   });
 
   listen(download, 'click', () => {
@@ -659,7 +617,6 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   });
 
   return () => {
-    stop();
     abort.abort();
     root.hidden = true;
     heading.textContent = '';

@@ -181,25 +181,25 @@
       <section id="chronosphere" class="chronosphere panel" aria-labelledby="chronosphere-title" hidden>
         <div class="section-heading">
           <h3 id="chronosphere-title">The Chronosphere</h3>
-          <p>Watch the instrument bring your chart into focus, or explore a pattern, planet, aspect, or house.</p>
+          <p>Tap a planet, house number, aspect line, angle, or zodiac sign to explore it. You can also choose a chart detail from the menu.</p>
         </div>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
-            <canvas width="1200" height="1200" role="img" aria-label="Guided view of the natal chart. Calculated placements and aspects are available in the Reading view."></canvas>
+            <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
           </figure>
           <div class="chronosphere-options">
-            <div class="chronosphere-chapter" aria-live="polite" aria-atomic="true">
-              <h4 data-chronosphere-phase></h4>
-              <p data-chronosphere-detail></p>
-            </div>
             <label for="chronosphere-point">Explore a chart detail</label>
             <select id="chronosphere-point" data-chronosphere-point></select>
+            <div class="chronosphere-chapter" aria-live="polite" aria-atomic="true">
+              <h4 data-chronosphere-phase></h4>
+              <div data-chronosphere-detail></div>
+            </div>
             <a href="#forge" data-chronosphere-reading hidden>Read in the Alchemical Compass</a>
             <div class="chronosphere-actions" data-chronosphere-controls>
-              <button type="button" class="primary" data-chronosphere-play>Begin guided view</button>
+              <button type="button" class="primary" data-chronosphere-play>Show next layer</button>
               <button type="button" data-chronosphere-download>Download Imprint</button>
             </div>
-            <p class="chronosphere-note">The geometry uses your birth chart. The movement and the Celestial Imprint are artistic interpretations.</p>
+            <p class="chronosphere-note">The geometry uses your birth chart. The Celestial Imprint is an artistic interpretation.</p>
           </div>
         </div>
       </section>
