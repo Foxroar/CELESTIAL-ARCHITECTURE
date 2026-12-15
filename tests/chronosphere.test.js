@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { natalSynopsis } from '../lib/natal-reading.js';
 import { calculateNatalChart } from '../lib/natal-chart.js';
 import { placementChapter } from '../lib/natal-study.js';
-import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, chartPointAt, describeChartPoint } from '../public/chronosphere.js';
+import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, planetSequence, chartPointAt, describeChartPoint } from '../public/chronosphere.js';
 
 test('Chronosphere draws placements and joins only calculated aspect endpoints', () => {
   const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC' });
@@ -122,4 +122,14 @@ test('placement readings ground the experiment in the planet and use a house sce
   assert.match(timed.direction[0], /sets the terms/);
   const untimed = placementChapter({ ...pluto, house: undefined }, []);
   assert.doesNotMatch(untimed.revelation + untimed.gift, /House 1|introducing yourself/);
+});
+
+test('planet exploration includes only its calculated connections, closest aspect first', () => {
+  const pluto = { id: 'placement-pluto', body: 'Pluto' };
+  const tight = { id: 'conjunction', bodies: ['Sun', 'Pluto'], orb: 0.2 };
+  const wide = { id: 'square', bodies: ['Pluto', 'Mars'], orb: 3 };
+  const other = { id: 'trine', bodies: ['Venus', 'Moon'], orb: 1 };
+  const pattern = { id: 'figure', bodies: ['Sun', 'Mars', 'Pluto'] };
+  assert.deepEqual(planetSequence(pluto, [wide, other, tight], [pattern]), [pluto, tight, wide, pattern]);
+  assert.deepEqual(planetSequence(pluto, [other], []), [pluto]);
 });
