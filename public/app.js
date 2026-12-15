@@ -360,6 +360,9 @@ $('#export').addEventListener('click', () => {
   status.textContent = 'Garden export requested.';
 });
 const birthForm = $('#birth-form');
+const mobileBirthLayout = window.matchMedia('(max-width: 49.999rem)');
+const birthFieldsPanel = birthForm.querySelector('.birth-fields');
+const compactBirthStone = () => mobileBirthLayout.matches && !quickEntry && openFace !== null;
 const birthDate = $('#birth-date');
 const birthCalendar = bindBirthDate($('#birth-calendar'), birthDate);
 const birthTime = $('#birth-time');
@@ -533,6 +536,11 @@ function showBirthFace(index, { open = true } = {}) {
   currentFace = index;
   openFace = open ? index : null;
   $('#birth-privacy').hidden = !open;
+  birthForm.toggleAttribute('data-stone-open', open && !quickEntry);
+  if (compactBirthStone()) {
+    viewport.scrollTop = 0;
+    birthFieldsPanel.scrollTop = 0;
+  }
   const face = birthSteps[index];
   const title = ['birth date', 'birth time', 'birthplace', 'birth details'][index];
   relicOpen.setAttribute('aria-label', (open ? 'Close ' : 'Open ') + title);
@@ -565,6 +573,11 @@ function syncBirthTime() {
 }
 
 function focusBirthField(index) {
+  if (compactBirthStone()) {
+    $(['#birth-date-heading', '#birth-time-heading', '#birth-place-heading', '#birth-review-title'][index])
+      .focus({ preventScroll: true });
+    return;
+  }
   birthSteps[index].scrollIntoView?.({ block: 'nearest' });
   if (quickEntry && index < 3) return birthFields[index].focus({ preventScroll: true });
   if (index === 0) return birthCalendar.focus();
@@ -577,13 +590,15 @@ async function turnToBirthFace(index) {
   showBirthFace(index);
   const revision = birthFaceRevision;
   if (turning) {
-    relicStage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (!compactBirthStone()) relicStage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     // Flush the new transform before looking up its CSS transition.
     relicBody.getBoundingClientRect();
     const transition = relicBody.getAnimations().find((animation) => animation.transitionProperty === 'transform');
     if (transition) await transition.finished.catch(() => {});
   }
-  if (birthFaceRevision === revision && !birthForm.closest('[hidden]') && document.activeElement === trigger) {
+  const currentFocus = document.activeElement;
+  const focusStayed = currentFocus === trigger || (currentFocus === document.body && trigger?.closest('[hidden]'));
+  if (birthFaceRevision === revision && !birthForm.closest('[hidden]') && focusStayed) {
     focusBirthField(index);
   }
 }
@@ -792,6 +807,7 @@ function startBirthRequest(message) {
 function setManualZone(enabled) {
   manualZone.hidden = !enabled;
   useZone.setAttribute('aria-expanded', String(enabled));
+  useZone.textContent = enabled ? 'Use city search' : 'Enter time zone manually';
   birthPlace.required = !enabled;
   zoneInput.required = enabled;
 }
@@ -1289,6 +1305,20 @@ relicStage.addEventListener('pointerup', (event) => {
   showBirthFace(index);
 });
 relicStage.addEventListener('lostpointercapture', finishRelicDrag);
+
+// iOS can shrink the visual viewport for the keyboard without changing 100dvh.
+const visualViewport = window.visualViewport;
+function updateBirthViewport() {
+  if (visualViewport.scale !== 1) {
+    document.body.style.removeProperty('--birth-visual-height');
+    return;
+  }
+  document.body.style.setProperty('--birth-visual-height', visualViewport.height + 'px');
+}
+if (visualViewport) {
+  visualViewport.addEventListener('resize', updateBirthViewport);
+  updateBirthViewport();
+}
 
 syncBirthTime();
 entryMode.hidden = false;
