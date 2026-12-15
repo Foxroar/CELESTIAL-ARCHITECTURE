@@ -178,10 +178,10 @@
         <p>The local clocks had already moved back at your confirmed birth time. The chart uses the confirmed instant. This optional reflection takes the clock change as a symbolic prompt.</p>
         <p>Think of a moment you’ve been able to revisit. What would you do with a little more time there, and is there a small way to make that space now?</p>
       </details>
-      <section id="chronosphere" class="chronosphere panel" aria-labelledby="chronosphere-title" hidden>
+      <section id="chronosphere" class="chronosphere" aria-labelledby="chronosphere-title" hidden>
         <div class="section-heading">
           <h3 id="chronosphere-title">The Chronosphere</h3>
-          <p>Tap a planet, house number, aspect line, angle, or zodiac sign to explore it. You can also choose a chart detail from the menu.</p>
+          <p>Tap a planet to read its placement. Tap it again to explore its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
         </div>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
@@ -190,6 +190,7 @@
           <div class="chronosphere-options">
             <label for="chronosphere-point">Explore a chart detail</label>
             <select id="chronosphere-point" data-chronosphere-point></select>
+            <button type="button" data-planet-next hidden></button>
             <div class="chronosphere-chapter" aria-live="polite" aria-atomic="true">
               <h4 data-chronosphere-phase></h4>
               <div data-chronosphere-detail></div>

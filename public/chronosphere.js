@@ -459,6 +459,12 @@ export function planChronosphere(chart, result) {
   return { model, phases, cited };
 }
 
+export function planetSequence(placement, aspects, patterns) {
+  const includesPlanet = fact => fact.bodies.includes(placement.body);
+  const connections = aspects.filter(includesPlanet).sort((a, b) => a.orb - b.orb || a.id.localeCompare(b.id));
+  return [placement, ...connections, ...patterns.filter(includesPlanet)];
+}
+
 export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) {
   const { model, phases } = planChronosphere(chart, result);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
@@ -489,6 +495,9 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   const abort = new win.AbortController();
   const listen = (element, event, handler) => element.addEventListener(event, handler, { signal: abort.signal });
   let still = 0;
+  let sequence = [];
+  let sequenceIndex = 0;
+  const nextPlanetReading = root.querySelector('[data-planet-next]');
   let inspected;
   let displayedView;
   let compassFocus;
@@ -525,6 +534,11 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
     const article = inspected && result.status === 'ready' && (direct || inspected.kind === 'sign')
       ? pointReading(inspected, model, sectors, direct) : null;
+    nextPlanetReading.hidden = sequence.length < 2;
+    if (sequence.length > 1) {
+      nextPlanetReading.textContent = sequence[0].body + ' · ' + (sequenceIndex + 1) + ' of ' + sequence.length +
+        ' · Next: ' + sequence[(sequenceIndex + 1) % sequence.length].label;
+    }
     detail.replaceChildren();
     function append(parent, tag, text) {
       const node = doc.createElement(tag);
@@ -571,13 +585,20 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   render();
   updatePlay();
 
-  function inspect(fact) {
-    inspected = fact;
-    pointControl.value = fact?.id ?? '';
+  function inspect(fact, advance = false) {
+    if (advance && fact && sequence[0]?.id === fact.id) {
+      sequenceIndex = (sequenceIndex + 1) % sequence.length;
+    } else {
+      sequence = fact?.kind === 'placement' ? planetSequence(fact, model.aspects, patterns) : [];
+      sequenceIndex = 0;
+    }
+    inspected = sequence[sequenceIndex] ?? fact;
+    pointControl.value = inspected?.id ?? '';
     render();
     updatePlay();
   }
   listen(pointControl, 'change', () => inspect(byId.get(pointControl.value)));
+  listen(nextPlanetReading, 'click', () => inspect(sequence[0], true));
   listen(canvas, 'click', (event) => {
     if (!displayedView) return;
     const { width, height, left, top } = canvas.getBoundingClientRect();
@@ -585,12 +606,14 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     const fact = chartPointAt({ x: (event.clientX - left) * size / width, y: (event.clientY - top) * size / height },
       model, sectors, displayedView);
     if (fact) {
-      inspect(fact);
-      if (win.matchMedia('(max-width: 52rem)').matches) heading.scrollIntoView({ block: 'nearest' });
+      inspect(fact, true);
+      if (fact.kind !== 'placement' && win.matchMedia('(max-width: 52rem)').matches) heading.scrollIntoView({ block: 'nearest' });
     }
   });
   listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });
   listen(play, 'click', () => {
+    sequence = [];
+    sequenceIndex = 0;
     inspected = undefined;
     pointControl.value = '';
     still = (still + 1) % phases.length;
