@@ -1006,8 +1006,12 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     const pathPanel = element('div', undefined, { class: 'reading-path' });
     const foundation = element('section');
     const coreFactId = core.focusId.startsWith('synthesis-') ? core.evidenceReferences.find((id) => id.startsWith('placement-')) : core.focusId;
-    foundation.append(element('h4', 'Core pattern'), element('p', core.revelation),
-      element('p', core.gift), element('p', core.shadow), openChartReading(core));
+    const coreFacts = chart.facts.filter(({ id }) => core.evidenceReferences.includes(id));
+    foundation.append(element('h4', 'Core signature'));
+    if (coreFacts.length) foundation.append(element('p', 'From your chart · ' + coreFacts.map(({ label }) => label).join(' · ')));
+    foundation.append(element('p', core.revelation), element('h4', 'A possible talent'), element('p', core.gift),
+      element('h4', 'Where it can get difficult'), element('p', core.shadow),
+      element('p', core.blindSpot), openChartReading(core));
     if (coreFactId) foundation.append(' · ', traceChartFact(coreFactId));
     pathPanel.append(foundation);
     if (connection) {
@@ -1017,11 +1021,11 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       pathPanel.append(evidence);
     }
     const practice = element('section');
-    practice.append(element('h4', 'Integration'), element('p', integration.reflection),
+    practice.append(element('h4', 'Putting it into practice'), element('p', integration.alchemy), element('p', integration.reflection),
       element('p', integration.direction[0]), openChartReading(integration));
     pathPanel.append(practice);
-    if (talentThemes.length) synopsis.append(buildTalentStudy(talentThemes, growth, chart.facts));
     synopsis.append(pathPanel);
+    if (talentThemes.length) synopsis.append(buildTalentStudy(talentThemes, growth, chart.facts));
 
     for (const [label, entries] of chapters) {
       if (entries.length) synopsis.append(readingChapter(label, entries, {

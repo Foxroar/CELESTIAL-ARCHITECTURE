@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { natalSynopsis } from '../lib/natal-reading.js';
 import { calculateNatalChart } from '../lib/natal-chart.js';
-import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, chronosphereFrame, chartPointAt, describeChartPoint } from '../public/chronosphere.js';
+import { placementChapter } from '../lib/natal-study.js';
+import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, chartPointAt, describeChartPoint } from '../public/chronosphere.js';
 
 test('Chronosphere draws placements and joins only calculated aspect endpoints', () => {
   const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC' });
@@ -55,11 +56,10 @@ test('the guided sequence highlights a cited calculated aspect and settles on th
   const { phases } = planChronosphere(chart, result);
   assert.deepEqual(phases.map(({ title }) => title), ['Natal foundation', 'Aspect geometry', 'Celestial Imprint']);
   assert.equal(phases[1].selected, chosen);
-  assert.deepEqual(chronosphereFrame(phases, 8000).view, phases[0].view);
-  assert.deepEqual(chronosphereFrame(phases, 27000).view, phases.at(-1).view);
-  const startAspect = chronosphereFrame(phases, 8001);
-  assert.ok(Math.abs(startAspect.view.rotation - phases[0].view.rotation) < .001);
-  assert.ok(startAspect.view.aspects < .001);
+  assert.ok(phases.every(({ view }) => view.rotation === 0 && view.tilt === 0 && view.separation === 0));
+  assert.equal(phases[0].view.aspects, 1);
+  const libra = chartPointAt(projectLongitude(195, 221, phases[0].view), planChronosphere(chart, result).model, [], phases[0].view);
+  assert.equal(libra.sign, 'Libra');
 });
 
 test('the guided sequence skips the aspect phase without a known birth time', () => {
@@ -110,4 +110,16 @@ test('the guided view follows the reviewed reading from its central pattern to e
       assert.ok(connection.evidenceReferences.some((id) => id.startsWith('placement-') && core.evidenceReferences.includes(id)));
     }
   }
+});
+
+test('placement readings ground the experiment in the planet and use a house scene only when supported', () => {
+  const pluto = { id: 'placement-pluto', body: 'Pluto', sign: 'Libra', label: 'Pluto in Libra', house: 1 };
+  const house = { id: 'house-1' };
+  const timed = placementChapter(pluto, [pluto, house]);
+  assert.match(timed.revelation, /power and renewal.*weighing perspectives.*House 1/);
+  assert.match(timed.gift, /introducing yourself/);
+  assert.match(timed.shadow, /compromise/);
+  assert.match(timed.direction[0], /sets the terms/);
+  const untimed = placementChapter({ ...pluto, house: undefined }, []);
+  assert.doesNotMatch(untimed.revelation + untimed.gift, /House 1|introducing yourself/);
 });
