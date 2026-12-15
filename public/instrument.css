@@ -352,6 +352,7 @@ body.workspace-app {
 .birth-calendar-fields [data-month] { padding: .25rem 0; min-height: 2rem; font-size: .85rem; }
 .birth-calendar-fields [aria-pressed="true"] { color: #ebfff2; background: #29493f; border-color: var(--inlay); }
 .birth-calendar-grid button { background: transparent; border-color: #b99c6935; font-variant-numeric: tabular-nums; }
+.birth-fields { display: contents; }
 @media (min-width: 66rem) {
   .stone-workspace #birth-form:not([data-quick-entry]):has(.birth-step:not([hidden])) {
     display: grid;
@@ -360,7 +361,7 @@ body.workspace-app {
     gap: .6rem 1.35rem;
   }
   .stone-workspace #comparison-entry-note { grid-column: 1 / -1; }
-  .stone-workspace #birth-form > .birth-step { width: 100%; margin-top: 0; }
+  .stone-workspace #birth-form .birth-fields > .birth-step { width: 100%; margin-top: 0; }
 }
 .stone-workspace .compass-controls {
   background: radial-gradient(ellipse at 50% 28%, rgb(var(--inlay-rgb) / .16), transparent 75%),
@@ -408,6 +409,154 @@ body.workspace-app {
 .stone-workspace #birth-form[data-quick-entry] {
   display: block;
 }
-.stone-workspace #birth-form[data-quick-entry] > .birth-step {
+.stone-workspace #birth-form[data-quick-entry] .birth-fields > .birth-step {
   margin: .55rem auto;
+}
+
+.birth-calendar-compact { display: none; }
+
+#birth-privacy {
+  font-size: .875rem;
+  margin-top: .65rem;
+}
+
+@media (max-width: 49.999rem) {
+  body.workspace-app:has(.entrance:not([hidden]) [data-stone-open]) {
+    height: min(100dvh, var(--birth-visual-height, 100dvh));
+  }
+
+  .stone-workspace #content:has(.entrance:not([hidden]) [data-stone-open]) {
+    overflow: hidden;
+  }
+
+  .stone-workspace .entrance:has([data-stone-open]) {
+    height: 100%;
+    padding: .4rem .45rem;
+  }
+  .stone-workspace .entrance:has([data-stone-open]) .entrance-copy,
+  .entrance:has([data-stone-open]) #birth-details > a {
+    display: none;
+  }
+
+  .entrance:has([data-stone-open]) .birth-cube {
+    display: grid;
+    grid-template: 'title toggle' auto 'form form' minmax(0, 1fr) 'privacy privacy' auto / 1fr auto;
+    min-height: 0;
+    height: 100%;
+  }
+  .stone-workspace .entrance:has([data-stone-open]) .birth-cube h2 {
+    grid-area: title;
+    align-self: center;
+    text-align: left;
+    font-size: .98rem;
+    margin: 0;
+  }
+  .entrance:has([data-stone-open]) #birth-entry-mode {
+    grid-area: toggle;
+    justify-self: end;
+    font-size: .85rem;
+    margin: .15rem 0 .25rem;
+    padding: .22rem .55rem;
+  }
+
+  #birth-form[data-stone-open] {
+    grid-area: form;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: .2rem;
+    min-height: 0;
+  }
+  #birth-form[data-stone-open] #comparison-entry-note {
+    grid-row: 1;
+    margin: 0;
+    font-size: .82rem;
+  }
+  #birth-form[data-stone-open] .birth-instrument {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(4.25rem, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    width: min(100%, 25rem);
+    padding: 0 .25rem;
+  }
+  .stone-workspace [data-stone-open] .relic-viewport { padding: .55rem 0; }
+  .stone-workspace [data-stone-open] .relic-stage {
+    --edge: clamp(3.35rem, calc(var(--birth-visual-height, 100dvh) * .10), 4.65rem);
+  }
+  [data-stone-open] .birth-dial-etching { width: min(100%, 6.5rem); }
+  [data-stone-open] .birth-turns { margin: 0; gap: .28rem; }
+  [data-stone-open] .birth-turns button { width: 2.8rem; height: 2.8rem; }
+  [data-stone-open] .relic-hint { display: none; }
+
+  [data-stone-open] .birth-fields {
+    grid-row: 3;
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .stone-workspace [data-stone-open] .birth-step {
+    width: 100%;
+    margin: 0 auto;
+    padding: .4rem .55rem;
+  }
+  [data-stone-open] :is(.birth-calendar, .birth-clock) { margin-bottom: .12rem; }
+  [data-stone-open] :is(.birth-calendar, .birth-clock) legend {
+    font-size: 1.08rem;
+    margin-bottom: .15rem;
+  }
+  [data-stone-open] .birth-calendar-fields {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: .2rem .35rem;
+    align-items: end;
+    font-size: .88rem;
+  }
+  [data-stone-open] .birth-calendar-fields small { grid-column: 1 / -1; grid-row: 2; }
+  [data-stone-open] .birth-calendar-compact { display: block; }
+  [data-stone-open] .birth-calendar :is([data-birth-month], .birth-calendar-grid) { display: none; }
+  [data-stone-open] .birth-calendar :is(input[data-birth-year], select) {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding-inline: .3rem;
+    margin: .15rem 0 0;
+    font-size: 1rem;
+  }
+  [data-stone-open] .birth-calendar [data-birth-selected] { margin: .2rem 0 .1rem; }
+  [data-stone-open] .birth-clock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: .2rem .35rem;
+  }
+  [data-stone-open] .birth-clock-fields { gap: .28rem; font-size: .88rem; }
+  [data-stone-open] .birth-clock-fields input { padding-inline: .3rem; font-size: 1rem; }
+  [data-stone-open] .birth-period { margin: 0; gap: .18rem; }
+  [data-stone-open] .birth-period label {
+    min-height: 2.75rem;
+    padding: .12rem .22rem;
+    gap: .15rem;
+    font-size: .84rem;
+  }
+  [data-stone-open] :is(#birth-time-hint, #birth-time-error) { grid-column: 1 / -1; }
+  [data-stone-open] #birth-face-time .birth-checkbox { margin: .22rem 0; }
+  [data-stone-open] #birth-face-place:has(#birth-manual-zone:not([hidden])) #birth-place-search { display: none; }
+  [data-stone-open] .birth-review h3 { margin: 0; font-size: 1.12rem; }
+  [data-stone-open] .birth-review dl { margin: .2rem 0; font-size: .83rem; line-height: 1.32; }
+  [data-stone-open] .birth-review dt { flex-basis: 4.9rem; }
+  [data-stone-open] .birth-review .workspace-actions { gap: .25rem; margin-top: .35rem; }
+  [data-stone-open] .birth-review .workspace-actions > * {
+    font-size: .875rem;
+    padding: .42rem .5rem;
+  }
+  [data-stone-open] .birth-step > button { min-height: 2.5rem; margin-top: .2rem; }
+  .entrance:has([data-stone-open]) #birth-privacy {
+    grid-area: privacy;
+    max-height: 5rem;
+    overflow-y: auto;
+    margin: .2rem 0 0;
+  }
+  .entrance:has([data-stone-open]) #birth-privacy summary { padding: .18rem 0; }
 }

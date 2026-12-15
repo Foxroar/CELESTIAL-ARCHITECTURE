@@ -42,7 +42,7 @@
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
         <h2 id="birth-details-title" tabindex="-1">Your birth details</h2>
         <button id="birth-entry-mode" type="button" hidden>Quick birth entry</button>
-        <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
+        <form id="birth-form" autocomplete="off" novalidate>
           <p id="comparison-entry-note" hidden>Enter Person B’s details to compare with your chart. <a href="#convergence">Return to The Convergence</a></p>
           <div class="birth-instrument">
             <div class="relic-viewport">
@@ -66,96 +66,100 @@
             </div>
             <p class="relic-hint">Tap a rune or swipe the stone.</p>
           </div>
-          <div class="birth-step" id="birth-face-date" data-birth-face="date" hidden>
-            <label id="quick-date-label" for="birth-date" hidden>Birth date</label>
-            <input id="birth-date" type="date" min="1900-01-01" required hidden>
-            <fieldset class="birth-calendar" id="birth-calendar">
-              <legend>Birth date</legend>
-              <div class="birth-calendar-fields">
-                <label>Birth year<input data-birth-year type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-describedby="birth-year-help"></label>
-                <small id="birth-year-help"></small>
-                <div data-birth-month role="group" aria-label="Birth month"></div>
-              </div>
-              <div class="birth-calendar-grid" aria-hidden="true">
-                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
-              </div>
-              <div class="birth-calendar-grid" data-birth-days aria-label="Choose a day"></div>
-              <p data-birth-selected role="status"></p>
-            </fieldset>
-            <button class="primary" type="button" data-birth-next disabled>Next</button>
-          </div>
-          <div class="birth-step" id="birth-face-time" data-birth-face="time" hidden>
-            <fieldset class="birth-clock">
-              <legend id="birth-time-heading" tabindex="-1">Birth time</legend>
-              <input id="birth-time" aria-labelledby="birth-time-heading" aria-describedby="birth-time-hint" type="time" required hidden>
-              <div class="birth-clock-fields" aria-describedby="birth-time-hint">
-                <label for="birth-hour">Hour
-                  <input id="birth-hour" type="text" inputmode="numeric" maxlength="2" placeholder="HH" autocomplete="off">
-                </label>
-                <label for="birth-minute">Minute
-                  <input id="birth-minute" type="text" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="off">
-                </label>
-              </div>
-              <div class="birth-period" role="group" aria-label="AM or PM">
-                <label><input type="radio" name="birth-period" value="AM"> AM</label>
-                <label><input type="radio" name="birth-period" value="PM"> PM</label>
-              </div>
-              <small id="birth-time-hint">Enter the local time at your birthplace.</small>
-              <p id="birth-time-error" role="status"></p>
-            </fieldset>
-            <label class="birth-checkbox" for="birth-time-unknown">
-              <input id="birth-time-unknown" type="checkbox">
-              <span>I don’t know my birth time</span>
-            </label>
-            <label class="birth-checkbox" for="birth-time-approximate">
-              <input id="birth-time-approximate" type="checkbox">
-              <span>My birth time is approximate</span>
-            </label>
-            <button class="primary" type="button" data-birth-next disabled>Next</button>
-          </div>
-          <div class="birth-step" id="birth-face-place" data-birth-face="place" hidden>
-            <div id="birth-place-search">
-              <label id="birth-place-heading" for="birth-place" tabindex="-1">Birthplace</label>
-              <input id="birth-place" type="text" maxlength="160" placeholder="City or postal code" autocomplete="off"
-                role="combobox" aria-autocomplete="list" aria-controls="birth-place-suggestions" aria-expanded="false"
-                aria-describedby="birth-place-hint birth-place-status" required>
-              <ul id="birth-place-suggestions" class="birth-place-suggestions" role="listbox" aria-label="Matching birthplaces" hidden></ul>
-              <small id="birth-place-hint">Choose a match. Add a region or country to narrow the search.</small>
-              <p id="birth-place-status" role="status"></p>
+          <div class="birth-fields">
+            <div class="birth-step" id="birth-face-date" data-birth-face="date" hidden>
+              <label id="quick-date-label" for="birth-date" hidden>Birth date</label>
+              <input id="birth-date" type="date" min="1900-01-01" required hidden>
+              <fieldset class="birth-calendar" id="birth-calendar">
+                <legend id="birth-date-heading" tabindex="-1">Birth date</legend>
+                <div class="birth-calendar-fields">
+                  <label>Birth year<input data-birth-year type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-describedby="birth-year-help"></label>
+                  <small id="birth-year-help"></small>
+                  <label class="birth-calendar-compact">Month<select data-compact-month></select></label>
+                  <label class="birth-calendar-compact">Day<select data-compact-day></select></label>
+                  <div data-birth-month role="group" aria-label="Birth month"></div>
+                </div>
+                <div class="birth-calendar-grid" aria-hidden="true">
+                  <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                </div>
+                <div class="birth-calendar-grid" data-birth-days aria-label="Choose a day"></div>
+                <p data-birth-selected role="status"></p>
+              </fieldset>
+              <button class="primary" type="button" data-birth-next disabled>Next</button>
             </div>
-            <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone manually</button>
-            <div id="birth-manual-zone" hidden>
-              <label for="birth-zone">Birthplace time zone</label>
-              <input id="birth-zone" type="text" list="birth-zone-list" maxlength="80" placeholder="America/New_York"
-                spellcheck="false" autocapitalize="off">
-              <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
+            <div class="birth-step" id="birth-face-time" data-birth-face="time" hidden>
+              <fieldset class="birth-clock">
+                <legend id="birth-time-heading" tabindex="-1">Birth time</legend>
+                <input id="birth-time" aria-labelledby="birth-time-heading" aria-describedby="birth-time-hint" type="time" required hidden>
+                <div class="birth-clock-fields" aria-describedby="birth-time-hint">
+                  <label for="birth-hour">Hour
+                    <input id="birth-hour" type="text" inputmode="numeric" maxlength="2" placeholder="HH" autocomplete="off">
+                  </label>
+                  <label for="birth-minute">Minute
+                    <input id="birth-minute" type="text" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="off">
+                  </label>
+                </div>
+                <div class="birth-period" role="group" aria-label="AM or PM">
+                  <label><input type="radio" name="birth-period" value="AM"> AM</label>
+                  <label><input type="radio" name="birth-period" value="PM"> PM</label>
+                </div>
+                <small id="birth-time-hint">Enter the local time at your birthplace.</small>
+                <p id="birth-time-error" role="status"></p>
+              </fieldset>
+              <label class="birth-checkbox" for="birth-time-unknown">
+                <input id="birth-time-unknown" type="checkbox">
+                <span>I don’t know my birth time</span>
+              </label>
+              <label class="birth-checkbox" for="birth-time-approximate">
+                <input id="birth-time-approximate" type="checkbox">
+                <span>My birth time is approximate</span>
+              </label>
+              <button class="primary" type="button" data-birth-next disabled>Next</button>
             </div>
-            <button id="birth-submit" type="submit" class="primary" disabled>Review birth details</button>
-          </div>
-          <div class="birth-step birth-review" id="birth-face-review" data-birth-face="review" hidden>
-            <h3 id="birth-review-title" tabindex="-1">Confirm your birth details</h3>
-            <dl>
-              <div><dt>Date</dt><dd id="review-date"></dd></div>
-              <div><dt>Time</dt><dd id="review-time"></dd></div>
-              <div><dt>Place</dt><dd id="review-place"></dd></div>
-              <div><dt>Time zone</dt><dd id="review-zone"></dd></div>
-              <div><dt>Western chart</dt><dd id="review-settings"></dd></div>
-            </dl>
-            <fieldset id="birth-occurrences" hidden>
-              <legend>Which occurrence of this time?</legend>
-              <p id="birth-occurrences-help">The clocks moved back. The first time was before the change. The second was after it. If you’re unsure, edit your details and mark the time unknown.</p>
-              <div id="birth-occurrence-options"></div>
-            </fieldset>
-            <div class="workspace-actions">
-              <button class="primary" id="birth-confirm" type="submit">Confirm and calculate</button>
-              <a class="button primary" id="birth-view-chart" href="#natal-chart" hidden>View your natal chart</a>
-              <button id="birth-edit" type="button">Edit details</button>
-              <button id="birth-clear" type="button">Clear details</button>
+            <div class="birth-step" id="birth-face-place" data-birth-face="place" hidden>
+              <div id="birth-place-search">
+                <label id="birth-place-heading" for="birth-place" tabindex="-1">Birthplace</label>
+                <input id="birth-place" type="text" maxlength="160" placeholder="City or postal code" autocomplete="off"
+                  role="combobox" aria-autocomplete="list" aria-controls="birth-place-suggestions" aria-expanded="false"
+                  aria-describedby="birth-place-hint birth-place-status" required>
+                <ul id="birth-place-suggestions" class="birth-place-suggestions" role="listbox" aria-label="Matching birthplaces" hidden></ul>
+                <small id="birth-place-hint">Choose a match. Add a region or country to narrow the search.</small>
+                <p id="birth-place-status" role="status"></p>
+              </div>
+              <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone manually</button>
+              <div id="birth-manual-zone" hidden>
+                <label for="birth-zone">Birthplace time zone</label>
+                <input id="birth-zone" type="text" list="birth-zone-list" maxlength="80" placeholder="America/New_York"
+                  spellcheck="false" autocapitalize="off">
+                <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
+              </div>
+              <button id="birth-submit" type="submit" class="primary" disabled>Review birth details</button>
             </div>
+            <div class="birth-step birth-review" id="birth-face-review" data-birth-face="review" hidden>
+              <h3 id="birth-review-title" tabindex="-1">Confirm your birth details</h3>
+              <dl>
+                <div><dt>Date</dt><dd id="review-date"></dd></div>
+                <div><dt>Time</dt><dd id="review-time"></dd></div>
+                <div><dt>Place</dt><dd id="review-place"></dd></div>
+                <div><dt>Time zone</dt><dd id="review-zone"></dd></div>
+                <div><dt>Western chart</dt><dd id="review-settings"></dd></div>
+              </dl>
+              <fieldset id="birth-occurrences" hidden>
+                <legend>Which occurrence of this time?</legend>
+                <p id="birth-occurrences-help">The clocks moved back. The first time was before the change. The second was after it. If you’re unsure, edit your details and mark the time unknown.</p>
+                <div id="birth-occurrence-options"></div>
+              </fieldset>
+              <div class="workspace-actions">
+                <button class="primary" id="birth-confirm" type="submit">Confirm and calculate</button>
+                <a class="button primary" id="birth-view-chart" href="#natal-chart" hidden>View your natal chart</a>
+                <button id="birth-edit" type="button">Edit details</button>
+                <button id="birth-clear" type="button">Clear details</button>
+              </div>
+            </div>
+            <p id="birth-status" role="status" tabindex="-1"></p>
           </div>
-          <p id="birth-status" role="status" tabindex="-1"></p>
         </form>
-        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Review sends the date, time, and selected time zone to this app to check the local clock. Chart calculation also sends matched birthplace coordinates when available. We don’t save your birth details or reading.</p>
+        <details id="birth-privacy" hidden><summary>Birth data privacy</summary><p>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Review sends the date, time, and selected time zone to this app to check the local clock. Chart calculation also sends matched birthplace coordinates when available. We don’t save your birth details or reading.</p></details>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>
