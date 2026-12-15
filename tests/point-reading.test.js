@@ -22,3 +22,16 @@ test('an empty Scorpio second house gives both sign and house readers contextual
     assert.match(JSON.stringify(article), /No calculated planet/);
   }
 });
+
+test('the selected placement reads as an explanation, including when its house cannot be established', () => {
+  const pluto = { kind: 'placement', label: 'Pluto in Sagittarius', body: 'Pluto', sign: 'Sagittarius', house: 9 };
+  const house = { kind: 'house', number: 9, sign: pluto.sign };
+  const model = { placements: [pluto] };
+  const reading = pointReading(pluto, model, [house], theme);
+  assert.match(reading.intro, /ninth house/);
+  assert.match(JSON.stringify(reading.sections), /Conviction and authority/);
+  for (const fact of [pluto, house, { kind: 'sign', sign: pluto.sign }]) {
+    assert.doesNotMatch(JSON.stringify(pointReading(fact, model, [house], theme)), /\?|check-in|experiment/i);
+  }
+  assert.doesNotMatch(pointReading(pluto, model, [], theme).intro, /ninth house/i);
+});
