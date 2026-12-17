@@ -1130,12 +1130,14 @@ function collectBirthInput() {
     else birthFields[incomplete].reportValidity();
     return;
   }
-  const timeZone = manualZone.hidden ? selectedPlace?.timeZone : zoneInput.value.trim();
+  const matchedPlace = selectedPlace?.label === birthPlace.value ? selectedPlace : undefined;
+  const timeZone = manualZone.hidden ? matchedPlace?.timeZone : zoneInput.value.trim();
   if (!timeZone) {
     birthStatus.textContent = manualZone.hidden
       ? 'Choose a matching birthplace from the suggestions, or enter the time zone manually.'
       : 'Enter the time zone at your birthplace to continue.';
-    (manualZone.hidden ? birthPlace : zoneInput).focus();
+    if (!manualZone.hidden) zoneInput.focus();
+    else if (!placeSearch.showMatches()) birthPlace.focus();
     return;
   }
   return {
@@ -1143,7 +1145,7 @@ function collectBirthInput() {
     time: unknownBirthTime.checked ? null : birthTime.value,
     timePrecision: unknownBirthTime.checked ? 'unknown' : approximateBirthTime.checked ? 'approximate' : 'exact',
     timeZone,
-    ...(manualZone.hidden && selectedPlace?.coordinates ? { coordinates: selectedPlace.coordinates } : {}),
+    ...(manualZone.hidden && matchedPlace?.coordinates ? { coordinates: matchedPlace.coordinates } : {}),
   };
 }
 
