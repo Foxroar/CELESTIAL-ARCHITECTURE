@@ -1,3 +1,4 @@
+import { developmentSections, practiceOptions } from './reading-practice.js';
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
 import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
@@ -162,6 +163,11 @@ function renderCompass() {
     sections.push(element('h4', name), element('p', theme[key]));
   }
   sections.push(element('h4', 'Direction'), ...theme.direction.map((action) => element('p', action)));
+  const development = developmentSections(theme, full ? 'full' : perspective)
+    .flatMap(({ title, text }) => [element('h4', title), element('p', text)]);
+  const practiceChoice = element('select', undefined, { id: 'compass-practice-choice' });
+  practiceChoice.append(...practiceOptions(theme).map((action) => element('option', action, { value: action })));
+  const practiceLabel = element('label', 'Choose an optional practice', { for: practiceChoice.id });
   if (!full) details.append(...sections);
   const sources = reading.sourceReferences.filter((source) => theme.evidenceReferences.includes(source.id));
   details.append(element('h3', 'Sources'));
@@ -181,7 +187,7 @@ function renderCompass() {
     if (input.value.trim() && !window.confirm('Replace the practice draft with this suggestion?')) return;
     resetForm($('#practice'));
     $('#category').value = 'Creative experiment';
-    input.value = theme.direction[0];
+    input.value = practiceChoice.value;
     navigateWorkspace('#garden');
     input.focus();
   });
@@ -190,7 +196,7 @@ function renderCompass() {
       { class: 'eyebrow' }), element('h3', theme.title),
     element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.'),
     ...(full ? sections : [element('h4', label), element('p', theme[field]), element('p', theme.direction[0])]),
-    takeAction, details,
+    ...development, practiceLabel, practiceChoice, takeAction, details,
   );
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
@@ -957,6 +963,12 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   const synopsis = $('#natal-interpretation');
   synopsis.replaceChildren(element('h3', 'Natal reading'));
   synopsis.append(element('p', 'Astrology offers a symbolic lens for reflection. It has no scientific validation for determining personality or predicting events.'));
+  const orientation = element('details');
+  orientation.append(element('summary', 'How to read this chart'),
+    element('p', 'Start with a planet or luminary: it represents a function, such as communication or felt needs. Its sign describes a symbolic style. A calculated house adds an area of life. Aspects connect the actual positions of two placements.'),
+    element('p', 'Read those pieces together. A sign and a house are different parts of the chart; sharing a sign alone does not establish an aspect. If birth time is unknown, use the stable placements shown here and leave uncertain houses and angles open.'),
+    element('a', 'Source: Astro Finesse · Birth chart basics (7:29–13:15)', { href: 'https://www.youtube.com/watch?v=zJAS1otBWoE&t=449s' }));
+  synopsis.append(orientation);
   if (result.status === 'ready') {
     natalCompass = { reading: result.reading, example };
     portraitPanels.clear();
@@ -1023,6 +1035,9 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     const practice = element('section');
     practice.append(element('h4', 'Putting it into practice'), element('p', integration.alchemy), element('p', integration.reflection),
       element('p', integration.direction[0]), openChartReading(integration));
+    for (const { title, text } of developmentSections(integration, 'integration')) {
+      practice.append(element('h4', title), element('p', text));
+    }
     pathPanel.append(practice);
     synopsis.append(pathPanel);
     if (talentThemes.length) synopsis.append(buildTalentStudy(talentThemes, growth, chart.facts));

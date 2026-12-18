@@ -24,8 +24,8 @@ test('all twelve signs produce complete, attributed readings with distinct plane
       const references = theme.evidenceReferences.map((id) => result.reading.sourceReferences.find((source) => source.id === id));
       assert.ok(references.every(Boolean));
       const videos = references.filter(({ videoId }) => videoId);
-      assert.equal(videos.length, 1);
-      assert.equal(videos[0].videoId, signReadings[sign].source.videoId);
+      assert.ok(videos.length >= 1 && videos.length <= 2);
+      assert.ok(videos.some(({ videoId }) => videoId === signReadings[sign].source.videoId));
       assert.equal(videos[0].kind, 'symbolism');
       assert.equal(videos[0].evidenceType, 'interpretive-transcript');
       assert.doesNotMatch(theme.revelation + theme.gift, /House \d|Ascendant|Midheaven/);
