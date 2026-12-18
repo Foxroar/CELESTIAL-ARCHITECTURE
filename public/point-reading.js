@@ -1,3 +1,5 @@
+import { definitionReading } from './placement-definitions.js';
+
 // Short editorial examples for the Western tropical chart. The caller supplies
 // calculated facts separately so a scene never supplies a missing placement.
 const signStyles = {
@@ -44,7 +46,7 @@ const houseTopics = [
   ['Solitude and reflection', 'what unfolds away from an audience', 'Time to yourself', 'Time outside the usual demands of an audience can make subtle feelings easier to recognize.', 'Private creative life', 'Quiet beginnings', 'An idea may take shape in private long before its author feels ready to share it.'],
 ];
 
-export function pointReading(fact, model, sectors, theme) {
+function placementExamples(fact, model, sectors, theme) {
   const section = (title, ...items) => ({ title, items });
   if (fact.kind === 'aspect') {
     if (!theme) return;
@@ -99,4 +101,8 @@ export function pointReading(fact, model, sectors, theme) {
     sections[1].items[1] = ['What is yours to define', 'An object can matter because it marks a hard-won choice. Its significance may lie as much in the freedom it represents as in its practical use.'];
   }
   return { intro, sections };
+}
+
+export function pointReading(fact, model, sectors, theme) {
+  return definitionReading(fact, model, sectors, placementExamples(fact, model, sectors, theme));
 }

@@ -548,11 +548,11 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     }
     if (article) {
       append(detail, 'p', article.intro);
-      for (const { title, items } of article.sections) {
+      for (const { title, items, format } of article.sections) {
         append(detail, 'h5', title);
-        const list = append(detail, 'ul', '');
+        const list = format === 'prose' ? detail : append(detail, 'ul', '');
         for (const [label, text] of items) {
-          const item = append(list, 'li', '');
+          const item = append(list, format === 'prose' ? 'p' : 'li', '');
           append(item, 'strong', label + '. ');
           item.append(text);
         }
