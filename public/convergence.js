@@ -1,3 +1,4 @@
+import { developmentSections } from './reading-practice.js';
 import { projectLongitude } from './chronosphere.js';
 
 const colors = { A: '#f3ce90', B: '#9de5e9' };
@@ -108,7 +109,17 @@ export function renderConvergence(root, comparison, element) {
         ['Gift', theme.gift], ['Shadow', theme.shadow], ['Blind spot', theme.blindSpot],
         ['Alchemy', theme.alchemy], ['Direction', theme.direction.join(' ')], ['Reflection', theme.reflection],
       ]) details.append(element('h4', title), element('p', value));
-      details.append(element('p', theme.uncertainty));
+      for (const { title, text } of developmentSections(theme, 'full')) {
+        details.append(element('h4', title), element('p', text));
+      }
+      const sourceDetails = element('details');
+      sourceDetails.append(element('summary', 'Sources'));
+      for (const source of result.reading.sourceReferences.filter(({ id }) => theme.evidenceReferences.includes(id))) {
+        const entry = element('p', source.label + '. ' + source.description);
+        if (source.url) entry.append(' ', element('a', 'Read the reference', { href: source.url }));
+        sourceDetails.append(entry);
+      }
+      details.append(element('p', theme.uncertainty), sourceDetails);
       reading.append(details);
     }
 
