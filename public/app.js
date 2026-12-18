@@ -1,4 +1,4 @@
-import { developmentSections, practiceOptions } from './reading-practice.js';
+import { developmentSections, practiceOptions, compassSections } from './reading-practice.js';
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
 import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
@@ -152,7 +152,6 @@ function renderCompass() {
     ? reading.themes.find(({ focusId }) => focusId === compassFocus.value) ?? reading.themes[0]
     : reading.themes[0];
   const full = natalCompass && compassDepth.value === 'full';
-  const [label, field] = perspectives[perspective];
   const details = element('details');
   details.append(element('summary', full ? 'Sources' : 'Full interpretation and sources'));
   const sections = [];
@@ -163,7 +162,7 @@ function renderCompass() {
     sections.push(element('h4', name), element('p', theme[key]));
   }
   sections.push(element('h4', 'Direction'), ...theme.direction.map((action) => element('p', action)));
-  const development = developmentSections(theme, full ? 'full' : perspective)
+  const development = developmentSections(theme, full ? 'full' : perspective === 'integration' ? '' : perspective)
     .flatMap(({ title, text }) => [element('h4', title), element('p', text)]);
   const practiceChoice = element('select', undefined, { id: 'compass-practice-choice' });
   practiceChoice.append(...practiceOptions(theme).map((action) => element('option', action, { value: action })));
@@ -195,8 +194,9 @@ function renderCompass() {
     element('p', natalCompass ? (natalCompass.example ? 'Sample natal reading' : 'Your natal reading') : 'Illustrative reading',
       { class: 'eyebrow' }), element('h3', theme.title),
     element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.'),
-    ...(full ? sections : [element('h4', label), element('p', theme[field]), element('p', theme.direction[0])]),
-    ...development, practiceLabel, practiceChoice, takeAction, details,
+    ...compassSections(theme, perspective).flatMap(({ title, text }) => [element('h4', title), element('p', text)]),
+    ...(full ? sections : []),
+    ...development, element('h4', 'Optional next step'), element('p', theme.reflection), practiceLabel, practiceChoice, takeAction, details,
   );
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {

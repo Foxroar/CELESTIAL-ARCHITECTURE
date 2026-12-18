@@ -5,7 +5,7 @@ import { natalSynopsis } from '../lib/natal-reading.js';
 import { compareNatalCharts } from '../lib/synastry.js';
 import { developTheme, developmentSymbolism } from '../lib/reading-development.js';
 import { validateThemes, synthesize } from '../lib/interpretation.js';
-import { developmentSections, practiceOptions } from '../public/reading-practice.js';
+import { developmentSections, practiceOptions, compassSections } from '../public/reading-practice.js';
 
 const birth = { date: '2000-01-01', time: '12:00', timeZone: 'UTC', coordinates: { latitude: 51.4779, longitude: 0 } };
 
@@ -64,7 +64,7 @@ test('Compass states expose distinct cues and offer every practice without dupli
   const integration = developmentSections(theme, 'integration');
   assert.ok(strength.every(({ title }) => title.startsWith('What this may support')));
   assert.ok(shadow.every(({ title }) => title.startsWith('When to pause')));
-  assert.ok(integration.some(({ title }) => title.startsWith('Review the experience')));
+  assert.ok(integration.some(({ title }) => title.startsWith('Uplifting insight')));
   assert.notDeepEqual(strength, shadow);
   assert.notDeepEqual(shadow, integration);
   const options = practiceOptions(theme);
@@ -85,4 +85,17 @@ test('fabricated development evidence is rejected and yields a transparent limit
   });
   assert.equal(limited.status, 'limited');
   assert.equal(limited.reading, undefined);
+});
+
+
+test('Compass leads with explicit strengths, shadows, integration benefit and insight', async () => {
+  const result = await natalSynopsis(calculateNatalChart(birth));
+  const theme = result.reading.themes.find(({ focusId }) => focusId === 'placement-mars');
+  assert.deepEqual(compassSections(theme, 'strength'), [{ title: 'Key strengths', text: theme.gift }]);
+  assert.equal(compassSections(theme, 'shadow')[0].text, theme.shadow);
+  const sections = compassSections(theme, 'integration');
+  assert.equal(sections[0].text, theme.alchemy);
+  assert.ok(sections.some(({ title, text }) => title.startsWith('Benefit of integration') && text.includes('integration may support')));
+  assert.ok(sections.some(({ title, text }) => title.startsWith('Uplifting insight') && text.length > 30));
+  assert.ok(!sections.some(({ text }) => theme.direction.includes(text)));
 });
