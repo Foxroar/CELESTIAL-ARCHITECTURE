@@ -627,3 +627,5 @@ body.workspace-app {
 
 .compass-reading-paragraph { max-width: 65ch; line-height: 1.8; margin-block: 1.15rem; }
 .compass-symbolic-note { color: var(--muted); font-size: .85rem; }
+.birth-guidance { max-width: 40rem; margin: 1rem auto; padding: 1rem; text-align: left; }
+.birth-guidance p { line-height: 1.65; }

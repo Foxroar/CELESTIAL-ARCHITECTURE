@@ -893,6 +893,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       element('p', momentUtc ? momentUtc.replace('T', ' ').replace(':00.000Z', ' UTC') + ' · ' + chart.timeZone
         : 'Local date window in ' + chart.timeZone),
       element('p', 'Calculation version ' + chart.version),
+      element('p', 'Degrees locate a point within a 30° sign. A higher degree does not mean a stronger trait. Houses use the Whole Sign convention; comparisons with Placidus or Koch may place a planet in a different house.'),
       element('p', 'Maximum orbs · ' + Object.entries(aspectOrbs).map(([type, orb]) => type + ' ' + orb + '°').join(' · ')),
     );
     if (boundaries.length) settings.append(element('p',

@@ -173,3 +173,31 @@ learningTracks[2].lessons.push({
   check: { prompt: 'How can a concentration in relationship houses be used responsibly?', choices: ['As proof of codependence.', 'As proof of a future marriage.', 'As a thematic emphasis qualified by the actual planets and the rest of the chart.'], correct: 2,
     hint: 'A regional emphasis is an interpretive organizing device.', explanation: 'A concentration can organize a reading, while the individual placements and lived experience give it nuance.' },
 });
+
+learningTracks[0].lessons.push({
+  id: 'degrees-and-boundaries', title: 'What degrees and boundaries mean',
+  concept: 'Each zodiac sign spans 30 degrees. A degree gives the position within that sign. It is not a score of how strongly you have a characteristic. A planet near a sign boundary still has a calculated position in one sign at a given instant. If the birth time is uncertain, a boundary crossing may make that sign uncertain too. Decans divide each sign into three ten-degree regions and add an interpretive convention to this measured position.',
+  example: 'Venus at 29° of one sign is near its boundary. Venus at 2° of another sign is near the beginning. The first number does not make love, beauty or relationship more developed. The exact position matters for aspects and for deciding whether uncertain birth information could change the sign.',
+  practice: 'Find one degree in the sample chart. State what it locates, which ten-degree decan contains it, and one conclusion about personality that the number alone cannot establish.',
+  link: ['Inspect degrees in the chart', '#chronosphere'],
+  check: { prompt: 'What does 25° in a sign establish?', choices: ['The person expresses that sign more strongly than someone at 5°.', 'The position lies in that sign’s third ten-degree decan.', 'The person has reached a higher stage of development.'], correct: 1,
+    hint: 'Separate a measured location from an interpretation about a person.', explanation: '25° lies between 20° and 30°, in the third decan. The degree itself gives no score of personality or maturity.' },
+});
+learningTracks[1].lessons.push({
+  id: 'comparing-house-systems', title: 'Why two charts can show different houses',
+  concept: 'Whole Sign houses assign the entire rising sign to House 1 and follow with one sign per house. Placidus and Koch divide houses using different conventions. A planet’s house can change between systems while its calculated zodiac position stays the same for the same birth instant and calculation frame. Celestial Architecture currently uses Whole Sign houses. The Ascendant is a precise horizon angle and can sit within the first house rather than at its beginning.',
+  example: 'A planet shown in House 2 in a Whole Sign chart could appear in House 1 in a Placidus chart. Before interpreting the difference, compare the birth time, time zone, coordinates, zodiac and house system. A discrepancy can have a calculational explanation rather than require a story about the person.',
+  practice: 'Read the sample chart’s Calculation settings. Write down its house system and distinguish the exact Ascendant degree from the first house’s 0° sign boundary.',
+  link: ['Open calculation settings', '#natal-placements'],
+  check: { prompt: 'What should you check when two charts disagree about a planet’s house?', choices: ['Whether the person has two conflicting personalities.', 'Whether the larger house number is more evolved.', 'Whether the inputs and house systems match.'], correct: 2,
+    hint: 'Different conventions can assign the same measured position to different houses.', explanation: 'Check the underlying inputs and conventions first. A house difference alone does not establish a personality difference.' },
+});
+learningTracks[2].lessons.push({
+  id: 'candid-self-discovery', title: 'Read the difficult part with honesty and choice',
+  concept: 'A useful self-discovery reading connects a capacity with the cost of overusing it. Be precise about the behavior and its effect, then compare the interpretation with your own experience. A symbolic chart offers a hypothesis, while examples from your life help you decide whether it fits. An uplifting insight becomes substantial when it gives you a way to preserve the capacity and change the costly response.',
+  example: 'Care with words can support accurate communication. If every sentence must be beyond criticism, that same care may lead you to withhold a useful unfinished thought. A more flexible expression is to say what you know and identify what is still provisional. The difficult possibility is named directly, with room to disagree and change.',
+  practice: 'Choose a Compass focus. Describe one situation where its capacity helped and one where using it too much had a cost. Record a counterexample as well. If the reading fits, choose one response that preserves the strength and changes the cost. You can keep your notes privately in the Garden.',
+  link: ['Read a complete Compass interpretation', '#forge'],
+  check: { prompt: 'Which reading offers candid and constructive self-discovery?', choices: ['You always avoid disagreement because your chart makes you weak.', 'Your care with words may become a reason to hold back; a provisional statement could let you contribute while staying precise.', 'Your chart guarantees that you will overcome every obstacle.'], correct: 1,
+    hint: 'Look for a specific cost arising from the same capacity, with room for choice.', explanation: 'The second reading connects a strength and its potential cost, then offers a workable balance. Its interpretation can be tested against lived experience.' },
+});
