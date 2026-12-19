@@ -486,7 +486,7 @@ function setSecondProfileMode(enabled) {
   }
   $('#birth-details-title').textContent = enabled ? 'Person B’s birth details' : 'Your birth details';
   $('#comparison-entry-note').hidden = !enabled;
-  calculate.textContent = enabled ? 'Compare the charts' : 'Review birth details';
+  calculate.textContent = enabled ? 'Compare the charts' : 'Calculate chart';
   entryMode.hidden = enabled;
   approximateBirthTime.closest('label').hidden = enabled;
 }
@@ -1168,22 +1168,17 @@ birthForm.addEventListener('submit', async (event) => {
   }
   clearChart();
   placeSearch.hide();
-  const controller = startBirthRequest(confirmed ? 'Calculating your natal chart…' : 'Checking the local time…');
+  const controller = startBirthRequest('Calculating your natal chart…');
   try {
     const { coordinates, ...birthTimeDetails } = input;
-    const request = confirmed ? { ...birthTimeDetails, coordinates, occurrence } : { ...birthTimeDetails, review: true };
+    const request = { ...birthTimeDetails, coordinates, ...(confirmed ? { occurrence } : {}) };
     const response = await postBirth('/api/natal', request, controller.signal);
     if (controller.signal.aborted) return;
-    if (confirmed) {
-      if (occurrence) $('#review-time').textContent += occurrence === 'earlier' ? ' · first occurrence' : ' · second occurrence';
-      primaryInput = request;
-      updateConvergenceIntake();
-      showCompletedBirthReview();
-      renderNatal(response);
-    } else {
-      reviewedInput = input;
-      updateBirthReview(input, response.review);
-    }
+    if (occurrence) $('#review-time').textContent += occurrence === 'earlier' ? ' · first occurrence' : ' · second occurrence';
+    primaryInput = request;
+    updateConvergenceIntake();
+    showCompletedBirthReview();
+    renderNatal(response);
     birthStatus.textContent = '';
   } catch (error) {
     if (controller.signal.aborted) return;
