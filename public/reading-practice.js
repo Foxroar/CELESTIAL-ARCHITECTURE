@@ -40,7 +40,7 @@ const compassFunctions = {
   Neptune: 'imagination, ideals and sensitivity to an atmosphere', Pluto: 'depth, attachment and the wish to understand underlying power',
 };
 
-export function compassNarrative(theme, reading) {
+function connectedCompassReading(theme, reading) {
   const fact = reading.sourceReferences.find(({ id }) => id === theme.focusId);
   if (fact?.bodies?.length === 2 && fact.type && fact.bodies.every((body) => compassFunctions[body])) {
     const [left, right] = fact.bodies;
@@ -87,4 +87,33 @@ export function compassNarrative(theme, reading) {
     `${theme.shadow} ${theme.blindSpot}`,
     `${theme.alchemy}${context ? ' ' + context.benefit + ' ' + context.insight : ''}`,
   ];
+}
+
+
+// Applications are editorial possibilities tied to the selected theme's cited planets.
+const compassApplications = {
+  Sun: ['giving a project a clear purpose', 'choose work that expresses a priority you actually care about'],
+  Moon: ['recognizing what makes support feel sustaining', 'give emotional needs a place in decisions about your pace and commitments'],
+  Mercury: ['explaining a difficult idea or asking a precise question', 'put your attention into making something important clearer'],
+  Venus: ['recognizing value and helping people feel heard', 'give care, taste or appreciation a concrete form without hiding your own preference'],
+  Mars: ['beginning a difficult task or stating a necessary boundary', 'direct effort toward a chosen goal and notice the effect of your approach'],
+  Jupiter: ['connecting an immediate problem with a wider possibility', 'explore an opportunity while checking what would make it workable'],
+  Saturn: ['making a commitment dependable', 'build a structure that supports a worthwhile aim at a sustainable pace'],
+  Uranus: ['seeing an alternative in a familiar arrangement', 'test a change that creates useful freedom while preserving what still supports you'],
+  Neptune: ['giving an impression an imaginative form', 'make room for creative or compassionate work with clear practical boundaries'],
+  Pluto: ['examining an attachment or questioning an assumption about power', 'invest attention in what can be understood and changed without requiring total control'],
+};
+
+export function compassNarrative(theme, reading) {
+  const paragraphs = connectedCompassReading(theme, reading);
+  const selected = reading.sourceReferences.find(({ id }) => id === theme.focusId);
+  const bodies = selected?.bodies ?? (selected?.body ? [selected.body] : []);
+  const cited = reading.sourceReferences.filter((source) => theme.evidenceReferences?.includes(source.id) && source.body);
+  const supported = [...new Set(bodies.length ? bodies : cited.map(({ body }) => body))]
+    .filter((body) => compassApplications[body]).slice(0, 2);
+  if (!supported.length) return paragraphs;
+  const applications = supported.map((body) => compassApplications[body]);
+  paragraphs[0] += ` If this comes naturally, its value may be easy to overlook. It can be useful when ${applications.map(([setting]) => setting).join(' or ')}.`;
+  paragraphs[2] += ` One place to direct your energy is to ${applications[0][1]}${applications[1] ? ', while allowing room to ' + applications[1][1] : ''}. Your experience can show whether this expression brings more clarity, satisfaction or room to act.`;
+  return paragraphs;
 }
