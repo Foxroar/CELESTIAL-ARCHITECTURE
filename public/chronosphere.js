@@ -566,6 +566,11 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
           item.append(text);
         }
       }
+      for (const source of article.sources ?? []) {
+        const citation = append(detail, 'p', 'Interpretive source · ');
+        const link = append(citation, 'a', 'Astro Finesse · ' + source.title);
+        link.href = 'https://youtu.be/' + source.video;
+      }
       const evidence = append(detail, 'details', '');
       append(evidence, 'summary', 'From your chart');
       append(evidence, 'p', description);

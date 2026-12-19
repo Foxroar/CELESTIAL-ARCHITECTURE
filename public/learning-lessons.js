@@ -132,3 +132,44 @@ export const learningTracks = [
     ],
   },
 ];
+
+learningTracks[0].lessons.push({
+  id: 'house-context', title: 'A house gives the planet a setting',
+  concept: 'A house describes an area of life. The first concerns approach and self-presentation, the second concerns personal resources and values, and the third concerns everyday learning and communication. A planet brings its own function into that setting. A house number does not make its occupant equivalent to a planet in the similarly numbered zodiac sign.',
+  example: 'Mercury in the first house emphasizes communication as part of approaching a situation. In the second it brings attention to how value is assessed and resources are described. In the third it emphasizes learning and exchange. Mercury in any of these houses also retains its actual calculated sign.',
+  practice: 'Select a planet in your chart. Read its sign and house separately, then explain how the house gives its planetary function a setting. If the house is unavailable, work with the planet and sign.',
+  link: ['Explore a placement', '#chronosphere'],
+  sources: [{ video: 'SvhzWWqft8s', title: 'First house, 5:00–6:49' }, { video: 'inS54KFPg7E', title: 'Second house, 5:10–6:47' }, { video: '1mzzeR9DW3U', title: 'Third house, 5:36–8:30' }],
+  check: { prompt: 'What does Mercury in the second house establish?', choices: ['Mercury is necessarily in Taurus.', 'Mercury’s symbolism is interpreted in the area of resources and values.', 'The person is guaranteed to earn through sales.'], correct: 1,
+    hint: 'The house supplies a setting. The sign and life outcome require different information.', explanation: 'The second house supplies the context of resources and values. It does not change Mercury’s actual sign or establish a profession.' },
+});
+learningTracks[1].lessons.push({
+  id: 'house-occupancy', title: 'Empty houses and planetary concentrations',
+  concept: 'An empty house remains part of the chart. Its subjects still belong to life. A concentration of planets brings several functions into one domain, and each function must be read in its own right. Sharing a house does not automatically make two planets conjunct. Conjunctions require a measured angular separation within the chosen orb.',
+  example: 'Venus and Saturn in the first house can bring both the wish for rapport and a concern with restraint into self-presentation. Their signs and actual separation refine the interpretation. An empty second house does not establish poverty or make personal values irrelevant.',
+  practice: 'Open a populated house and identify the functions of its planets. Check the aspect list before describing any conjunction. Then open an empty house and read its area of life.',
+  link: ['Explore houses and aspects', '#chronosphere'],
+  sources: [{ video: 'SvhzWWqft8s', title: 'First house, 23:16–25:23' }, { video: 'inS54KFPg7E', title: 'Second house, 25:11–27:02' }],
+  check: { prompt: 'Two planets share a house. What must you check before calling them conjunct?', choices: ['Whether the house number matches a sign.', 'Whether the house has three occupants.', 'Their calculated angular separation and the allowed orb.'], correct: 2,
+    hint: 'An aspect describes geometry between positions.', explanation: 'The angular separation determines a conjunction. A shared house describes shared context.' },
+});
+learningTracks[1].lessons.push({
+  id: 'communication-nuance', title: 'Different functions in the third house',
+  concept: 'The third house concerns everyday learning, communication and the nearby environment. Its planetary occupants can emphasize very different processes. The Moon can connect language with emotional processing, Saturn can emphasize considered expression, Jupiter can connect particulars with a larger account, and Neptune can bring imagery and sensitivity to tone.',
+  example: 'Jupiter in the third can symbolize enthusiasm for explaining a broad idea, with a need to check its details. Saturn in the third can symbolize careful preparation, with a need to allow a provisional statement. These are different relationships to communication, and neither measures intelligence.',
+  practice: 'Choose a third-house placement if one is available, or compare the two examples. Describe the resource, the possible cost of overusing it, and a more flexible expression.',
+  link: ['Read calculated placements', '#natal-placements'],
+  sources: [{ video: '1mzzeR9DW3U', title: 'Third house, 3:29–5:36, 14:04–21:05, 24:52–26:29' }],
+  check: { prompt: 'Which interpretation keeps the meaning specific and proportionate?', choices: ['Saturn in the third proves a speech disorder.', 'Jupiter in the third can emphasize broad explanations that benefit from checking details.', 'Neptune in the third proves you know what others are thinking.'], correct: 1,
+    hint: 'Look for the statement that describes a symbolic tendency and leaves room for individual experience.', explanation: 'The Jupiter example names a resource and its potential cost without assigning a diagnosis or an ability the chart cannot establish.' },
+});
+learningTracks[2].lessons.push({
+  id: 'quadrants-and-houses', title: 'Chart regions and their limits',
+  concept: 'House groups can organize a reading. Houses 1–3 concern an individual’s approach, resources and immediate learning. Houses 4–6 concern foundations, expression and maintenance. Houses 7–9 concern relationship, shared commitments and wider meaning. Houses 10–12 concern public contribution, collective participation and experiences beyond ordinary visibility. Whole Sign house boundaries differ from the exact horizon and meridian, so these house groups must not be treated as a direct measurement of which planets are physically above the horizon.',
+  example: 'A concentration in Houses 1–3 can organize a discussion of personal approach and everyday capacities. It does not establish selfishness. A concentration in relationship houses does not diagnose codependence. Several planets in one region also do not erase the rest of the chart.',
+  practice: 'Identify a house group represented in the sample chart. Name its subjects and the actual planets involved, then identify one claim that the geometry alone cannot establish.',
+  link: ['Inspect the chart', '#chronosphere'],
+  sources: [{ video: 'kUgNA4io0HA', title: 'House introduction, 1:35–14:38' }],
+  check: { prompt: 'How can a concentration in relationship houses be used responsibly?', choices: ['As proof of codependence.', 'As proof of a future marriage.', 'As a thematic emphasis qualified by the actual planets and the rest of the chart.'], correct: 2,
+    hint: 'A regional emphasis is an interpretive organizing device.', explanation: 'A concentration can organize a reading, while the individual placements and lived experience give it nuance.' },
+});

@@ -1,3 +1,4 @@
+import { houseInsights, houseSources } from './house-insights.js';
 // Curated Western tropical symbolism. Calculated positions remain the caller's data.
 const planets = {
   Sun: ['Identity, vitality and conscious direction', 'identity and the organizing sense of purpose', 'The Sun symbolizes the principle through which a life acquires a recognizable center. It concerns conscious identification, creative authorship and the direction around which other interests are organized. Solar symbolism describes a way of expressing significance; it does not establish personal worth or require public prominence.', 'define a direction and give it personal expression'],
@@ -134,6 +135,8 @@ export function definitionReading(fact, model, sectors, examples) {
     const decan = placementDecan(fact);
     if (decan) sections.push(section(`${fact.sign} · decan ${decan.number}`, ['Degree and emphasis',
       `At ${fact.degree.toFixed(2)}° of ${fact.sign}, this placement falls in the ${decan.number === 1 ? 'first' : decan.number === 2 ? 'second' : 'third'} decan (${(decan.number - 1) * 10}°–${decan.number * 10}°). A decan is one of three ten-degree subdivisions of a zodiac sign. In this reading convention, it shades ${fact.sign}'s expression toward ${decan.expression}. It refines the sign interpretation; it does not replace the planet, house or measured aspects.`]));
+    const houseInsight = area && houseInsights[house.number]?.[fact.body];
+    if (houseInsight) sections.push(section('The planet in this house', [fact.body + ' in House ' + house.number, houseInsight]));
     const connections = (model.aspects ?? []).filter(({ bodies }) => bodies?.includes(fact.body));
     if (connections.length) sections.push(section('Aspects modifying this placement', ...connections.map((aspect) =>
       [aspect.label, `This calculated ${aspect.type} connects ${aspect.bodies.join(' and ')}${Number.isFinite(aspect.orb) ? ' within ' + aspect.orb.toFixed(2) + '° of exact' : ''}. It modifies how the planetary functions are read together; it is not established merely by their signs.`])));
@@ -153,5 +156,5 @@ export function definitionReading(fact, model, sectors, examples) {
   const application = examples?.sections.flatMap(({ items }) => items).filter(([label]) =>
     !['An unoccupied sign', 'No calculated planet'].includes(label)).slice(0, 3) ?? [];
   if (application.length) sections.push(section('Real-life applications · illustrative examples', ...application));
-  return { intro, sections: sections.map((section) => ({ ...section, format: section.title.startsWith('Real-life applications') ? 'examples' : 'prose' })) };
+  return { intro, sources: planet && area && houseInsights[house.number]?.[fact.body] ? [houseSources[house.number]] : [], sections: sections.map((section) => ({ ...section, format: section.title.startsWith('Real-life applications') ? 'examples' : 'prose' })) };
 }
