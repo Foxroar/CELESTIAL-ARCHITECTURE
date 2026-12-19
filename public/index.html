@@ -243,18 +243,35 @@
       <div class="compass">
         <div class="compass-controls">
           <p class="compass-motto">Know thyself</p>
-          <div class="compass-geometry" data-perspective="integration" role="img"
-            aria-label="Engraved brass compass rose with interlocking triangles, symbolizing strength and shadow held together. A symbolic emblem, not a measured direction.">
-            <img src="/alchemical-compass.svg" width="680" height="640" alt="" aria-hidden="true">
+          <div class="compass-geometry" data-perspective="integration">
+            <img src="/alchemical-compass.svg" width="680" height="640" alt="">
+            <svg class="compass-sigil" viewBox="0 0 680 640" fill="none" aria-hidden="true" focusable="false">
+              <circle cx="340" cy="320" r="76" stroke="#c1a577" stroke-width=".65" stroke-dasharray="1 5"/>
+              <g class="compass-sigil-up">
+                <path d="M340 252 399 354H281Z" fill="#d7ad6212" stroke="#f0d497" stroke-width="2.6"/>
+                <path d="M340 259 393 350H287Z" stroke="#b18a50" stroke-width=".65"/>
+                <path d="M340 249 343 252 340 255 337 252Z" fill="#ffedb9"/>
+              </g>
+              <g class="compass-sigil-down">
+                <path d="M340 388 281 286H399Z" fill="#c1afe719" stroke="#d6cdf2" stroke-width="2.6"/>
+                <path d="M340 381 287 290H393Z" stroke="#9a8fbc" stroke-width=".65"/>
+                <path d="M340 385 343 388 340 391 337 388Z" fill="#ece7ff"/>
+              </g>
+            </svg>
+            <button class="compass-cycle" id="compass-cycle" type="button"
+              aria-label="Cycle Compass view" aria-describedby="compass-view-note"></button>
           </div>
           <p class="compass-instrument-note">An instrument for conscious becoming</p>
           <div class="compass-inscription" id="compass-inscription" aria-live="polite"></div>
-          <div class="compass-study-nav" role="group" aria-label="Explore this reading">
-            <button type="button" data-compass-jump="strength" aria-controls="compass-strength"><span aria-hidden="true">△</span>Strengths</button>
-            <button type="button" data-compass-jump="shadow" aria-controls="compass-shadow"><span aria-hidden="true">▽</span>Shadow</button>
-            <button type="button" data-compass-jump="integration" aria-controls="compass-integration"><span aria-hidden="true">✧</span>Integration</button>
+          <div class="compass-study-nav" role="group" aria-label="Compass view">
+            <button type="button" data-compass-view="strength" aria-pressed="false"><span aria-hidden="true">△</span>Strengths</button>
+            <button type="button" data-compass-view="shadow" aria-pressed="false"><span aria-hidden="true">▽</span>Shadow</button>
+            <button type="button" data-compass-view="integration" aria-pressed="true"><span aria-hidden="true">✡</span>Integration</button>
           </div>
-          <p class="compass-navigation-note">Move to a part of the reading. The complete study stays open.</p>
+          <div class="compass-view-actions">
+            <p class="compass-navigation-note" id="compass-view-note" role="status">Integration selected. The full reading stays open.</p>
+            <button type="button" class="compass-section-jump" id="compass-section-jump" disabled>Jump to Integration <span aria-hidden="true">↓</span></button>
+          </div>
           <p class="compass-purpose">Return to a reading when a choice, relationship or commitment needs perspective. Compare it with what you have lived, and let what you learn guide your next choice.</p>
         </div>
         <div class="panel">
