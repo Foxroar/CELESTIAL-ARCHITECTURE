@@ -606,3 +606,21 @@ body.workspace-app {
   font: 700 .75rem sans-serif;
 }
 .stone-workspace #birth-form .birth-turns button { position: relative; }
+
+.stone-workspace #birth-form {
+  position: relative;
+  isolation: isolate;
+}
+.stone-workspace #birth-form::before {
+  content: "";
+  position: absolute;
+  width: 76%;
+  aspect-ratio: 1;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  background: url('/inner-star.webp') center / contain no-repeat;
+  opacity: .24;
+  pointer-events: none;
+  z-index: -1;
+}
