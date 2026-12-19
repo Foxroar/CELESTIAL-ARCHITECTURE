@@ -85,7 +85,7 @@
                 <label><input type="radio" name="birth-period" value="AM"> AM</label>
                 <label><input type="radio" name="birth-period" value="PM"> PM</label>
               </div>
-              <small id="birth-time-hint">Enter the local time at your birthplace.</small>
+              <small id="birth-time-hint">Enter the clock time recorded at your birthplace, including AM or PM. Historical time-zone rules are applied during calculation.</small>
               <p id="birth-time-error" role="status"></p>
             </fieldset>
             <label class="birth-checkbox" for="birth-time-unknown">
@@ -105,7 +105,7 @@
                 role="combobox" aria-autocomplete="list" aria-controls="birth-place-suggestions" aria-expanded="false"
                 aria-describedby="birth-place-hint birth-place-status" required>
               <ul id="birth-place-suggestions" class="birth-place-suggestions" role="listbox" aria-label="Matching birthplaces" hidden></ul>
-              <small id="birth-place-hint">Choose a match. Add a region or country to narrow the search.</small>
+              <small id="birth-place-hint">Choose your town from the matches. Add a region or country to distinguish places with the same name.</small>
               <p id="birth-place-status" role="status"></p>
             </div>
             <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone manually</button>
@@ -141,6 +141,14 @@
           <p id="birth-status" role="status" tabindex="-1"></p>
         </form>
         <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Chart calculation sends the date, time, selected time zone, and matched birthplace coordinates when available to this app. We don’t save your birth details or reading.</p>
+        <details class="panel birth-guidance">
+          <summary>Birth details and chart accuracy</summary>
+          <p>Search for your birth town or postal code and check the region and country before choosing a match. If it is missing, try another spelling or the current place name. Manual time-zone entry supports a reading with limited location information.</p>
+          <p>Use the local clock time recorded at birth. The selected IANA time zone supplies historical offset and daylight saving rules. If the clock repeated an hour, the app asks which occurrence you mean. If a time was skipped, it asks you to correct it.</p>
+          <p>The Ascendant and houses depend on time and location. Rising signs often change on a scale of hours, with the rate varying by place and season. Small time differences can matter near a boundary. If the time is unknown or approximate, choose that option so the reading can show its uncertainty.</p>
+          <p>Celestial Architecture uses the tropical zodiac and Whole Sign houses. Its houses can differ from a Placidus or Koch chart. To compare charts, check the date, local time, time zone, coordinates, zodiac and house system.</p>
+          <a href="#learn">Learn how to read your chart</a>
+        </details>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>
@@ -229,7 +237,7 @@
       <div class="section-heading">
         <p class="eyebrow">The Forge</p>
         <h2 id="forge-title" tabindex="-1">The Alchemical Compass</h2>
-        <p>Explore how a strength can become a limitation, and what can happen when you work with both.</p>
+        <p>Recognize a capacity, face the cost of overusing it, and explore a more deliberate expression.</p>
       </div>
       <div class="compass">
         <div class="compass-controls">
