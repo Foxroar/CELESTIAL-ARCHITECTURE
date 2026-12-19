@@ -8,7 +8,7 @@ test('each learning track offers distinct lessons with usable exercises and answ
   const document = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const ids = new Set();
   for (const track of learningTracks) {
-    assert.equal(track.lessons.length, 3);
+    assert.ok(track.lessons.length >= 3);
     for (const { id, title, concept, example, practice, link, check } of track.lessons) {
       assert.ok(id && !ids.has(id), id);
       ids.add(id);

@@ -15,6 +15,7 @@ const assets = {
   '/birth-date.js': ['birth-date.js', 'text/javascript'],
   '/celestial-portrait.js': ['celestial-portrait.js', 'text/javascript'],
   '/birthplace.js': ['birthplace.js', 'text/javascript'],
+  '/house-insights.js': ['house-insights.js', 'text/javascript'],
   '/placement-definitions.js': ['placement-definitions.js', 'text/javascript'],
   '/point-reading.js': ['point-reading.js', 'text/javascript'],
   '/reading-practice.js': ['reading-practice.js', 'text/javascript'],

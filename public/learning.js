@@ -107,6 +107,11 @@ export function mountLearning(root) {
 
     content.replaceChildren(title, element('p', lesson.concept), element('h4', 'Worked example'),
       element('p', lesson.example), practice, form);
+    for (const source of lesson.sources ?? []) {
+      const citation = element('p', 'Interpretive source · ');
+      citation.append(element('a', 'Astro Finesse · ' + source.title, { href: 'https://youtu.be/' + source.video }));
+      content.append(citation);
+    }
     if (focus) {
       title.focus();
       title.scrollIntoView?.({ block: 'nearest' });

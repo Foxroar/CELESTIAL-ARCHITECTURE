@@ -84,3 +84,14 @@ test('an aspect explains both actual placements and their relationship', () => {
   assert.match(JSON.stringify(article), /How the aspect shapes personality/);
   assert.doesNotMatch(JSON.stringify(article), /Direction and identity/);
 });
+
+test('source-informed house details require a verified house and preserve sign context', () => {
+  const fact = { kind: 'placement', body: 'Venus', sign: 'Scorpio', house: 2, label: 'Venus in Scorpio' };
+  const model = { placements: [fact], aspects: [] };
+  const reading = pointReading(fact, model, [{ kind: 'house', number: 2, sign: 'Scorpio' }], theme);
+  assert.match(JSON.stringify(reading), /ownership into relationship/);
+  assert.equal(reading.sources[0].video, 'inS54KFPg7E');
+  const uncertain = pointReading(fact, model, [], theme);
+  assert.deepEqual(uncertain.sources, []);
+  assert.doesNotMatch(JSON.stringify(uncertain), /ownership into relationship/);
+});
