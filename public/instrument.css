@@ -748,5 +748,13 @@ body.workspace-app {
 .planet-entry circle { fill: currentColor; }
 .planet-entry p { margin: 0 0 .75rem; }
 @media (min-width: 48rem) {
-  .chronosphere-display { grid-template-columns: clamp(12rem, 21vw, 17rem) minmax(0, 1fr); }
+  .stone-workspace #natal-chart { width: min(100%, 100rem); max-width: none; }
+  .chronosphere-display {
+    --guide-width: clamp(10rem, 17%, 16rem);
+    grid-template-columns: var(--guide-width) minmax(0, 1fr) var(--guide-width);
+  }
+  .chronosphere-display .outer-guide { grid-column: 3; }
+}
+@media (max-width: 47.999rem) {
+  .chronosphere-display .chronosphere-frame { grid-row: 1; }
 }
