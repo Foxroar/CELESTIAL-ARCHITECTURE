@@ -23,6 +23,7 @@ const assets = {
   '/instrument.css': ['instrument.css', 'text/css'],
   '/instrument-stone.webp': ['instrument-stone.webp', 'image/webp'],
   '/observatory.webp': ['observatory.webp', 'image/webp'],
+  '/celestial-orbit.webp': ['celestial-orbit.webp', 'image/webp'],
   '/styles.css': ['styles.css', 'text/css'],
   '/chronosphere-nebula.webp': ['chronosphere-nebula.webp', 'image/webp'],
   '/basalt.webp': ['basalt.webp', 'image/webp'],
