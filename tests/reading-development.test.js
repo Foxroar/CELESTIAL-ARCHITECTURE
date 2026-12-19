@@ -115,3 +115,21 @@ test('connected Compass prose distinguishes Mercury harmony from Mercury restrai
   assert.match(restraint.join(' '), /silence the other/);
   assert.notDeepEqual(harmony, restraint);
 });
+
+test('Compass applications follow cited planets and leave unsupported facts out', async () => {
+  const { compassNarrative } = await import('../public/reading-practice.js');
+  const base = { gift: 'An idea can have form.', shadow: 'A concern can grow costly.', blindSpot: 'Its cost can escape notice.', alchemy: 'A flexible response can help.' };
+  const read = (other) => {
+    const fact = { id: 'contact', bodies: ['Mercury', other], type: 'conjunction' };
+    return compassNarrative({ ...base, focusId: fact.id, evidenceReferences: [fact.id] }, { sourceReferences: [fact] });
+  };
+  const venus = read('Venus').join(' ');
+  const saturn = read('Saturn').join(' ');
+  assert.match(venus, /value may be easy to overlook/);
+  assert.match(venus, /recognizing value and helping people feel heard/);
+  assert.match(saturn, /making a commitment dependable/);
+  assert.doesNotMatch(venus, /making a commitment dependable/);
+  const unsupported = compassNarrative({ ...base, focusId: 'missing', evidenceReferences: [] }, { sourceReferences: [] });
+  assert.doesNotMatch(unsupported.join(' '), /One place to direct your energy/);
+  assert.equal(unsupported.length, 3);
+});

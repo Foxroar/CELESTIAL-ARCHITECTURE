@@ -629,3 +629,6 @@ body.workspace-app {
 .compass-symbolic-note { color: var(--muted); font-size: .85rem; }
 .birth-guidance { max-width: 40rem; margin: 1rem auto; padding: 1rem; text-align: left; }
 .birth-guidance p { line-height: 1.65; }
+
+.compass-purpose { max-width: 35ch; margin: 1rem auto 0; line-height: 1.65; color: var(--muted); }
+.compass-garden-link { display: inline-block; margin-block: 1rem; }

@@ -158,6 +158,7 @@ function renderCompass() {
     ...compassNarrative(theme, reading).map((text) => element('p', text, { class: 'compass-reading-paragraph' })),
     element('p', 'A symbolic reflection to compare with your own experience.', { class: 'compass-symbolic-note' }),
     details,
+    element('a', 'Reflect on this in your Garden', { href: '#garden', class: 'compass-garden-link' }),
   );
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
