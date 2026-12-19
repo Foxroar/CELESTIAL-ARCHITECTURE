@@ -536,6 +536,16 @@ function showBirthFace(index, { open = true } = {}) {
     step.hidden = quickEntry && open && index < 3 ? i === 3 : i !== openFace;
   });
   turnButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === openFace)));
+  refreshBirthProgress();
+}
+
+function refreshBirthProgress() {
+  const complete = [birthDate.validity.valid, unknownBirthTime.checked || birthTime.validity.valid,
+    manualZone.hidden ? Boolean(selectedPlace) : Boolean(zoneInput.value.trim())];
+  turnButtons.forEach((button, index) => {
+    button.toggleAttribute('data-complete', complete[index]);
+    button.setAttribute('aria-label', ['Date', 'Time', 'Place'][index] + (complete[index] ? ', entered' : ', awaiting entry'));
+  });
 }
 
 const validClockPart = (value, min, max) => /^\d{1,2}$/.test(value.trim()) && +value >= min && +value <= max;
@@ -714,6 +724,7 @@ const placeSearch = bindBirthplaceSuggestions({
   lookup: (place, signal) => postBirth('/api/places', { place }, signal),
   onEdit: () => {
     selectedPlace = undefined;
+    refreshBirthProgress();
     birthPlace.setCustomValidity('');
     cancelBirthRequest();
     if (!primaryForm) clearChart();
@@ -721,6 +732,7 @@ const placeSearch = bindBirthplaceSuggestions({
   },
   onSelect: (place) => {
     selectedPlace = place;
+    refreshBirthProgress();
     birthPlace.setCustomValidity('');
     birthStatus.textContent = '';
   },
@@ -768,6 +780,7 @@ function setManualZone(enabled) {
   useZone.setAttribute('aria-expanded', String(enabled));
   birthPlace.required = !enabled;
   zoneInput.required = enabled;
+  refreshBirthProgress();
 }
 
 useZone.addEventListener('click', () => {
@@ -1189,6 +1202,7 @@ $('#birth-edit').addEventListener('click', () => {
 });
 
 zoneInput.addEventListener('input', () => {
+  refreshBirthProgress();
   cancelBirthRequest();
   if (!primaryForm) clearChart();
   birthStatus.textContent = '';
@@ -1199,6 +1213,7 @@ for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
 birthForm.addEventListener('input', ({ target }) => {
   if (![birthDate, birthTime, birthHour, birthMinute, unknownBirthTime, approximateBirthTime, ...birthPeriods].includes(target)) return;
   if (target !== birthDate) syncBirthTime();
+  refreshBirthProgress();
   cancelBirthRequest();
   if (!primaryForm) clearChart();
   birthStatus.textContent = '';

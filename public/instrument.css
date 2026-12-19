@@ -591,3 +591,18 @@ body.workspace-app {
   }
 }
 .stone-workspace #birth-form > .birth-step { align-self: center; }
+.stone-workspace #birth-form .birth-turns button[data-complete]::after {
+  content: '✓';
+  position: absolute;
+  right: .15rem;
+  top: .1rem;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: #a9e5cf;
+  color: #071a22;
+  font: 700 .75rem sans-serif;
+}
+.stone-workspace #birth-form .birth-turns button { position: relative; }
