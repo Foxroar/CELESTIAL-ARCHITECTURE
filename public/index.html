@@ -233,27 +233,17 @@
       </div>
       <div class="compass">
         <div class="compass-controls">
-          <div class="compass-geometry" data-perspective="strength" role="img"
-            aria-label="Strength: an upright triangle.">
+          <div class="compass-geometry" data-perspective="integration" role="img"
+            aria-label="Interlocking triangles, symbolizing strength and shadow held together.">
             <span class="compass-orbit" aria-hidden="true"></span>
             <span class="compass-triangle compass-triangle-strength" aria-hidden="true"></span>
             <span class="compass-triangle compass-triangle-shadow" aria-hidden="true"></span>
-          </div>
-          <div class="states" role="group" aria-label="Compass perspectives">
-            <button type="button" aria-pressed="true" aria-controls="theme" data-state="strength">Strength</button>
-            <button type="button" aria-pressed="false" aria-controls="theme" data-state="shadow">Shadow</button>
-            <button type="button" aria-pressed="false" aria-controls="theme" data-state="integration">Integration</button>
           </div>
         </div>
         <div class="panel">
           <div class="compass-preferences" id="compass-preferences" hidden>
             <label for="compass-focus">Reading focus</label>
             <select id="compass-focus"></select>
-            <label for="compass-depth">Reading depth</label>
-            <select id="compass-depth">
-              <option value="focused">Focused</option>
-              <option value="full">Full interpretation</option>
-            </select>
           </div>
           <article id="theme" aria-label="Illustrative interpretation" aria-live="polite">
             <p>Opening the illustration…</p>

@@ -99,3 +99,19 @@ test('Compass leads with explicit strengths, shadows, integration benefit and in
   assert.ok(sections.some(({ title, text }) => title.startsWith('Uplifting insight') && text.length > 30));
   assert.ok(!sections.some(({ text }) => theme.direction.includes(text)));
 });
+
+test('connected Compass prose distinguishes Mercury harmony from Mercury restraint', async () => {
+  const { compassNarrative } = await import('../public/reading-practice.js');
+  const read = (type, other) => {
+    const fact = { id: 'aspect', bodies: ['Mercury', other], type };
+    return compassNarrative({ focusId: fact.id }, { sourceReferences: [fact] });
+  };
+  const harmony = read('conjunction', 'Venus');
+  const restraint = read('square', 'Saturn');
+  assert.equal(harmony.length, 3);
+  assert.equal(restraint.length, 3);
+  assert.match(harmony.join(' '), /soften a point|warmth/);
+  assert.match(restraint.join(' '), /precision, limits and responsibility/);
+  assert.match(restraint.join(' '), /silence the other/);
+  assert.notDeepEqual(harmony, restraint);
+});
