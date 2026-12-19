@@ -501,6 +501,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   const download = root.querySelector('[data-chronosphere-download]');
   const win = root.ownerDocument.defaultView;
   const backdrop = ctx ? new win.Image() : null;
+  const innerArtwork = ctx ? new win.Image() : null;
   const abort = new win.AbortController();
   const listen = (element, event, handler) => element.addEventListener(event, handler, { signal: abort.signal });
   let still = 0;
@@ -514,6 +515,12 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   function paint(target, context, view, selected) {
     context.setTransform(target.width / size, 0, 0, target.height / size, 0, 0);
     drawBackground(context, backdrop);
+    if (innerArtwork?.complete && innerArtwork.naturalWidth) {
+      context.save();
+      context.globalAlpha = .16;
+      context.drawImage(innerArtwork, center - 140, center - 140, 280, 280);
+      context.restore();
+    }
     drawHousing(context);
     for (const [opacity, layer] of [[view.imprint, drawImprint], [1, drawNatalRing], [view.aspects, drawAspects]]) {
       if (!opacity) continue;
@@ -595,6 +602,10 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   if (backdrop) {
     listen(backdrop, 'load', render);
     backdrop.src = '/chronosphere-nebula.webp';
+  }
+  if (innerArtwork) {
+    listen(innerArtwork, 'load', render);
+    innerArtwork.src = '/inner-star.webp';
   }
   render();
   updatePlay();
