@@ -133,6 +133,7 @@ function createPortraitPanel(reading, theme) {
 function renderCompass() {
   const reading = natalCompass?.reading ?? illustration;
   if (!reading) {
+    compassSectionJump.disabled = true;
     if (illustrationError) {
       const retry = element('button', 'Try again', { type: 'button' });
       retry.addEventListener('click', loadCompass);
@@ -192,6 +193,7 @@ function renderCompass() {
     element('a', 'Reflect on this in your Garden', { href: '#garden', class: 'compass-garden-link' }),
   );
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
+  compassSectionJump.disabled = !compassSectionHeading();
   if (natalCompass) {
     if (!portraitPanels.has(theme.focusId)) portraitPanels.set(theme.focusId, createPortraitPanel(reading, theme));
     const portraitPanel = portraitPanels.get(theme.focusId);
@@ -202,14 +204,42 @@ function renderCompass() {
 }
 
 compassFocus.addEventListener('change', renderCompass);
-for (const button of document.querySelectorAll('[data-compass-jump]')) {
+const compassViews = [['strength', 'Strengths'], ['shadow', 'Shadow'], ['integration', 'Integration']];
+const compassGeometry = $('#forge .compass-geometry');
+const compassViewButtons = [...document.querySelectorAll('[data-compass-view]')];
+const compassSectionJump = $('#compass-section-jump');
+let compassViewIndex = 2;
+
+function compassSectionHeading() {
+  return $('#compass-' + compassViews[compassViewIndex][0] + '-title');
+}
+
+function setCompassView(index) {
+  compassViewIndex = index;
+  const [id, name] = compassViews[index];
+  compassGeometry.dataset.perspective = id;
+  for (const button of compassViewButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.compassView === id));
+  }
+  $('#compass-view-note').textContent = name + ' selected. The full reading stays open.';
+  compassSectionJump.replaceChildren('Jump to ' + name + ' ', element('span', '↓', { 'aria-hidden': 'true' }));
+  compassSectionJump.disabled = !compassSectionHeading();
+}
+
+for (const button of compassViewButtons) {
   button.addEventListener('click', () => {
-    const target = $('#compass-' + button.dataset.compassJump + '-title');
-    if (!target) return;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ behavior: 'auto', block: 'start' });
+    setCompassView(compassViews.findIndex(([id]) => id === button.dataset.compassView));
   });
 }
+$('#compass-cycle').addEventListener('click', () => {
+  setCompassView((compassViewIndex + 1) % compassViews.length);
+});
+compassSectionJump.addEventListener('click', () => {
+  const target = compassSectionHeading();
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: 'instant', block: 'start' });
+});
 
 function selectCompassFocus(id) {
   if (!natalCompass?.reading.themes.some(({ focusId }) => focusId === id)) return;

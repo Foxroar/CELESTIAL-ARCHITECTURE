@@ -95,3 +95,39 @@ test('source-informed house details require a verified house and preserve sign c
   assert.deepEqual(uncertain.sources, []);
   assert.doesNotMatch(JSON.stringify(uncertain), /ownership into relationship/);
 });
+
+test('changing one coordinate changes the everyday interpretation, and only measured aspects contribute', () => {
+  const venus = { kind: 'placement', id: 'placement-venus', body: 'Venus', sign: 'Taurus', house: 8, label: 'Venus in Taurus' };
+  function reading(p) {
+    return pointReading(p, { placements: [p] }, [{ kind: 'house', number: p.house, sign: p.sign }], theme);
+  }
+  assert.match(reading(venus).intro, /shared resource.*affection through repeated gestures/);
+  assert.match(reading({ ...venus, body: 'Mars', label: 'Mars in Taurus' }).intro, /shared resource.*sustain an effort/);
+  assert.match(reading({ ...venus, sign: 'Libra', label: 'Venus in Libra' }).intro, /shared resource.*recognize fairness/);
+  assert.match(reading({ ...venus, house: 4 }).intro, /household custom.*affection through repeated gestures/);
+  const mars = { ...venus, body: 'Mars', label: 'Mars in Taurus' };
+  const pluto = { ...venus, body: 'Pluto', label: 'Pluto in Taurus' };
+  const aspect = { id: 'aspect-example', kind: 'aspect', label: 'Mars sextile Pluto', bodies: ['Mars', 'Pluto'], type: 'sextile', orb: 0.42 };
+  const known = pointReading(mars, { placements: [mars, pluto], aspects: [aspect] }, [], theme);
+  assert.match(JSON.stringify(known.sections.find(s => s.title === "Closest major aspect")), /0.42° orb.*balance of power/);
+  assert.ok(!reading(venus).sections.some(s => s.title === 'Closest major aspect'));
+});
+
+test('each supported planet has a distinct sign expression and a scene for every house', () => {
+  const signs = 'Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces'.split(' ');
+  for (const body of 'Sun Moon Mercury Venus Mars Jupiter Saturn Uranus Neptune Pluto'.split(' ')) {
+    const expressions = new Set();
+    const houseScenes = new Set();
+    for (const sign of signs) {
+      for (let number = 1; number <= 12; number++) {
+        const point = { kind: 'placement', body, sign, label: body + ' in ' + sign, house: number };
+        const article = pointReading(point, { placements: [point] }, [{ kind: 'house', number, sign }], theme);
+        assert.doesNotMatch(JSON.stringify(article), /undefined|null/);
+        if (number === 1) expressions.add(article.intro.split('you may ')[1]);
+        if (sign === 'Aries') houseScenes.add(article.sections.at(-1).items[0][1]);
+      }
+    }
+    assert.equal(expressions.size, 12);
+    assert.equal(houseScenes.size, 12);
+  }
+});

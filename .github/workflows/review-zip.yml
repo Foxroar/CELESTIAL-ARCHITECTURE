@@ -1,0 +1,31 @@
+name: Review checks and ZIP
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm run check && npm test
+      - name: Package the exact tested source
+        run: |
+          sha="$(git rev-parse HEAD)"
+          git archive --format=zip --prefix="Celestial-Architecture-${sha:0:7}/" --output="Celestial-Architecture-$sha.zip" "$sha"
+          unzip -tq "Celestial-Architecture-$sha.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Celestial-Architecture-${{ github.event.pull_request.head.sha }}
+          path: Celestial-Architecture-*.zip
+          if-no-files-found: error

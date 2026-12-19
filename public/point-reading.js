@@ -1,4 +1,5 @@
 import { definitionReading } from './placement-definitions.js';
+import { houseExpression, placementExpression } from './placement-expression.js';
 
 // Short editorial examples for the Western tropical chart. The caller supplies
 // calculated facts separately so a scene never supplies a missing placement.
@@ -46,15 +47,42 @@ const houseTopics = [
   ['Solitude and reflection', 'what unfolds away from an audience', 'Time to yourself', 'Time outside the usual demands of an audience can make subtle feelings easier to recognize.', 'Private creative life', 'Quiet beginnings', 'An idea may take shape in private long before its author feels ready to share it.'],
 ];
 
+const houseScenes = [
+  'When you first join an unfamiliar group', 'When choosing what to keep or give up',
+  'When explaining something to someone you see every day', 'When a household custom comes up for discussion',
+  'When you have the freedom to make something of your own', 'When a daily routine stops working',
+  'When you and a partner decide what each can expect', 'When a shared resource comes with obligations',
+  'When experience challenges what you learned from a teacher', 'When other people rely on a decision you must own',
+  'When a group has to agree on a common aim', 'When you have time away from other people’s expectations',
+];
+
+const aspectDynamics = {
+  conjunction: 'can surface as a single impulse. It may take time to distinguish the needs of one from the demands of the other',
+  sextile: 'can support each other when there is an occasion to bring them together. The opportunity can remain unused until one concern gives the other a practical opening',
+  square: 'can compete for an immediate response. A choice that satisfies one concern may leave the other pressing for attention',
+  trine: 'may reinforce each other with little conscious effort. That ease can make a familiar response feel natural even when circumstances call for a different one',
+  opposition: 'can draw attention to opposite sides of the same decision. One concern may become easier to recognize through another person’s response',
+};
+
+function aspectSynopsis(aspect, members) {
+  const [left, right] = members;
+  const roles = bodyTopics[left.body][0].toLowerCase() + ' and ' + bodyTopics[right.body][0].toLowerCase();
+  if (aspect.type === 'sextile' && aspect.bodies.includes('Pluto')) {
+    if (aspect.bodies.includes('Mars')) return 'Mars supplies the impulse to act, while Pluto points to the underlying balance of power. Their sextile can describe knowing where a small, deliberate intervention will have more effect than a show of force. Persistence can become its own pressure when the original goal has already been met.';
+    if (aspect.bodies.includes('Neptune')) return 'Neptune gives an ideal imaginative force, while Pluto brings attention to the power an ideal can acquire. Their sextile can describe a vision that gathers enough commitment to change an established arrangement. Both bodies move slowly, so this pairing can be shared across many births. The signs and reliable house positions give it more individual context.';
+  }
+  return 'In this ' + aspect.type + ', ' + roles + ' ' + aspectDynamics[aspect.type] + '.';
+}
+
 function placementExamples(fact, model, sectors, theme) {
   const section = (title, ...items) => ({ title, items });
   if (fact.kind === 'aspect') {
     if (!theme) return;
     const members = fact.bodies.map(body => model.placements.find(p => p.body === body));
     if (members.some(p => !p)) return;
-    return { intro: theme.revelation, sections: [
+    return { intro: aspectSynopsis(fact, members), sections: [
       ...members.map(p => section(bodyTopics[p.body][0],
-        [p.label, 'This placement describes ' + bodyTopics[p.body][1] + '. ' + signStyles[p.sign][1]],
+        [p.label, 'With this placement you may ' + placementExpression[p.body][p.sign] + '.'],
         ['In daily life', bodyTopics[p.body][2]])),
       section('How the two can interact', ['A possibility', theme.gift], ['A tension', theme.shadow]),
     ] };
@@ -66,12 +94,13 @@ function placementExamples(fact, model, sectors, theme) {
   const [style, example, nuance] = signStyles[sign];
   const area = house && houseTopics[house.number - 1];
   const body = fact.kind === 'placement' && bodyTopics[fact.body];
-  const context = area ? ' In House ' + house.number + ', this symbolism centers on ' + area[1] + '.' : '';
-  let intro = body ? fact.label + ' brings ' + style + ' into ' + body[1] + '.' + context :
+  const expression = body && placementExpression[fact.body][sign];
+  let intro = body ? fact.label + ' describes ' + body[1] + ' through ' + style + '. ' +
+    (area ? houseScenes[house.number - 1] + ', you may ' : 'You may ') + expression + '.' :
     sign + ' offers a symbolic lens of ' + style + (area ? ' in matters of ' + area[1] : '') + '.';
   const sections = [];
   if (area) {
-    sections.push(section(area[0], [area[2], area[3]], [sign + ' in this setting', example]),
+    sections.push(section(area[0], [area[2], body ? houseExpression[fact.body][house.number - 1] : area[3]], [sign + ' in this setting', example]),
       section(area[4], [area[5], area[6]], ['How this can play out', nuance]));
   } else {
     sections.push(section(sign + ' in daily life', ['One possible expression', example], ['Strength and tension', nuance]));
@@ -99,6 +128,15 @@ function placementExamples(fact, model, sectors, theme) {
   if (area && sign === 'Scorpio' && house.number === 2) {
     sections[0].items[1] = ['Trust and obligations', 'A gift with unclear expectations might feel less comfortable than a smaller gift with clear terms. Its emotional cost may depend on whether either person expects something in return.'];
     sections[1].items[1] = ['What is yours to define', 'An object can matter because it marks a hard-won choice. Its significance may lie as much in the freedom it represents as in its practical use.'];
+  }
+  if (body && model.aspects?.length) {
+    const closest = model.aspects.filter(a => a.bodies.includes(fact.body))
+      .sort((a, b) => a.orb - b.orb || a.id.localeCompare(b.id))[0];
+    if (closest) {
+      const members = closest.bodies.map(name => model.placements.find(p => p.body === name));
+      sections.push(section('Closest major aspect', [closest.label + ' · ' + closest.orb.toFixed(2) + '° orb',
+        aspectSynopsis(closest, members)]));
+    }
   }
   return { intro, sections };
 }

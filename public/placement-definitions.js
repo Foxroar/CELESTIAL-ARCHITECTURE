@@ -106,7 +106,7 @@ export function definitionReading(fact, model, sectors, examples) {
       }
       sections.push(section('How the aspect shapes personality', ['The combined pattern',
         `The interaction between ${first.body} and ${second.body} can become a recurring way of organizing experience: ${relation}. ${first.sign} gives one function its particular style while ${second.sign} gives the other a different emphasis. The challenge is to notice which function leads, what the other contributes, and whether their relationship is being used with awareness. The same aspect in different signs or houses has a different meaning because its constituent functions and lived domains change.`]));
-      return { intro: `${fact.label} connects ${first.body} in ${first.sign} with ${second.body} in ${second.sign}.`,
+      return { intro: [`${fact.label} connects ${first.body} in ${first.sign} with ${second.body} in ${second.sign}.`, examples?.intro].filter(Boolean).join(" "),
         sections: sections.map((part) => ({ ...part, format: 'prose' })) };
     }
   }
@@ -154,10 +154,12 @@ export function definitionReading(fact, model, sectors, examples) {
       [placement.label, planets[placement.body]?.[2] ?? 'This point is shown in the calculated chart.']) :
       [['No calculated planet', 'An unoccupied house or sign remains part of the chart. No planetary function is invented to fill it.']])));
   }
+  const closest = examples?.sections.find(part => part.title === "Closest major aspect");
+  if (closest) sections.push(closest);
   const application = examples?.sections.flatMap(({ items }) => items).filter(([label]) =>
     !['An unoccupied sign', 'No calculated planet'].includes(label)).slice(0, 3) ?? [];
   if (application.length) sections.push(section('Real-life applications · illustrative examples', ...application));
-  return { intro, sources: planet && area && houseInsights[house.number]?.[fact.body] ? [houseSources[house.number]] : [], sections: sections.map((section) => ({ ...section, format: section.title.startsWith('Real-life applications') ? 'examples' : 'prose' })) };
+  return { intro: planet && examples?.intro ? intro + " " + examples.intro : intro, sources: planet && area && houseInsights[house.number]?.[fact.body] ? [houseSources[house.number]] : [], sections: sections.map((section) => ({ ...section, format: section.title.startsWith('Real-life applications') ? 'examples' : 'prose' })) };
 }
 
 export { planets as planetDefinitions, signs as signDefinitions, houses as houseDefinitions };

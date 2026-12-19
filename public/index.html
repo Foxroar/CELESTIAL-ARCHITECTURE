@@ -166,9 +166,62 @@
       </div>
       <section id="chronosphere" class="chronosphere" aria-labelledby="chronosphere-title" hidden>
         <div class="chronosphere-layout">
-          <figure class="chronosphere-frame">
-            <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
-          </figure>
+          <div class="chronosphere-display">
+            <details class="planet-guide">
+              <summary>Personal planets</summary>
+              <p>A natal chart maps the sky at birth. In Western astrology, the faster-moving bodies symbolize daily experience.</p>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Sun" aria-hidden="true"></span><strong>Sun</strong> <span>Identity and purpose</span></summary>
+                <p>The Sun symbolizes vitality and creative expression. It describes what gives your choices a sense of direction. Traditional rulership · Leo.</p>
+              </details>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Moon" aria-hidden="true"></span><strong>Moon</strong> <span>Feelings and belonging</span></summary>
+                <p>The Moon symbolizes instinct, memory, and care. Its themes include the rhythms and familiar places that help you feel at home. Traditional rulership · Cancer.</p>
+              </details>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Mercury" aria-hidden="true"></span><strong>Mercury</strong> <span>Thought and communication</span></summary>
+                <p>Mercury describes how you notice distinctions, learn, and put an idea into words that another person can understand. Traditional rulership · Gemini and Virgo.</p>
+              </details>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Venus" aria-hidden="true"></span><strong>Venus</strong> <span>Affection and values</span></summary>
+                <p>Venus symbolizes what draws you closer: a gesture of affection, a work of art, or a pleasure you want to share. Traditional rulership · Taurus and Libra.</p>
+              </details>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Mars" aria-hidden="true"></span><strong>Mars</strong> <span>Drive and boundaries</span></summary>
+                <p>Mars represents the step from wanting something to acting on it. It also symbolizes the courage to voice an objection or set a boundary. Traditional rulership · Aries and Scorpio.</p>
+              </details>
+            </details>
+            <figure class="chronosphere-frame">
+              <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
+            </figure>
+            <details class="planet-guide outer-guide">
+              <summary>Outer planets</summary>
+              <p>Jupiter and Saturn symbolize growth over time. The slower generational planets spend years in each sign.</p>
+              <h4>Social planets</h4>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Jupiter" aria-hidden="true"></span><strong>Jupiter</strong> <span>Growth and meaning</span></summary>
+                <p>Jupiter symbolizes opportunity, study, and experiences that widen your worldview. It spends roughly a year in each sign. Traditional rulership · Sagittarius and Pisces.</p>
+              </details>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Saturn" aria-hidden="true"></span><strong>Saturn</strong> <span>Time and commitment</span></summary>
+                <p>Saturn symbolizes limits, responsibility, and skills built through sustained practice. It spends about two and a half years in each sign. Traditional rulership · Capricorn and Aquarius.</p>
+              </details>
+              <h4>Generational planets</h4>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Uranus" aria-hidden="true"></span><strong>Uranus</strong> <span>Freedom and change</span></summary>
+                <p>Uranus represents independence and the discovery of alternatives to familiar ways of living. It spends about seven years in each sign. Modern rulership · Aquarius.</p>
+              </details>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Neptune" aria-hidden="true"></span><strong>Neptune</strong> <span>Dreams and ideals</span></summary>
+                <p>Neptune symbolizes imagination, empathy, and spiritual longing. It also describes how an ideal can blur perception. It spends about fourteen years in each sign. Modern rulership · Pisces.</p>
+              </details>
+              <details class="planet-entry">
+                <summary><span data-legend-glyph="Pluto" aria-hidden="true"></span><strong>Pluto</strong> <span>Power and renewal</span></summary>
+                <p>Pluto represents power, endings, and the reorganization that follows a deep change. Its uneven orbit takes it through a sign in roughly twelve to thirty-one years. Modern rulership · Scorpio.</p>
+              </details>
+            </details>
+
+          </div>
           <div class="chronosphere-options">
         <div class="section-heading">
           <h3 id="chronosphere-title">Explain chart detail</h3>
@@ -243,18 +296,35 @@
       <div class="compass">
         <div class="compass-controls">
           <p class="compass-motto">Know thyself</p>
-          <div class="compass-geometry" data-perspective="integration" role="img"
-            aria-label="Engraved brass compass rose with interlocking triangles, symbolizing strength and shadow held together. A symbolic emblem, not a measured direction.">
-            <img src="/alchemical-compass.svg" width="680" height="640" alt="" aria-hidden="true">
+          <div class="compass-geometry" data-perspective="integration">
+            <img src="/alchemical-compass.svg" width="680" height="640" alt="">
+            <svg class="compass-sigil" viewBox="0 0 680 640" fill="none" aria-hidden="true" focusable="false">
+              <circle cx="340" cy="320" r="76" stroke="#c1a577" stroke-width=".65" stroke-dasharray="1 5"/>
+              <g class="compass-sigil-up">
+                <path d="M340 252 399 354H281Z" fill="#d7ad6212" stroke="#f0d497" stroke-width="2.6"/>
+                <path d="M340 259 393 350H287Z" stroke="#b18a50" stroke-width=".65"/>
+                <path d="M340 249 343 252 340 255 337 252Z" fill="#ffedb9"/>
+              </g>
+              <g class="compass-sigil-down">
+                <path d="M340 388 281 286H399Z" fill="#c1afe719" stroke="#d6cdf2" stroke-width="2.6"/>
+                <path d="M340 381 287 290H393Z" stroke="#9a8fbc" stroke-width=".65"/>
+                <path d="M340 385 343 388 340 391 337 388Z" fill="#ece7ff"/>
+              </g>
+            </svg>
+            <button class="compass-cycle" id="compass-cycle" type="button"
+              aria-label="Cycle Compass view" aria-describedby="compass-view-note"></button>
           </div>
           <p class="compass-instrument-note">An instrument for conscious becoming</p>
           <div class="compass-inscription" id="compass-inscription" aria-live="polite"></div>
-          <div class="compass-study-nav" role="group" aria-label="Explore this reading">
-            <button type="button" data-compass-jump="strength" aria-controls="compass-strength"><span aria-hidden="true">△</span>Strengths</button>
-            <button type="button" data-compass-jump="shadow" aria-controls="compass-shadow"><span aria-hidden="true">▽</span>Shadow</button>
-            <button type="button" data-compass-jump="integration" aria-controls="compass-integration"><span aria-hidden="true">✧</span>Integration</button>
+          <div class="compass-study-nav" role="group" aria-label="Compass view">
+            <button type="button" data-compass-view="strength" aria-pressed="false"><span aria-hidden="true">△</span>Strengths</button>
+            <button type="button" data-compass-view="shadow" aria-pressed="false"><span aria-hidden="true">▽</span>Shadow</button>
+            <button type="button" data-compass-view="integration" aria-pressed="true"><span aria-hidden="true">✡</span>Integration</button>
           </div>
-          <p class="compass-navigation-note">Move to a part of the reading. The complete study stays open.</p>
+          <div class="compass-view-actions">
+            <p class="compass-navigation-note" id="compass-view-note" role="status">Integration selected. The full reading stays open.</p>
+            <button type="button" class="compass-section-jump" id="compass-section-jump" disabled>Jump to Integration <span aria-hidden="true">↓</span></button>
+          </div>
           <p class="compass-purpose">Return to a reading when a choice, relationship or commitment needs perspective. Compare it with what you have lived, and let what you learn guide your next choice.</p>
         </div>
         <div class="panel">

@@ -285,8 +285,6 @@
 <g transform="rotate(270 340 320)"><path d="M340 154 L318 320 L340 345Z" fill="url(#point)" stroke="#e1bc7b" stroke-width=".8"/><path d="M340 154 L362 320 L340 345Z" fill="#584234" stroke="#aa8653" stroke-width=".8"/><path d="M340 164 V296" stroke="#ffdf9d" opacity=".65"/></g>
 <circle cx="340" cy="320" r="81" fill="#17242b" fill-opacity=".83" stroke="url(#brass)" stroke-width="3"/>
 <circle cx="340" cy="320" r="72" stroke="#b69761" stroke-width=".65"/>
-<path d="M340 253 L398 354 H282Z" stroke="#eed59e" stroke-width="2" fill="#d7ad6210"/>
-<path d="M340 387 L282 286 H398Z" stroke="#a9c6c8" stroke-width="2" fill="#83b9c410"/>
 <circle cx="340" cy="320" r="26" fill="url(#brass)"/><circle cx="340" cy="320" r="19" fill="url(#jewel)" stroke="#e5c580"/>
 <path d="M340 306 L344 316 L354 320 L344 324 L340 334 L336 324 L326 320 L336 316Z" fill="#f2e6bd"/>
 </g>
