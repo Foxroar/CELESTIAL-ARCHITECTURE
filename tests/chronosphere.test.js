@@ -26,6 +26,16 @@ test('an unknown time yields stable sign bands with no degree markers or aspect 
   assert.ok(model.placements.every(({ longitude }) => longitude === undefined));
 });
 
+test('a timed Ascendant is projected to nine o’clock', () => {
+  const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC',
+    coordinates: { latitude: 51.4779, longitude: 0 } });
+  const { phases } = planChronosphere(chart, { status: 'limited' });
+  const ascendant = chart.facts.find(({ id }) => id === 'ascendant');
+  const marker = projectLongitude(ascendant.longitude, 255, phases[0].view);
+  assert.ok(Math.abs(marker.x - 45) < 1e-9);
+  assert.ok(Math.abs(marker.y - 300) < 1e-9);
+});
+
 test('rotation, tilt, and separation project chart bearings without changing their source', () => {
   assert.deepEqual(projectLongitude(0, 120, { rotation: 0, tilt: 0 }), { x: 300, y: 180 });
   assert.deepEqual(projectLongitude(0, 120, { rotation: 90, tilt: 0 }), { x: 420, y: 300 });

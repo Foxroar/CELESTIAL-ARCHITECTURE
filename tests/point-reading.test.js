@@ -63,3 +63,24 @@ test('different planets and houses change the definition without altering the in
   assert.match(JSON.stringify(untimed), /No verified house/);
   assert.deepEqual(base, original);
 });
+
+test('a known degree adds a decan interpretation while an uncertain degree does not', () => {
+  const fact = { ...moon, degree: 23.5 };
+  const model = { placements: [fact], aspects: [] };
+  const reading = pointReading(fact, model, [home], theme);
+  assert.match(JSON.stringify(reading), /Aquarius · decan 3/);
+  assert.match(JSON.stringify(reading), /20°–30°/);
+  assert.doesNotMatch(JSON.stringify(pointReading(moon, model, [home], theme)), /decan 3/);
+});
+
+test('an aspect explains both actual placements and their relationship', () => {
+  const sun = { kind: 'placement', body: 'Sun', sign: 'Scorpio', house: 2 };
+  const jupiter = { kind: 'placement', body: 'Jupiter', sign: 'Virgo', house: 12 };
+  const fact = { kind: 'aspect', type: 'sextile', bodies: ['Sun', 'Jupiter'], orb: .8, label: 'Sun sextile Jupiter' };
+  const article = pointReading(fact, { placements: [sun, jupiter], aspects: [fact] },
+    [{ kind: 'house', number: 2 }, { kind: 'house', number: 12 }]);
+  assert.match(JSON.stringify(article), /Sun in Scorpio/);
+  assert.match(JSON.stringify(article), /Jupiter in Virgo/);
+  assert.match(JSON.stringify(article), /How the aspect shapes personality/);
+  assert.doesNotMatch(JSON.stringify(article), /Direction and identity/);
+});

@@ -152,11 +152,12 @@ function drawNatalRing(ctx, model, view) {
   for (const band of model.signBands) {
     ring(ctx, 221, view, offset, '#e8bb7d9e', 12, band * 30 + 2, (band + 1) * 30 - 2);
   }
-  for (let degree = 0; degree < 360; degree += 3) {
+  for (let degree = 0; degree < 360; degree += 1) {
     const major = degree % 30 === 0;
-    const start = projectLongitude(degree, major ? 210 : 228, view, offset);
+    const decan = degree % 10 === 0;
+    const start = projectLongitude(degree, major ? 210 : decan ? 218 : degree % 5 === 0 ? 225 : 232, view, offset);
     const end = projectLongitude(degree, 237, view, offset);
-    line(ctx, [start, end], major ? '#d8ad72a8' : '#bf9b6859');
+    line(ctx, [start, end], major ? '#eac891' : decan ? '#d8ad72d0' : '#bf9b6859', decan ? 1.4 : .7);
   }
   ctx.font = '600 15px Georgia, serif';
   ctx.textAlign = 'center';
@@ -165,6 +166,12 @@ function drawNatalRing(ctx, model, view) {
   for (const [index, sign] of zodiac.entries()) {
     const { x, y } = projectLongitude(index * 30 + 15, 219, view, offset);
     ctx.fillText(sign.slice(0, 3).toUpperCase(), x, y);
+  }
+  ctx.font = '9px sans-serif';
+  ctx.fillStyle = '#e5c99ab8';
+  for (let degree = 0; degree < 360; degree += 10) {
+    const mark = projectLongitude(degree + 1.5, 242, view, offset);
+    ctx.fillText(String(degree % 30) + '°', mark.x, mark.y);
   }
 }
 
@@ -431,7 +438,9 @@ export function planChronosphere(chart, result) {
   const attention = (aspect) => Number(cited.has(aspect.id)) * 2 + Number(aspect.bodies.includes(focus?.body));
   const aspect = path ? model.aspects.find(({ id }) => id === path.connectionId) :
     [...model.aspects].sort((a, b) => attention(b) - attention(a) || a.orb - b.orb)[0];
-  const view = { rotation: 0, tilt: 0, separation: 0, aspects: model.aspects.length ? 1 : 0, imprint: 0 };
+  const ascendant = chart.facts.find(({ id, longitude }) => id === 'ascendant' && Number.isFinite(longitude));
+  const view = { rotation: ascendant ? (270 - ascendant.longitude + 360) % 360 : 0,
+    tilt: 0, separation: 0, aspects: model.aspects.length ? 1 : 0, imprint: 0 };
   const phases = [{
     title: 'Natal foundation',
     detail: model.signBands.length
@@ -532,7 +541,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     if (heading.textContent !== title) heading.textContent = title;
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
-    const article = inspected && result.status === 'ready' && (direct || inspected.kind === 'sign')
+    const article = inspected && result.status === 'ready' && (direct || ['sign', 'placement', 'aspect'].includes(inspected.kind))
       ? pointReading(inspected, model, sectors, direct) : null;
     nextPlanetReading.hidden = sequence.length < 2;
     if (sequence.length > 1) {

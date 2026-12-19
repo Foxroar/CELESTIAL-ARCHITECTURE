@@ -48,8 +48,66 @@ const precise = {
   'Pluto/Sagittarius/9': 'Pluto in Sagittarius in the ninth house concentrates the symbolism of power and profound revision in the domain of worldview, advanced learning and meaning. Sagittarius seeks a larger account of experience; Pluto draws attention to the authority, attachment and exclusion that can sit beneath such an account. The resulting interpretation concerns the difference between conviction that deepens understanding and conviction that becomes resistant to contrary evidence. Transformation here means a possible reorganization of how meaning is authorized, rather than a prediction of crisis or the rejection of a particular tradition.',
 };
 
+const decanExpressions = {
+  Aries: ['direct emergence', 'creative assertion', 'principled pursuit'],
+  Taurus: ['establishing stability', 'sustaining pleasure', 'making value durable'],
+  Gemini: ['opening a question', 'comparing perspectives', 'connecting distinct ideas'],
+  Cancer: ['forming shelter', 'deepening attachment', 'extending care'],
+  Leo: ['claiming expression', 'sustaining authorship', 'sharing a creative vision'],
+  Virgo: ['noticing detail', 'refining a method', 'integrating useful change'],
+  Libra: ['initiating dialogue', 'negotiating balance', 'clarifying a commitment'],
+  Scorpio: ['recognizing depth', 'testing trust', 'reorganizing an attachment'],
+  Sagittarius: ['seeking horizons', 'testing a conviction', 'translating discovery into meaning'],
+  Capricorn: ['establishing a structure', 'carrying responsibility', 'revising a lasting aim'],
+  Aquarius: ['questioning convention', 'organizing a principle', 'sharing a broader possibility'],
+  Pisces: ['receiving impressions', 'giving imagination form', 'releasing a fixed boundary'],
+};
+
+const planetaryDynamics = {
+  Sun: ['a coherent sense of authorship', 'identifying so completely with one chosen role that other capacities have little room'],
+  Moon: ['a recognizable rhythm of need and response', 'repeating an old comfort strategy even when present conditions differ'],
+  Mercury: ['a characteristic way to select and organize information', 'treating a preferred interpretation as the whole account'],
+  Venus: ['a deliberate understanding of what is attractive and valuable', 'seeking agreement or pleasure at the expense of a necessary distinction'],
+  Mars: ['directed energy and a clearer boundary', 'acting before the desire or its consequences are fully understood'],
+  Jupiter: ['an enlarging perspective that makes new experience possible', 'extending a belief further than the evidence supports'],
+  Saturn: ['a reliable form for effort, commitment and accountability', 'confusing protection with a limit that can no longer change'],
+  Uranus: ['freedom to revise a limiting arrangement', 'disrupting continuity before knowing what ought to be preserved'],
+  Neptune: ['imaginative access to meanings beyond a literal account', 'allowing an ideal to obscure a necessary boundary or fact'],
+  Pluto: ['the capacity to recognize and reorganize a deep attachment', 'reading every uncertainty as a contest of power'],
+};
+
+export function placementDecan(fact) {
+  if (!Number.isFinite(fact.degree) || fact.degree < 0 || fact.degree >= 30 || !decanExpressions[fact.sign]) return null;
+  const number = Math.floor(fact.degree / 10) + 1;
+  return { number, expression: decanExpressions[fact.sign][number - 1] };
+}
+
 export function definitionReading(fact, model, sectors, examples) {
   const section = (title, ...items) => ({ title, items });
+  if (fact.kind === 'aspect') {
+    const members = fact.bodies?.map((body) => model.placements.find((placement) => placement.body === body));
+    if (members?.length === 2 && members.every(Boolean)) {
+      const [first, second] = members;
+      const relation = {
+        conjunction: 'operate in close proximity and may become difficult to distinguish',
+        sextile: 'can be deliberately brought into a supportive exchange',
+        square: 'place different demands on attention and invite adjustment',
+        trine: 'may cooperate readily, while still requiring conscious use',
+        opposition: 'pull toward distinct poles that need recognition together',
+      }[fact.type] ?? 'form a measured relationship';
+      const sections = [section('The planetary relationship', ['Functions in contact',
+        `${first.body} concerns ${planets[first.body]?.[1] ?? 'one chart function'}; ${second.body} concerns ${planets[second.body]?.[1] ?? 'another chart function'}. In a ${fact.type}, these functions ${relation}. The aspect is ${Number.isFinite(fact.orb) ? fact.orb.toFixed(2) + '° from exact' : 'calculated from their positions'}, so this reading concerns a measured relationship between two placements.`])];
+      for (const member of members) {
+        const house = sectors.find((sector) => sector.kind === 'house' && sector.number === member.house);
+        sections.push(section(member.body + ' in ' + member.sign, ['Its contribution',
+          `${member.body} brings ${planets[member.body]?.[1] ?? 'its planetary function'} through ${signs[member.sign]?.[1] ?? 'its sign'}${house ? ' in the domain of ' + houses[house.number - 1][1] : ''}. ${signs[member.sign]?.[2] ?? ''}`]));
+      }
+      sections.push(section('How the aspect shapes personality', ['The combined pattern',
+        `The interaction between ${first.body} and ${second.body} can become a recurring way of organizing experience: ${relation}. ${first.sign} gives one function its particular style while ${second.sign} gives the other a different emphasis. The challenge is to notice which function leads, what the other contributes, and whether their relationship is being used with awareness. The same aspect in different signs or houses has a different meaning because its constituent functions and lived domains change.`]));
+      return { intro: `${fact.label} connects ${first.body} in ${first.sign} with ${second.body} in ${second.sign}.`,
+        sections: sections.map((part) => ({ ...part, format: 'prose' })) };
+    }
+  }
   const sign = signs[fact.sign];
   if (!sign) return examples;
   const planet = fact.kind === 'placement' && planets[fact.body];
@@ -65,8 +123,17 @@ export function definitionReading(fact, model, sectors, examples) {
     : `${fact.kind === 'house' ? 'House ' + house.number + ' in ' : ''}${fact.sign} describes ${sign[1]}${area ? ' in the domain of ' + area[1] : ''}.`;
   if (planet) {
     const combined = precise[[fact.body, fact.sign, house?.number].join('/')] ??
-      `${fact.body} describes the function being interpreted; ${fact.sign} describes its manner of expression${area ? ', and the ' + area[0].toLowerCase() + ' house identifies the area in which that combination is considered' : ''}. Here, the capacity to ${planet[3]} takes the form of ${sign[3]}. ${area ? 'The central interpretive relationship is between ' + planet[1] + ' and ' + area[1] + '. ' : ''}The same sign can express differently through another planet because the underlying function changes. This is a combined symbolic definition, not three interchangeable personality labels.`;
+      `In ${fact.body} in ${fact.sign}, the capacity to ${planet[3]} develops through ${sign[3]}. This gives ${planet[1]} a distinct tone: ${sign[1]}. ${area ? `In the ${area[0].toLowerCase()} house, this pattern is especially concerned with ${area[1]}. The person may notice that this domain draws out both the resource and the tension of ${fact.sign}: ${sign[2]} The planetary function determines what is being expressed, while the house shows where its expression can become visible.` : `Without a verified house, the reading describes this psychological style without placing it in a specific life domain.`} The placement is one symbolic strand of personality, whose expression can be developed rather than assumed to be fixed.`;
     sections.push(section('The combined placement', ['Function, expression and context', combined]));
+    sections.push(section('Personality pattern', ['Inner orientation',
+      `${fact.body} symbolizes a way of ${planet[3]}. In ${fact.sign}, that function may repeatedly return to ${sign[1]}, giving the person a characteristic way of deciding what deserves attention. ${area ? `The ${area[0].toLowerCase()} house places this pattern amid ${area[1]}, where it can become part of how the person understands their role and choices.` : ''} The gift is a fuller expression of the function; its shadow can arise when the sign’s familiar strategy is used regardless of context. This is an interpretive possibility, not a settled trait.`]));
+    sections.push(section('Strength, shadow and integration', ['A possible strength',
+      `Expressed through ${sign[3]}, ${fact.body} can support ${planetaryDynamics[fact.body][0]}${area ? ` in matters of ${area[1]}` : ''}. This is the particular resource that the planet’s function may find in this sign.`],
+      ['A possible shadow', `The same combination can lean toward ${planetaryDynamics[fact.body][1]}. ${sign[2]} This tension belongs to the relationship between the planetary function and the sign’s strategy, rather than to a fixed judgement about the person.`],
+      ['Integration', `A more flexible expression can keep ${planetaryDynamics[fact.body][0]} while noticing when ${planetaryDynamics[fact.body][1]}. ${area ? `In the ${area[0].toLowerCase()} house, this means bringing the insight to ${area[1]}.` : 'The specific life setting remains open until a house can be calculated.'}`]));
+    const decan = placementDecan(fact);
+    if (decan) sections.push(section(`${fact.sign} · decan ${decan.number}`, ['Degree and emphasis',
+      `At ${fact.degree.toFixed(2)}° of ${fact.sign}, this placement falls in the ${decan.number === 1 ? 'first' : decan.number === 2 ? 'second' : 'third'} decan (${(decan.number - 1) * 10}°–${decan.number * 10}°). A decan is one of three ten-degree subdivisions of a zodiac sign. In this reading convention, it shades ${fact.sign}'s expression toward ${decan.expression}. It refines the sign interpretation; it does not replace the planet, house or measured aspects.`]));
     const connections = (model.aspects ?? []).filter(({ bodies }) => bodies?.includes(fact.body));
     if (connections.length) sections.push(section('Aspects modifying this placement', ...connections.map((aspect) =>
       [aspect.label, `This calculated ${aspect.type} connects ${aspect.bodies.join(' and ')}${Number.isFinite(aspect.orb) ? ' within ' + aspect.orb.toFixed(2) + '° of exact' : ''}. It modifies how the planetary functions are read together; it is not established merely by their signs.`])));
