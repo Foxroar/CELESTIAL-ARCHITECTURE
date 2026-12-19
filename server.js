@@ -27,6 +27,7 @@ const assets = {
   '/celestial-orbit.webp': ['celestial-orbit.webp', 'image/webp'],
   '/styles.css': ['styles.css', 'text/css'],
   '/chronosphere-nebula.webp': ['chronosphere-nebula.webp', 'image/webp'],
+  '/inner-star.webp': ['inner-star.webp', 'image/webp'],
   '/basalt.webp': ['basalt.webp', 'image/webp'],
 };
 
