@@ -13,7 +13,7 @@ function paintWheel(canvas, profiles, aspect, reference = 'A') {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const referenceChart = profiles.find(({ person }) => person === reference);
   const asc = referenceChart?.points.find(({ id }) => id.endsWith('-ascendant'));
-  const view = { rotation: asc ? (270 - asc.longitude + 360) % 360 : 0, tilt: 0 };
+  const view = { rotation: asc ? (270 + asc.longitude) % 360 : 0, tilt: 0 };
   const signs = ['ARI','TAU','GEM','CAN','LEO','VIR','LIB','SCO','SAG','CAP','AQU','PIS'];
   ctx.font = '12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (let degree = 0; degree < 360; degree += 5) {

@@ -41,7 +41,7 @@ export function getChronosphereGeometry(chart) {
 }
 
 export function projectLongitude(longitude, radius, { rotation, tilt }, offset = 0) {
-  const angle = (longitude + rotation - 90) * rad;
+  const angle = (-longitude + rotation - 90) * rad;
   return {
     x: center + Math.cos(angle) * radius,
     y: center + Math.sin(angle) * radius * Math.cos(tilt * rad) + offset,
@@ -60,7 +60,7 @@ function line(ctx, points, color, width = 1, closed = false) {
 }
 
 function ring(ctx, radius, view, offset, color, width = 1, from = 0, to = 360) {
-  const start = (from + view.rotation - 90) * rad;
+  const start = (-from + view.rotation - 90) * rad;
   const height = radius * Math.cos(view.tilt * rad);
   const middle = center + offset;
   ctx.beginPath();
@@ -69,7 +69,7 @@ function ring(ctx, radius, view, offset, color, width = 1, from = 0, to = 360) {
     ctx.ellipse(center, middle, radius, height, 0, Math.PI, Math.PI * 2);
     ctx.closePath();
   } else {
-    ctx.ellipse(center, middle, radius, height, 0, start, start + (to - from) * rad);
+    ctx.ellipse(center, middle, radius, height, 0, start, start - (to - from) * rad, true);
   }
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
@@ -403,7 +403,7 @@ export function chartPointAt(point, model, sectors, view) {
   const rx = point.x - center;
   const ry = (point.y - center - offset) / Math.cos(view.tilt * rad);
   const radius = Math.hypot(rx, ry);
-  const angle = ((Math.atan2(ry, rx) / rad + 90 - view.rotation) % 360 + 360) % 360;
+  const angle = ((view.rotation - 90 - Math.atan2(ry, rx) / rad) % 360 + 360) % 360;
   if (radius >= 213 && radius <= 248) return model.signs[Math.floor(angle / 30)];
   if (Math.abs(radius - 202) <= 10) {
     const house = sectors.find(({ kind, longitude }) => kind === 'house' && angle >= longitude && angle < longitude + 30);
@@ -439,7 +439,7 @@ export function planChronosphere(chart, result) {
   const aspect = path ? model.aspects.find(({ id }) => id === path.connectionId) :
     [...model.aspects].sort((a, b) => attention(b) - attention(a) || a.orb - b.orb)[0];
   const ascendant = chart.facts.find(({ id, longitude }) => id === 'ascendant' && Number.isFinite(longitude));
-  const view = { rotation: ascendant ? (270 - ascendant.longitude + 360) % 360 : 0,
+  const view = { rotation: ascendant ? (270 + ascendant.longitude) % 360 : 0,
     tilt: 0, separation: 0, aspects: model.aspects.length ? 1 : 0, imprint: 0 };
   const phases = [{
     title: 'Natal foundation',

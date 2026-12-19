@@ -143,3 +143,17 @@ test('planet exploration includes only its calculated connections, closest aspec
   assert.deepEqual(planetSequence(pluto, [wide, other, tight], [pattern]), [pluto, tight, wide, pattern]);
   assert.deepEqual(planetSequence(pluto, [other], []), [pluto]);
 });
+
+test('zodiac bearings increase counterclockwise with Ascendant fixed at nine o’clock', () => {
+  const view = { rotation: (270 + 195) % 360, tilt: 0, separation: 0 };
+  const asc = projectLongitude(195, 200, view);
+  const following = projectLongitude(225, 200, view);
+  assert.ok(Math.abs(asc.x - 100) < 1e-8 && Math.abs(asc.y - 300) < 1e-8);
+  assert.ok(following.y > asc.y, 'Following houses move below the left-hand Ascendant');
+  const houses = Array.from({ length: 12 }, (_, i) => ({ id: 'house-' + (i+1), kind:'house', number:i+1, longitude:(180+i*30)%360 }));
+  const model = { points:[], signs:[], aspects:[] };
+  for (const house of houses) {
+    const hit = chartPointAt(projectLongitude(house.longitude+15,202,view),model,houses,view);
+    assert.equal(hit.id,house.id);
+  }
+});

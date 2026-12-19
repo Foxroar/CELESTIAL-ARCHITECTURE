@@ -51,3 +51,16 @@ test('unknown time never invents degrees, houses or a decan; illustrations get n
   const fact={id:'p',kind:'calculated',body:'Sun',sign:'Aries',degree:29.99999,label:'Sun in Aries'};
   assert.match(compassInscription({...theme,focusId:'p'},{sourceReferences:[fact]}).lines[0],/29° 59′/);
 });
+
+test('stellium study states shared context once and gives every member a distinct contribution', async () => {
+  const { reading } = await natalSynopsis(calculateNatalChart({date:'1979-10-28',time:'04:23',timeZone:'America/New_York',coordinates:{latitude:27.64,longitude:-80.4}}));
+  const theme = reading.themes.find(({focusId})=>focusId.startsWith('pattern-sign-cluster'));
+  const study = compassStudy(theme,reading);
+  const strength = study.groups[0];
+  assert.equal(strength.items.filter(({title})=>title==='Scorpio · shared expression').length,1);
+  const paragraphs = strength.items.filter(({title})=>/^(Sun|Mercury|Venus|Uranus) in Scorpio · House 2$/.test(title)).map(({text})=>text);
+  assert.equal(paragraphs.length,4);
+  assert.equal(new Set(paragraphs).size,4);
+  assert.ok(paragraphs.every(text=>!text.includes('Expressed through')&&!text.includes('This is the particular resource')));
+  assert.equal(study.foundations.length,0,'A stellium is not a two-planet aspect');
+});
