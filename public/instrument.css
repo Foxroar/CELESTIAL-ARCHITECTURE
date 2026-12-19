@@ -422,7 +422,7 @@ body.workspace-app {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: linear-gradient(0deg, #06122159, #07132422), url("/observatory.webp") center / cover, #091827;
+  background: linear-gradient(0deg, #06122159, #07132422), url("/observatory-alchemical.webp") center / cover, #091827;
   --inlay: #b8e3e0;
 }
 .stone-workspace::before, .stone-workspace::after { display: none; }
@@ -690,3 +690,17 @@ body.workspace-app {
 @media (prefers-reduced-motion: reduce) {
   #forge *, #forge *::before, #forge *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Chart geometry leads; its explanation, patterns and timekeeping context follow. */
+#natal-chart:has(#chronosphere:not([hidden])) > .natal-chart-heading {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+#natal-chart .chronosphere-frame { width: min(100%, 82dvh); }
+#natal-chart .chronosphere-options { padding: 1.4rem; background: #0b1927ef; border: 1px solid #bd9b6350; border-radius: .5rem; }
+#natal-chart #chart-pattern, #extra-hour-of-night { margin-top: 1.25rem; }
+.learn-module-section { border-top: 1px solid #b49a6240; margin-top: 1.7rem; padding-top: 1rem; }
+.learn-module-section p { line-height: 1.8; }
+.synastry-synthesis { margin: 1.5rem 0; }
+.synastry-synthesis > p { line-height: 1.85; max-width: 78ch; }
+.synastry-summary { border-top: 1px solid #b49a6260; padding-top: 1rem; margin-top: 1.5rem; }
+.synastry-summary li { margin-block: .65rem; line-height: 1.7; }

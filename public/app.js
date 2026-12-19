@@ -23,7 +23,7 @@ const routes = {
   '#entrance': ['entrance', '#entrance-title'],
   '#birth-details': ['entrance', '#birth-details-title'],
   '#natal-chart': ['natal-chart', '#natal-title'],
-  '#chronosphere': ['natal-chart', '#chronosphere-title'],
+  '#chronosphere': ['natal-chart', '#chronosphere'],
   '#natal-reading': ['natal-reading', '#natal-reading-title'],
   '#natal-placements': ['natal-reading', '#natal-placements'],
   '#learn': ['learn', '#learn-title'],
@@ -962,7 +962,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     portraitPanels.clear();
     const themes = result.reading.themes;
     const patternThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart pattern');
-    const pattern = patternThemes[0];
+    const pattern = patternThemes.find(({ focusId }) => chart.facts.some(({ id, type }) => id === focusId && type === 'sign-cluster')) ?? patternThemes[0];
     if (pattern) {
       leadingPattern = chart.facts.find(({ id, kind }) => id === pattern.focusId && kind === 'pattern');
       if (leadingPattern) {

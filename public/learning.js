@@ -34,14 +34,14 @@ export function mountLearning(root) {
 
   function renderMenu() {
     const count = activeTrack.lessons.filter(({ id }) => complete.has(id)).length;
-    progress.textContent = `${count} of ${activeTrack.lessons.length} lessons complete`;
+    progress.textContent = `${count} of ${activeTrack.lessons.length} modules read`;
     for (const button of tracks.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.track === activeTrack.id));
     }
     const items = activeTrack.lessons.map((lesson) => {
       const button = element('button', lesson.title, { type: 'button', 'aria-controls': content.id });
       if (lesson === activeLesson) button.setAttribute('aria-current', 'step');
-      if (complete.has(lesson.id)) button.append(element('span', 'Completed', { class: 'learn-done' }));
+      if (complete.has(lesson.id)) button.append(element('span', 'Read', { class: 'learn-done' }));
       button.addEventListener('click', () => openLesson(lesson));
       const row = element('li');
       row.append(button);
@@ -67,46 +67,27 @@ export function mountLearning(root) {
     activeLesson = lesson;
     renderMenu();
     const title = element('h3', lesson.title, { tabindex: '-1' });
-    const practice = element('section', undefined, { class: 'learn-practice' });
-    practice.append(element('h4', 'Try it'), element('p', lesson.practice));
-    if (lesson.link && doc.getElementById(lesson.link[1].slice(1))) {
-      practice.append(element('a', lesson.link[0], { href: lesson.link[1] }));
+    content.replaceChildren(title, element('p', lesson.concept));
+    for (const part of lesson.sections ?? []) {
+      const section = element('section', undefined, { class: 'learn-module-section' });
+      section.append(element('h4', part.title), ...part.paragraphs.map((text) => element('p', text)));
+      content.append(section);
     }
-
-    const form = element('form');
-    const questions = element('fieldset');
-    questions.append(element('legend', lesson.check.prompt));
-    lesson.check.choices.forEach((choice, index) => {
-      const label = element('label', undefined, { class: 'learn-choice' });
-      label.append(element('input', undefined, { type: 'radio', name: 'answer', value: index, required: '' }),
-        element('span', choice));
-      questions.append(label);
-    });
+    if (lesson.link && doc.getElementById(lesson.link[1].slice(1))) {
+      content.append(element('a', lesson.link[0], { href: lesson.link[1] }));
+    }
     const actions = element('div', undefined, { class: 'workspace-actions' });
-    actions.append(element('button', 'Check answer', { type: 'submit', class: 'primary' }));
+    const done = element('button', complete.has(lesson.id) ? 'Read' : 'Mark as read', { type: 'button', class: 'primary' });
+    const feedback = element('p', '', { role: 'status', class: 'learn-feedback' });
+    done.addEventListener('click', () => { feedback.textContent = 'Module marked as read.'; markComplete(lesson, feedback); done.textContent = 'Read'; });
+    actions.append(done);
     const next = activeTrack.lessons[activeTrack.lessons.indexOf(lesson) + 1];
     if (next) {
-      const button = element('button', 'Next lesson', { type: 'button' });
+      const button = element('button', 'Next module', { type: 'button' });
       button.addEventListener('click', () => openLesson(next));
       actions.append(button);
     }
-    const feedback = element('p', '', { role: 'status', class: 'learn-feedback' });
-    form.append(questions, actions, feedback);
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const selected = form.querySelector('input:checked');
-      if (!selected) return;
-      if (Number(selected.value) !== lesson.check.correct) {
-        feedback.textContent = 'Try again. ' + lesson.check.hint;
-        return;
-      }
-      feedback.textContent = 'Correct. ' + lesson.check.explanation;
-      markComplete(lesson, feedback);
-    });
-    form.addEventListener('change', () => { feedback.textContent = ''; });
-
-    content.replaceChildren(title, element('p', lesson.concept), element('h4', 'Worked example'),
-      element('p', lesson.example), practice, form);
+    content.append(actions, feedback);
     for (const source of lesson.sources ?? []) {
       const citation = element('p', 'Interpretive source · ');
       citation.append(element('a', 'Astro Finesse · ' + source.title, { href: 'https://youtu.be/' + source.video }));
