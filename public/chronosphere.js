@@ -504,6 +504,28 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   const innerArtwork = ctx ? new win.Image() : null;
   const abort = new win.AbortController();
   const listen = (element, event, handler) => element.addEventListener(event, handler, { signal: abort.signal });
+  const guide = root.querySelector('.planet-guide');
+  const sideBySide = win.matchMedia('(min-width: 48rem)');
+  const fitGuide = () => { guide.open = sideBySide.matches; };
+  fitGuide();
+  listen(sideBySide, 'change', fitGuide);
+  for (const holder of guide.querySelectorAll('[data-legend-glyph]')) {
+    const body = holder.dataset.legendGlyph;
+    const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.style.color = planetColors[body];
+    const path = doc.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d', planetGlyphs[body]);
+    svg.append(path);
+    if (body === 'Sun') {
+      const core = doc.createElementNS(svg.namespaceURI, 'circle');
+      core.setAttribute('cx', '12');
+      core.setAttribute('cy', '12');
+      core.setAttribute('r', '1.55');
+      svg.append(core);
+    }
+    holder.replaceChildren(svg);
+  }
   let still = 0;
   let sequence = [];
   let sequenceIndex = 0;
