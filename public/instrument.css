@@ -617,10 +617,13 @@ body.workspace-app {
   width: 76%;
   aspect-ratio: 1;
   left: 50%;
-  top: 56%;
+  top: 48%;
   transform: translate(-50%, -50%);
   background: url('/inner-star.webp') center / contain no-repeat;
   opacity: .24;
   pointer-events: none;
   z-index: -1;
 }
+
+.compass-reading-paragraph { max-width: 65ch; line-height: 1.8; margin-block: 1.15rem; }
+.compass-symbolic-note { color: var(--muted); font-size: .85rem; }
