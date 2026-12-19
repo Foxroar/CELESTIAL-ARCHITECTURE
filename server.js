@@ -18,6 +18,8 @@ const assets = {
   '/house-insights.js': ['house-insights.js', 'text/javascript'],
   '/placement-definitions.js': ['placement-definitions.js', 'text/javascript'],
   '/point-reading.js': ['point-reading.js', 'text/javascript'],
+  '/compass-study.js': ['compass-study.js', 'text/javascript'],
+  '/alchemical-compass.svg': ['alchemical-compass.svg', 'image/svg+xml'],
   '/reading-practice.js': ['reading-practice.js', 'text/javascript'],
   '/convergence.js': ['convergence.js', 'text/javascript'],
   '/chronosphere.js': ['chronosphere.js', 'text/javascript'],

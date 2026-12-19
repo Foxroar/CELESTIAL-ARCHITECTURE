@@ -1,4 +1,5 @@
-import { developmentSections, compassNarrative } from './reading-practice.js';
+import { compassInscription, compassStudy } from './compass-study.js';
+import { developmentSections } from './reading-practice.js';
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
 import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
@@ -144,6 +145,29 @@ function renderCompass() {
   }
   const theme = reading.themes.find((item) => (item.focusId ?? item.title) === compassFocus.value) ?? reading.themes[0];
   compassPreferences.hidden = false;
+  const inscription = compassInscription(theme, reading);
+  $('#compass-inscription').replaceChildren(
+    element('p', inscription.illustrative ? 'Illustrated pattern' : 'Selected chart context', { class: 'eyebrow' }),
+    element('p', inscription.title, { class: 'compass-inscription-title' }),
+    ...inscription.lines.map((line) => element('p', line, { class: 'compass-inscription-detail' })),
+  );
+  const study = compassStudy(theme, reading);
+  const studySections = study.groups.map((group) => {
+    const section = element('section', undefined, { id: 'compass-' + group.id, class: 'compass-study-section', 'aria-labelledby': 'compass-' + group.id + '-title' });
+    section.append(element('p', group.subtitle, { class: 'eyebrow' }),
+      element('h4', group.title, { id: 'compass-' + group.id + '-title', tabindex: '-1' }),
+      element('p', group.narrative, { class: 'compass-reading-paragraph' }));
+    for (const item of group.items) section.append(element('h5', item.title), element('p', item.text));
+    return section;
+  });
+  const foundations = element('section', undefined, { class: 'compass-foundations' });
+  if (study.foundations.length) {
+    foundations.append(element('h4', 'Understand the astrology'));
+    for (const section of study.foundations) {
+      foundations.append(element('h5', section.title));
+      for (const [, text] of section.items) foundations.append(element('p', text));
+    }
+  }
   const details = element('details');
   details.append(element('summary', 'Sources'));
   for (const source of reading.sourceReferences.filter((source) => theme.evidenceReferences.includes(source.id))) {
@@ -151,11 +175,18 @@ function renderCompass() {
     if (source.url) entry.append(' ', element('a', 'Read the reference', { href: source.url }));
     details.append(entry);
   }
+  for (const source of study.sources) {
+    const entry = element('p', source.label + '. ' + (source.description ?? ''));
+    if (source.url) entry.append(' ', element('a', 'Read the reference', { href: source.url }));
+    details.append(entry);
+  }
+  if (study.foundations.length) details.append(element('p', 'Placement definitions and the compass engraving are original editorial work. Decan emphases use the app’s stated reading convention. The engraving is symbolic; the inscription reports available calculated facts.'));
   details.append(element('p', theme.uncertainty));
   themePanel.replaceChildren(
     element('h3', theme.title),
     element('p', theme.revelation, { class: 'compass-chart-detail' }),
-    ...compassNarrative(theme, reading).map((text) => element('p', text, { class: 'compass-reading-paragraph' })),
+    ...studySections,
+    ...(study.foundations.length ? [foundations] : []),
     element('p', 'A symbolic reflection to compare with your own experience.', { class: 'compass-symbolic-note' }),
     details,
     element('a', 'Reflect on this in your Garden', { href: '#garden', class: 'compass-garden-link' }),
@@ -171,6 +202,14 @@ function renderCompass() {
 }
 
 compassFocus.addEventListener('change', renderCompass);
+for (const button of document.querySelectorAll('[data-compass-jump]')) {
+  button.addEventListener('click', () => {
+    const target = $('#compass-' + button.dataset.compassJump + '-title');
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: 'auto', block: 'start' });
+  });
+}
 
 function selectCompassFocus(id) {
   if (!natalCompass?.reading.themes.some(({ focusId }) => focusId === id)) return;
