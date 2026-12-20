@@ -205,6 +205,16 @@ function drawNatalRing(ctx, model, view) {
   }
 }
 
+// Before intake, show the instrument without implying any personal placements.
+export function drawOpeningWheel(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const view = { rotation: -90, tilt: 0, separation: 0 };
+  ctx.setTransform(canvas.width / size, 0, 0, canvas.height / size, 0, 0);
+  drawHousing(ctx);
+  drawNatalRing(ctx, { signBands: [] }, view);
+}
+
 function drawAspects(ctx, model, view, selected) {
   const offset = 0;
   const points = new Map(model.points.map(({ body, longitude }) =>

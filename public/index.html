@@ -13,7 +13,7 @@
   <a class="skip" href="#content">Skip to content</a>
   <div class="stone-workspace">
   <header class="site-header">
-    <a class="wordmark" href="#entrance">Celestial Architecture</a>
+    <a class="wordmark" href="#natal-chart">Celestial Architecture</a>
     <nav class="workspace-nav" aria-label="Workspace">
       <a href="#birth-details">Birth</a>
       <a href="#natal-chart">Chart</a>
@@ -154,14 +154,17 @@
     </section>
     <section id="natal-chart" class="room" data-workspace="natal-chart" aria-labelledby="natal-title">
       <div class="section-heading natal-chart-heading">
-        <h2 id="natal-title" tabindex="-1">Your natal chart</h2>
+        <h2 id="natal-title" tabindex="-1">Chronosphere</h2>
       </div>
-      <div class="panel workspace-empty" data-chart-empty>
-        <p>Enter your birth details to calculate your chart, or explore a sample.</p>
-        <div class="workspace-actions">
-          <a class="button primary" href="#birth-details">Enter birth details</a>
-          <button type="button" data-chart-sample>Open sample chart</button>
-        </div>
+      <div class="chronosphere-welcome" data-chart-empty>
+        <canvas id="opening-wheel" width="1000" height="1000" role="img" aria-label="Chronosphere zodiac wheel awaiting your birth details"></canvas>
+        <a class="natal-orb-action" href="#birth-details" aria-labelledby="orb-title" aria-describedby="orb-hint">
+          <span class="orb-caption"><strong id="orb-title">Create your natal chart</strong>
+            <span id="orb-hint">Enter your birth date, time and place.</span>
+          </span>
+          <span class="natal-orb" aria-hidden="true">✧</span>
+        </a>
+        <button class="sample-link" type="button" data-chart-sample>Open sample chart</button>
         <p class="sample-status" data-sample-status role="status"></p>
       </div>
       <section id="chronosphere" class="chronosphere" aria-labelledby="chronosphere-title" hidden>
