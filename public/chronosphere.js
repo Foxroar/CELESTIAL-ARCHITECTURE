@@ -5,6 +5,21 @@ const center = size / 2;
 const rad = Math.PI / 180;
 const zodiac = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
   'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+// Upright zodiac engravings in a common 24-unit square.
+const zodiacEngravings = {
+  Aries: 'M12 21C12 12 9 3 5 3S1 10 6 11M12 21C12 12 15 3 19 3S23 10 18 11',
+  Taurus: 'M5 2Q7 9 12 9T19 2M19 15a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
+  Gemini: 'M4 3Q12 7 20 3M4 21Q12 17 20 21M8 5v14M16 5v14',
+  Cancer: 'M3 10C6 3 16 2 21 6M11 9a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M21 14C18 21 8 22 3 18M20 15a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+  Leo: 'M9 14a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M8 12C4 6 8 1 13 3S18 9 15 14C11 21 17 24 22 17',
+  Virgo: 'M2 6Q5 1 5 7V18M5 7Q10 0 10 7V18M10 7Q15 0 15 7V14Q15 19 22 21M15 10Q22 2 21 10T12 21',
+  Libra: 'M2 20H22M2 15H9C3 11 6 4 12 4S21 11 15 15H22',
+  Scorpio: 'M2 6Q5 1 5 7V18M5 7Q10 0 10 7V18M10 7Q15 0 15 7V15Q15 22 22 17M18 16L22 17 21 21',
+  Sagittarius: 'M3 21L20 4M12 4H20V12M5 10L14 19',
+  Capricorn: 'M2 6Q4 2 6 8L9 17 13 3C13 13 15 20 20 16S17 9 14 14Q11 20 7 22',
+  Aquarius: 'M2 10L6 6 8 10 12 6 14 10 18 6 20 10 23 7M2 17L6 13 8 17 12 13 14 17 18 13 20 17 23 14',
+  Pisces: 'M3 2Q14 12 3 22M21 2Q10 12 21 22M4 12H20',
+};
 const planetGlyphs = {
   Sun: 'M20 12a8 8 0 1 0-16 0 8 8 0 1 0 16 0',
   Moon: 'M17.5 3.7A9 9 0 1 0 17.5 20.3 9.4 9.4 0 0 1 17.5 3.7Z',
@@ -152,20 +167,52 @@ function drawNatalRing(ctx, model, view) {
   for (const band of model.signBands) {
     ring(ctx, 221, view, offset, '#e8bb7d9e', 12, band * 30 + 2, (band + 1) * 30 - 2);
   }
-  for (let degree = 0; degree < 360; degree += 3) {
+  for (let degree = 0; degree < 360; degree += 1) {
     const major = degree % 30 === 0;
-    const start = projectLongitude(degree, major ? 210 : 228, view, offset);
+    const decan = degree % 10 === 0;
+    const start = projectLongitude(degree, major ? 210 : decan ? 218 : degree % 5 === 0 ? 225 : 232, view, offset);
     const end = projectLongitude(degree, 237, view, offset);
-    line(ctx, [start, end], major ? '#d8ad72a8' : '#bf9b6859');
+    line(ctx, [start, end], major ? '#eac891' : decan ? '#d8ad72d0' : '#bf9b6859', decan ? 1.4 : .7);
   }
-  ctx.font = '600 15px Georgia, serif';
+  ctx.font = '17px serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f7d9a5';
   for (const [index, sign] of zodiac.entries()) {
     const { x, y } = projectLongitude(index * 30 + 15, 219, view, offset);
-    ctx.fillText(sign.slice(0, 3).toUpperCase(), x, y);
+    ctx.save();
+    ctx.translate(x, y);
+    dot(ctx, { x: 0, y: 0 }, 10, '#131722');
+    if (typeof Path2D === 'function') {
+      ctx.scale(.75, .75);
+      ctx.translate(-12, -12);
+      ctx.strokeStyle = '#ffe4af';
+      ctx.lineWidth = 1.9;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke(new Path2D(zodiacEngravings[sign]));
+    } else {
+      ctx.fillStyle = '#ffe4af';
+      ctx.fillText(String.fromCodePoint(0x2648 + index) + '\uFE0E', 0, 0);
+    }
+    ctx.restore();
   }
+  ctx.font = '9px sans-serif';
+  ctx.fillStyle = '#e5c99ab8';
+  for (let degree = 0; degree < 360; degree += 10) {
+    const mark = projectLongitude(degree + 1.5, 242, view, offset);
+    ctx.fillText(String(degree % 30) + '°', mark.x, mark.y);
+  }
+}
+
+// Before intake, show the instrument without implying any personal placements.
+export function drawOpeningWheel(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const view = { rotation: -90, tilt: 0, separation: 0 };
+  ctx.setTransform(canvas.width / size, 0, 0, canvas.height / size, 0, 0);
+  drawHousing(ctx);
+  drawNatalRing(ctx, { signBands: [] }, view);
 }
 
 function drawAspects(ctx, model, view, selected) {
