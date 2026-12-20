@@ -560,7 +560,7 @@ function showBirthFace(index, { open = true } = {}) {
 
 function refreshBirthProgress() {
   const complete = [birthDate.validity.valid, unknownBirthTime.checked || birthTime.validity.valid,
-    manualZone.hidden ? Boolean(selectedPlace) : Boolean(zoneInput.value.trim())];
+    manualZone.hidden ? Boolean(selectedPlace) : validManualZone(zoneInput.value.trim())];
   turnButtons.forEach((button, index) => {
     button.toggleAttribute('data-complete', complete[index]);
     button.setAttribute('aria-label', ['Date', 'Time', 'Place'][index] + (complete[index] ? ', entered' : ', awaiting entry'));
@@ -797,8 +797,10 @@ function startBirthRequest(message) {
 function setManualZone(enabled) {
   manualZone.hidden = !enabled;
   useZone.setAttribute('aria-expanded', String(enabled));
+  useZone.textContent = enabled ? 'Return to birthplace search' : 'Enter time zone manually';
   birthPlace.required = !enabled;
   zoneInput.required = enabled;
+  if (enabled) renderZoneChoices();
   refreshBirthProgress();
 }
 
@@ -1136,10 +1138,11 @@ function collectBirthInput() {
     return;
   }
   const timeZone = manualZone.hidden ? selectedPlace?.timeZone : zoneInput.value.trim();
-  if (!timeZone) {
+  if (!timeZone || (!manualZone.hidden && !validManualZone(timeZone))) {
     birthStatus.textContent = manualZone.hidden
       ? 'Choose a matching birthplace from the suggestions, or enter the time zone manually.'
-      : 'Enter the time zone at your birthplace to continue.';
+      : 'Choose a complete time zone from the matches below. A letter or city alone is not a time zone.';
+    if (!manualZone.hidden) $('#birth-zone-status').textContent = birthStatus.textContent;
     (manualZone.hidden ? birthPlace : zoneInput).focus();
     return;
   }
@@ -1227,13 +1230,33 @@ $('#birth-edit').addEventListener('click', () => {
 });
 
 zoneInput.addEventListener('input', () => {
+  renderZoneChoices();
   refreshBirthProgress();
   cancelBirthRequest();
   if (!primaryForm) clearChart();
   birthStatus.textContent = '';
 });
-for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
-  $('#birth-zone-list').append(element('option', undefined, { value: zone }));
+function validManualZone(value) {
+  if (!/^(?:UTC|[A-Za-z0-9_+.-]+(?:\/[A-Za-z0-9_+.-]+)+)$/.test(value)) return false;
+  try { new Intl.DateTimeFormat('en', { timeZone: value }); return true; } catch { return false; }
+}
+function renderZoneChoices() {
+  const list = $('#birth-zone-list');
+  list.replaceChildren();
+  const query = zoneInput.value.trim().toLowerCase().replaceAll('_', ' ');
+  const zones = ['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/London'])];
+  const matches = query.length >= 2 ? zones.filter(zone => zone.toLowerCase().replaceAll('_', ' ').includes(query)) : [];
+  $('#birth-zone-status').textContent = validManualZone(zoneInput.value.trim()) ? 'Time zone ready: ' + zoneInput.value.trim() : query.length < 2 ? 'Type at least two letters to find a time zone.' : matches.length ? 'Tap the matching time zone.' : 'No matching zone. Try a zone city such as New York, or return to birthplace search.';
+  for (const zone of matches.slice(0, 8)) {
+    const button = element('button', zone.replaceAll('_', ' '), { type: 'button' });
+    button.addEventListener('click', () => {
+      zoneInput.value = zone;
+      zoneInput.dispatchEvent(new Event('input', { bubbles: true }));
+      list.replaceChildren();
+      $('#birth-submit').focus({ preventScroll: true });
+    });
+    list.append(button);
+  }
 }
 birthForm.addEventListener('input', ({ target }) => {
   if (![birthDate, birthTime, birthHour, birthMinute, unknownBirthTime, approximateBirthTime, ...birthPeriods].includes(target)) return;

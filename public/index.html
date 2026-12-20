@@ -103,9 +103,11 @@
             <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone manually</button>
             <div id="birth-manual-zone" hidden>
               <label for="birth-zone">Birthplace time zone</label>
-              <input id="birth-zone" type="text" list="birth-zone-list" maxlength="80" placeholder="America/New_York"
-                spellcheck="false" autocapitalize="off">
-              <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
+              <input id="birth-zone" type="text" maxlength="80" placeholder="Search a zone city, e.g. New York"
+                spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="birth-zone-help birth-zone-status">
+              <small id="birth-zone-help">Search a city used in a time-zone name, then tap a match. For example, New York uses America/New_York. A manual zone alone cannot calculate houses or the Ascendant; use birthplace search for a full chart.</small>
+              <div id="birth-zone-list" aria-label="Matching time zones"></div>
+              <p id="birth-zone-status" role="status"></p>
             </div>
             <button id="birth-submit" type="submit" class="primary" disabled>Calculate chart</button>
           </div>
