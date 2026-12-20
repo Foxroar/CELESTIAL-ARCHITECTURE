@@ -724,3 +724,18 @@ body.workspace-app {
 #forge .compass-study-nav button[data-compass-jump="integration"][aria-pressed="true"] { border-color: #b3d5c5; background: linear-gradient(135deg, #35534b, #17242e); }
 #forge .compass-read-section { display: block; margin: .5rem auto; padding: .65rem 1rem; min-height: 44px; background: transparent; border-color: #ae8c514f; color: #e7d2ac; }
 .compass-study-section.compass-section-selected { border-top-color: #e4c78b; }
+/* Birth entry leads, with a sample sphere available below it. */
+.stone-workspace .entrance { display: flex; flex-direction: column; align-items: center; }
+.stone-workspace .entrance-copy { order: 2; margin: 2rem auto; text-align: center; }
+.stone-workspace .entrance-copy h1 { font-size: 1.7rem; letter-spacing: normal; }
+#chronosphere-example { background: #0b1927dd; border-color: #ba9b634d; display: flex; flex-direction: column; align-items: center; margin: auto; }
+.sample-chart-sphere { width: min(68vw, 20rem); height: auto; display: block; }
+.chronosphere-frame { position: relative; }
+.natal-reveal-star { display: none; position: absolute; inset: 6%; border: 3px double #bd9c69; border-radius: 50%; background: radial-gradient(circle,#152437,#060e1a 75%); z-index: 2; pointer-events: none; }
+.natal-reveal-star img { position: absolute; inset: 17%; width: 66%; height: 66%; object-fit: contain; opacity: .8; }
+.natal-revealing .natal-reveal-star { display: block; animation: natal-star-reveal 1.5s ease both; }
+.natal-revealing canvas { animation: natal-chart-reveal 1.5s ease both; }
+@keyframes natal-star-reveal { 0% { opacity: 0; } 23%, 48% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes natal-chart-reveal { 0%, 48% { opacity: 0; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .natal-revealing .natal-reveal-star { display: none; } .natal-revealing canvas { animation: none; } }
+.stone-workspace[data-view="birth-details"] .entrance-copy { display: block; }
