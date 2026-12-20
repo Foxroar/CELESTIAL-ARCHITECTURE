@@ -191,6 +191,7 @@ function renderCompass() {
     details,
     element('a', 'Reflect on this in your Garden', { href: '#garden', class: 'compass-garden-link' }),
   );
+  setCompassPerspective(compassPerspective);
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
     if (!portraitPanels.has(theme.focusId)) portraitPanels.set(theme.focusId, createPortraitPanel(reading, theme));
@@ -202,14 +203,41 @@ function renderCompass() {
 }
 
 compassFocus.addEventListener('change', renderCompass);
-for (const button of document.querySelectorAll('[data-compass-jump]')) {
-  button.addEventListener('click', () => {
-    const target = $('#compass-' + button.dataset.compassJump + '-title');
-    if (!target) return;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ behavior: 'auto', block: 'start' });
-  });
+const compassPerspectives = ['strength', 'shadow', 'integration'];
+const compassStateCopy = {
+  strength: ['Strengths', 'recognize the capacity'],
+  shadow: ['Shadow', 'understand the cost'],
+  integration: ['Integration', 'hold both qualities together'],
+};
+let compassPerspective = 'integration';
+function setCompassPerspective(value) {
+  if (!compassPerspectives.includes(value)) return;
+  compassPerspective = value;
+  $('.compass-geometry').dataset.perspective = value;
+  for (const button of document.querySelectorAll('[data-compass-jump]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.compassJump === value));
+  }
+  const [label, meaning] = compassStateCopy[value];
+  const next = compassPerspectives[(compassPerspectives.indexOf(value) + 1) % 3];
+  $('#compass-cycle').setAttribute('aria-label', label + ' emblem. Show ' + compassStateCopy[next][0] + '.');
+  $('#compass-state-note').textContent = label + ' · ' + meaning + '.';
+  $('#compass-read-section').textContent = 'Read ' + label + ' ↓';
+  for (const section of document.querySelectorAll('.compass-study-section')) {
+    section.classList.toggle('compass-section-selected', section.id === 'compass-' + value);
+  }
 }
+for (const button of document.querySelectorAll('[data-compass-jump]')) {
+  button.addEventListener('click', () => setCompassPerspective(button.dataset.compassJump));
+}
+$('#compass-cycle').addEventListener('click', () => {
+  setCompassPerspective(compassPerspectives[(compassPerspectives.indexOf(compassPerspective) + 1) % 3]);
+});
+$('#compass-read-section').addEventListener('click', () => {
+  const target = $('#compass-' + compassPerspective + '-title');
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: 'auto', block: 'start' });
+});
 
 function selectCompassFocus(id) {
   if (!natalCompass?.reading.themes.some(({ focusId }) => focusId === id)) return;

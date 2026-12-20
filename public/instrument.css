@@ -704,3 +704,23 @@ body.workspace-app {
 .synastry-synthesis > p { line-height: 1.85; max-width: 78ch; }
 .synastry-summary { border-top: 1px solid #b49a6260; padding-top: 1rem; margin-top: 1.5rem; }
 .synastry-summary li { margin-block: .65rem; line-height: 1.7; }
+
+/* Three interactive perspectives on the same complete reading. */
+.compass-interactive-art { display: block; width: 100%; height: auto; }
+.compass-core-up, .compass-core-down { transform-origin: 340px 320px; transition: opacity .38s ease, transform .45s ease, filter .38s ease; }
+.compass-core-up { filter: drop-shadow(0 0 3px #efcd8b99); }
+.compass-core-down { filter: drop-shadow(0 0 3px #aebce199); }
+[data-perspective="strength"] .compass-core-down { opacity: 0; transform: scale(.82); }
+[data-perspective="shadow"] .compass-core-up { opacity: 0; transform: scale(.82); }
+.compass-core-orbit { transform-origin: 340px 320px; transition: transform .55s ease, stroke .4s ease; }
+[data-perspective="strength"] .compass-core-orbit { transform: rotate(-20deg); stroke: #edc785; }
+[data-perspective="shadow"] .compass-core-orbit { transform: rotate(20deg); stroke: #b3bfe0; }
+[data-perspective="integration"] .compass-core-orbit { stroke: #acd5c8; }
+#forge .compass-core-control { position: absolute; left: 35%; top: 34%; width: 30%; height: 32%; padding: 0; border-radius: 50%; border: 0; background: transparent; box-shadow: none; cursor: pointer; }
+#forge .compass-core-control:hover { background: #e4c78609; box-shadow: 0 0 1.2rem #c2a26722; }
+#forge .compass-core-control:focus-visible { outline: 2px solid #f3d598; outline-offset: 3px; }
+#forge .compass-study-nav button[aria-pressed="true"] { border-color: #e6c383; background: linear-gradient(135deg, #725735b0, #172b30); box-shadow: inset 0 0 0 1px #d6b67535, 0 0 .65rem #c6a16020; }
+#forge .compass-study-nav button[data-compass-jump="shadow"][aria-pressed="true"] { border-color: #b8c4e8; background: linear-gradient(135deg, #494a65, #17242e); }
+#forge .compass-study-nav button[data-compass-jump="integration"][aria-pressed="true"] { border-color: #b3d5c5; background: linear-gradient(135deg, #35534b, #17242e); }
+#forge .compass-read-section { display: block; margin: .5rem auto; padding: .65rem 1rem; min-height: 44px; background: transparent; border-color: #ae8c514f; color: #e7d2ac; }
+.compass-study-section.compass-section-selected { border-top-color: #e4c78b; }
