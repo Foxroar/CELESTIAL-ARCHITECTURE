@@ -1,4 +1,5 @@
 import { roles, signs } from './pattern-reading.js';
+import { signReadings } from './sign-reading.js';
 
 const uncertainty = 'Compare this symbolic reading with a specific experience. Keep what helps you reflect.';
 const signsSource = 'traditional-signs';
@@ -81,20 +82,6 @@ const houseScenes = [
   'finding your part in a group project', 'spending time alone after a demanding day',
 ];
 
-const signResponses = {
-  Aries: ['make the first move while others are still considering it', 'set a pace that leaves little room for a second voice'],
-  Taurus: ['give a promising idea enough time to develop', 'keep a familiar arrangement after its costs have changed'],
-  Gemini: ['ask the question that reveals a missing perspective', 'move to the next explanation before testing the first'],
-  Cancer: ['notice what would help someone feel welcome', 'assume you know what would help without asking'],
-  Leo: ['give a shared concern a clear and personal voice', 'feel responsible for carrying the whole conversation'],
-  Virgo: ['spot a small adjustment that makes the task easier', 'keep refining a detail after it has served its purpose'],
-  Libra: ['notice whose preferences have quietly shaped an agreement', 'offer a compromise before you have named your own preference'],
-  Scorpio: ['make room for a difficult subject to be discussed', 'read more into a silence than the other person intended'],
-  Sagittarius: ['put a setback in a wider context', 'reach for a larger lesson before hearing the particulars'],
-  Capricorn: ['turn an intention into a commitment others can rely on', 'hold yourself to a plan after the situation has changed'],
-  Aquarius: ['question a rule that no longer serves the group', 'move toward a new system before hearing who relies on the old one'],
-  Pisces: ['imagine a possibility that has yet to be put into words', 'take an impression as an answer before checking it'],
-};
 const placementPractices = {
   Sun: 'Name one intention before you begin. Afterward, identify the choice that best expressed it.',
   Moon: 'Name one thing that would help you feel settled. Try asking for it and notice what changes.',
@@ -111,18 +98,18 @@ const placementPractices = {
 export function placementChapter(fact, sources) {
   const house = sources.find(({ id }) => id === 'house-' + fact.house);
   const scene = house ? 'Imagine ' + houseScenes[fact.house - 1] + '. ' : '';
-  const [strength, tension] = signResponses[fact.sign];
+  const style = signReadings[fact.sign];
   return {
     focusId: fact.id, focusLabel: fact.body ? 'Planetary placement' : 'Chart angle', title: fact.label,
-    revelation: placementStyle(fact) + '.' + (house ? ` House ${fact.house} brings in ${houses[fact.house - 1]}.` : ''),
-    gift: `${scene}You might ${strength}.`,
-    shadow: `Under pressure, you might ${tension}. Think of a time when a different response was available.`,
-    blindSpot: 'A familiar way of responding may feel like the only available response. What else was possible?',
-    alchemy: 'Keep the part of the response that helps and vary one part that has become automatic.',
-    direction: [placementPractices[fact.body] ?? `In one situation involving ${house ? houses[fact.house - 1] : roles[fact.body] ?? otherRoles[fact.id]}, compare your usual response with a small alternative.`],
-    reflection: 'What did your first response protect, and what did the alternative make possible?',
+    revelation: `Traditionally, ${roles[fact.body] ?? otherRoles[fact.id]} is the function explored here. ` + placementStyle(fact) + `. ${fact.sign} combines ${style.modality.toLowerCase()} modality with ${style.element.toLowerCase()} symbolism; this is an interpretive lens, not a fixed description of you.` + (house ? ` House ${fact.house} brings in ${houses[fact.house - 1]}.` : ''),
+    gift: `${scene}${style.gift} Consider whether this describes a possibility in ${roles[fact.body] ?? otherRoles[fact.id]}.`,
+    shadow: `${style.shadow} This is a possibility to compare with your experience, not an assumed habit.`,
+    blindSpot: style.blindSpot,
+    alchemy: style.alchemy,
+    direction: [placementPractices[fact.body] ?? `In one situation involving ${house ? houses[fact.house - 1] : roles[fact.body] ?? otherRoles[fact.id]}, compare your usual response with a small alternative.`, style.practice],
+    reflection: style.reflection,
     uncertainty,
-    evidenceReferences: [fact.id, signsSource, fact.body ? 'traditional-planets' : 'traditional-angles',
+    evidenceReferences: [fact.id, signsSource, style.sourceId, fact.body ? 'traditional-planets' : 'traditional-angles',
       ...(house ? [house.id, 'traditional-houses'] : [])],
   };
 }

@@ -2,20 +2,26 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { learningTracks } from '../public/learning-lessons.js';
+import { signRulers } from '../public/learning-foundations.js';
 
-test('each learning track offers distinct lessons with usable exercises and answer keys', () => {
-  assert.deepEqual(learningTracks.map(({ id }) => id), ['beginner', 'intermediate', 'advanced']);
-  const document = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  const ids = new Set();
-  for (const track of learningTracks) {
-    assert.equal(track.lessons.length, 3);
-    for (const { id, title, concept, example, practice, link, check } of track.lessons) {
-      assert.ok(id && !ids.has(id), id);
-      ids.add(id);
-      assert.ok([title, concept, example, practice, check.prompt, check.hint, check.explanation].every((text) => text.trim()));
-      assert.ok(Number.isInteger(check.correct) && check.choices[check.correct]);
-      assert.equal(new Set(check.choices).size, check.choices.length);
-      if (link && link[1] !== '#convergence') assert.ok(document.includes('id="' + link[1].slice(1) + '"'), link[1]);
-    }
+test('teaching modules cover planets signs houses and worked synthesis without quizzes', () => {
+  const all = learningTracks.flatMap(({ lessons }) => lessons);
+  assert.equal(new Set(all.map(({id})=>id)).size, all.length);
+  for (const lesson of all) {
+    assert.ok(lesson.title && lesson.concept && lesson.sections.length);
+    assert.equal(lesson.check, undefined);
+    for (const section of lesson.sections) assert.ok(section.title && section.paragraphs.every((text)=>typeof text==='string' && text.trim()) && section.paragraphs.join(' ').length>40);
   }
+  assert.equal(all.find(({id})=>id==='planet-functions').sections.length,10);
+  assert.equal(all.find(({id})=>id==='zodiac-signs').sections.length,12);
+  assert.equal(all.find(({id})=>id==='twelve-houses').sections.length,12);
+  assert.deepEqual(signRulers.Scorpio,['Mars','Pluto']);
+  assert.deepEqual(signRulers.Aquarius,['Saturn','Uranus']);
+  const sun=all.find(({id})=>id==='sun-scorpio-second');
+  const moon=all.find(({id})=>id==='moon-aquarius-fourth');
+  assert.match(JSON.stringify(sun),/resources/); assert.match(JSON.stringify(moon),/private foundation/);
+  assert.notDeepEqual(sun.sections,moon.sections);
+  const renderer=readFileSync(new URL('../public/learning.js', import.meta.url),'utf8');
+  assert.doesNotMatch(renderer,/Check answer|type: 'radio'/);
+  assert.match(renderer,/Mark as read/);
 });

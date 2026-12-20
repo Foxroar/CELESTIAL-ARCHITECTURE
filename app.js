@@ -1,3 +1,5 @@
+import { compassInscription, compassStudy } from './compass-study.js';
+import { developmentSections } from './reading-practice.js';
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
 import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
@@ -21,7 +23,7 @@ const routes = {
   '#entrance': ['entrance', '#entrance-title'],
   '#birth-details': ['entrance', '#birth-details-title'],
   '#natal-chart': ['natal-chart', '#natal-title'],
-  '#chronosphere': ['natal-chart', '#chronosphere-title'],
+  '#chronosphere': ['natal-chart', '#chronosphere'],
   '#natal-reading': ['natal-reading', '#natal-reading-title'],
   '#natal-placements': ['natal-reading', '#natal-placements'],
   '#learn': ['learn', '#learn-title'],
@@ -33,7 +35,8 @@ const routes = {
 let activeRoute;
 
 function showWorkspace(hash, { focus = true } = {}) {
-  let route = Object.hasOwn(routes, hash) ? hash : '#entrance';
+  let route = Object.hasOwn(routes, hash) ? hash : '#birth-details';
+  if (route === '#entrance') route = '#birth-details';
   if (route === '#convergence-birth' && !canEnterSecondProfile()) {
     route = '#convergence';
     window.history.replaceState(null, '', route);
@@ -83,19 +86,10 @@ document.body.classList.add('workspace-app');
 const themePanel = $('#theme');
 const compassPreferences = $('#compass-preferences');
 const compassFocus = $('#compass-focus');
-const compassDepth = $('#compass-depth');
-const controls = [...document.querySelectorAll('[data-state]')];
-const compassGeometry = $('.compass-geometry');
-const perspectives = {
-  strength: ['Gift', 'gift', 'Strength: an upright triangle.'],
-  shadow: ['Shadow', 'shadow', 'Shadow: the same triangle inverted.'],
-  integration: ['Alchemy', 'alchemy', 'Integration: the upright and inverted triangles interlock into one illuminated form.'],
-};
 let illustration;
 let natalCompass;
 const portraitPanels = new Map();
 let illustrationError;
-let perspective = 'strength';
 
 function createPortraitPanel(reading, theme) {
   const influences = portraitInfluences(reading, theme);
@@ -147,51 +141,58 @@ function renderCompass() {
     } else themePanel.replaceChildren(element('p', 'Opening the illustration…'));
     return;
   }
-  const theme = natalCompass
-    ? reading.themes.find(({ focusId }) => focusId === compassFocus.value) ?? reading.themes[0]
-    : reading.themes[0];
-  const full = natalCompass && compassDepth.value === 'full';
-  const [label, field] = perspectives[perspective];
-  const details = element('details');
-  details.append(element('summary', full ? 'Sources' : 'Full interpretation and sources'));
-  const sections = [];
-  for (const [name, key] of [
-    ['Revelation', 'revelation'], ['Gift', 'gift'], ['Shadow', 'shadow'],
-    ['Blind spot', 'blindSpot'], ['Alchemy', 'alchemy'], ['Reflection', 'reflection'],
-  ]) {
-    sections.push(element('h4', name), element('p', theme[key]));
+  if (!natalCompass && compassFocus.options[0]?.value !== (reading.themes[0].focusId ?? reading.themes[0].title)) {
+    compassFocus.replaceChildren(...reading.themes.map((item) => element('option', item.title, { value: item.focusId ?? item.title })));
   }
-  sections.push(element('h4', 'Direction'), ...theme.direction.map((action) => element('p', action)));
-  if (!full) details.append(...sections);
-  const sources = reading.sourceReferences.filter((source) => theme.evidenceReferences.includes(source.id));
-  details.append(element('h3', 'Sources'));
-  for (const source of sources) {
-    const entry = element('p', source.label + '. ' + source.description);
+  const theme = reading.themes.find((item) => (item.focusId ?? item.title) === compassFocus.value) ?? reading.themes[0];
+  compassPreferences.hidden = false;
+  const inscription = compassInscription(theme, reading);
+  $('#compass-inscription').replaceChildren(
+    element('p', inscription.illustrative ? 'Illustrated pattern' : 'Selected chart context', { class: 'eyebrow' }),
+    element('p', inscription.title, { class: 'compass-inscription-title' }),
+    ...inscription.lines.map((line) => element('p', line, { class: 'compass-inscription-detail' })),
+  );
+  const study = compassStudy(theme, reading);
+  const studySections = study.groups.map((group) => {
+    const section = element('section', undefined, { id: 'compass-' + group.id, class: 'compass-study-section', 'aria-labelledby': 'compass-' + group.id + '-title' });
+    section.append(element('p', group.subtitle, { class: 'eyebrow' }),
+      element('h4', group.title, { id: 'compass-' + group.id + '-title', tabindex: '-1' }),
+      element('p', group.narrative, { class: 'compass-reading-paragraph' }));
+    for (const item of group.items) section.append(element('h5', item.title), element('p', item.text));
+    return section;
+  });
+  const foundations = element('section', undefined, { class: 'compass-foundations' });
+  if (study.foundations.length) {
+    foundations.append(element('h4', 'Understand the astrology'));
+    for (const section of study.foundations) {
+      foundations.append(element('h5', section.title));
+      for (const [, text] of section.items) foundations.append(element('p', text));
+    }
+  }
+  const details = element('details');
+  details.append(element('summary', 'Sources'));
+  for (const source of reading.sourceReferences.filter((source) => theme.evidenceReferences.includes(source.id))) {
+    const entry = element('p', source.label + '. ' + (source.description ?? 'Calculated chart detail.'));
     if (source.url) entry.append(' ', element('a', 'Read the reference', { href: source.url }));
     details.append(entry);
   }
+  for (const source of study.sources) {
+    const entry = element('p', source.label + '. ' + (source.description ?? ''));
+    if (source.url) entry.append(' ', element('a', 'Read the reference', { href: source.url }));
+    details.append(entry);
+  }
+  if (study.foundations.length) details.append(element('p', 'Placement definitions and the compass engraving are original editorial work. Decan emphases use the app’s stated reading convention. The engraving is symbolic; the inscription reports available calculated facts.'));
   details.append(element('p', theme.uncertainty));
-  const takeAction = element('button', 'Use this practice in The Garden', { type: 'button' });
-  takeAction.addEventListener('click', () => {
-    const input = $('#practice-text');
-    if (input.disabled) {
-      navigateWorkspace('#garden');
-      return;
-    }
-    if (input.value.trim() && !window.confirm('Replace the practice draft with this suggestion?')) return;
-    resetForm($('#practice'));
-    $('#category').value = 'Creative experiment';
-    input.value = theme.direction[0];
-    navigateWorkspace('#garden');
-    input.focus();
-  });
   themePanel.replaceChildren(
-    element('p', natalCompass ? (natalCompass.example ? 'Sample natal reading' : 'Your natal reading') : 'Illustrative reading',
-      { class: 'eyebrow' }), element('h3', theme.title),
-    element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.'),
-    ...(full ? sections : [element('h4', label), element('p', theme[field]), element('p', theme.direction[0])]),
-    takeAction, details,
+    element('h3', theme.title),
+    element('p', theme.revelation, { class: 'compass-chart-detail' }),
+    ...studySections,
+    ...(study.foundations.length ? [foundations] : []),
+    element('p', 'A symbolic reflection to compare with your own experience.', { class: 'compass-symbolic-note' }),
+    details,
+    element('a', 'Reflect on this in your Garden', { href: '#garden', class: 'compass-garden-link' }),
   );
+  setCompassPerspective(compassPerspective);
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
     if (!portraitPanels.has(theme.focusId)) portraitPanels.set(theme.focusId, createPortraitPanel(reading, theme));
@@ -203,7 +204,41 @@ function renderCompass() {
 }
 
 compassFocus.addEventListener('change', renderCompass);
-compassDepth.addEventListener('change', renderCompass);
+const compassPerspectives = ['strength', 'shadow', 'integration'];
+const compassStateCopy = {
+  strength: ['Strengths', 'recognize the capacity'],
+  shadow: ['Shadow', 'understand the cost'],
+  integration: ['Integration', 'hold both qualities together'],
+};
+let compassPerspective = 'integration';
+function setCompassPerspective(value) {
+  if (!compassPerspectives.includes(value)) return;
+  compassPerspective = value;
+  $('.compass-geometry').dataset.perspective = value;
+  for (const button of document.querySelectorAll('[data-compass-jump]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.compassJump === value));
+  }
+  const [label, meaning] = compassStateCopy[value];
+  const next = compassPerspectives[(compassPerspectives.indexOf(value) + 1) % 3];
+  $('#compass-cycle').setAttribute('aria-label', label + ' emblem. Show ' + compassStateCopy[next][0] + '.');
+  $('#compass-state-note').textContent = label + ' · ' + meaning + '.';
+  $('#compass-read-section').textContent = 'Read ' + label + ' ↓';
+  for (const section of document.querySelectorAll('.compass-study-section')) {
+    section.classList.toggle('compass-section-selected', section.id === 'compass-' + value);
+  }
+}
+for (const button of document.querySelectorAll('[data-compass-jump]')) {
+  button.addEventListener('click', () => setCompassPerspective(button.dataset.compassJump));
+}
+$('#compass-cycle').addEventListener('click', () => {
+  setCompassPerspective(compassPerspectives[(compassPerspectives.indexOf(compassPerspective) + 1) % 3]);
+});
+$('#compass-read-section').addEventListener('click', () => {
+  const target = $('#compass-' + compassPerspective + '-title');
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: 'auto', block: 'start' });
+});
 
 function selectCompassFocus(id) {
   if (!natalCompass?.reading.themes.some(({ focusId }) => focusId === id)) return;
@@ -211,16 +246,6 @@ function selectCompassFocus(id) {
   renderCompass();
 }
 
-for (const button of controls) {
-  button.addEventListener('click', () => {
-    perspective = button.dataset.state;
-    instrument.dataset.perspective = perspective;
-    compassGeometry.dataset.perspective = perspective;
-    compassGeometry.setAttribute('aria-label', perspectives[perspective][2]);
-    for (const control of controls) control.setAttribute('aria-pressed', String(control === button));
-    renderCompass();
-  });
-}
 async function loadCompass() {
   illustrationError = undefined;
   try {
@@ -374,14 +399,10 @@ const confirmBirth = $('#birth-confirm');
 const occurrencePanel = $('#birth-occurrences');
 const occurrenceOptions = $('#birth-occurrence-options');
 const birthPlace = $('#birth-place');
-const relicStage = $('.relic-stage');
-const relicOpen = $('#relic-open');
-const relicBody = $('.relic-body');
 const birthSteps = [...birthForm.querySelectorAll('[data-birth-face]')];
 const turnButtons = [...birthForm.querySelectorAll('[data-birth-turn]')];
 const nextButtons = [...birthForm.querySelectorAll('[data-birth-next]')];
 const birthFields = [birthDate, birthTime, birthPlace];
-const orientations = [[0, 0], [-90, 0], [0, -90], [0, 90]];
 const useZone = $('#birth-use-zone');
 const manualZone = $('#birth-manual-zone');
 const zoneInput = $('#birth-zone');
@@ -480,7 +501,7 @@ function setSecondProfileMode(enabled) {
   }
   $('#birth-details-title').textContent = enabled ? 'Person B’s birth details' : 'Your birth details';
   $('#comparison-entry-note').hidden = !enabled;
-  calculate.textContent = enabled ? 'Compare the charts' : 'Review birth details';
+  calculate.textContent = enabled ? 'Compare the charts' : 'Calculate chart';
   entryMode.hidden = enabled;
   approximateBirthTime.closest('label').hidden = enabled;
 }
@@ -527,23 +548,23 @@ let reviewedInput;
 
 function showBirthFace(index, { open = true } = {}) {
   if ((!quickEntry && index !== 2) || !open || index === 3) placeSearch.hide();
-  const [pitch, yaw] = orientations[index];
   currentFace = index;
   openFace = open ? index : null;
   $('#birth-privacy').hidden = !open;
-  const face = birthSteps[index];
-  const title = ['birth date', 'birth time', 'birthplace', 'birth details'][index];
-  relicOpen.setAttribute('aria-label', (open ? 'Close ' : 'Open ') + title);
-  relicOpen.setAttribute('aria-controls', face.id);
-  relicOpen.setAttribute('aria-expanded', String(open));
-  relicStage.toggleAttribute('data-open', open);
-  relicStage.dataset.face = birthSteps[index].dataset.birthFace;
-  relicBody.style.setProperty('--pitch', pitch + 'deg');
-  relicBody.style.setProperty('--yaw', yaw + 'deg');
   birthSteps.forEach((step, i) => {
     step.hidden = quickEntry && open && index < 3 ? i === 3 : i !== openFace;
   });
   turnButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === openFace)));
+  refreshBirthProgress();
+}
+
+function refreshBirthProgress() {
+  const complete = [birthDate.validity.valid, unknownBirthTime.checked || birthTime.validity.valid,
+    manualZone.hidden ? Boolean(selectedPlace) : Boolean(zoneInput.value.trim())];
+  turnButtons.forEach((button, index) => {
+    button.toggleAttribute('data-complete', complete[index]);
+    button.setAttribute('aria-label', ['Date', 'Time', 'Place'][index] + (complete[index] ? ', entered' : ', awaiting entry'));
+  });
 }
 
 const validClockPart = (value, min, max) => /^\d{1,2}$/.test(value.trim()) && +value >= min && +value <= max;
@@ -569,10 +590,9 @@ function focusBirthField(index) {
   $(['', '#birth-time-heading', '#birth-place-heading', '#birth-review-title'][index]).focus({ preventScroll: true });
 }
 
-function toggleBirthFace(index) {
-  const open = openFace !== index;
-  showBirthFace(index, { open });
-  if (open) focusBirthField(index);
+function selectBirthFace(index) {
+  showBirthFace(index);
+  focusBirthField(index);
 }
 
 function reportBirthTime() {
@@ -639,7 +659,7 @@ nextButtons.forEach((button, index) => {
   });
 });
 turnButtons.forEach((button, index) => {
-  button.addEventListener('click', () => toggleBirthFace(index));
+  button.addEventListener('click', () => selectBirthFace(index));
 });
 
 const westernSettings = 'Tropical · Whole Sign';
@@ -723,6 +743,7 @@ const placeSearch = bindBirthplaceSuggestions({
   lookup: (place, signal) => postBirth('/api/places', { place }, signal),
   onEdit: () => {
     selectedPlace = undefined;
+    refreshBirthProgress();
     birthPlace.setCustomValidity('');
     cancelBirthRequest();
     if (!primaryForm) clearChart();
@@ -730,6 +751,7 @@ const placeSearch = bindBirthplaceSuggestions({
   },
   onSelect: (place) => {
     selectedPlace = place;
+    refreshBirthProgress();
     birthPlace.setCustomValidity('');
     birthStatus.textContent = '';
   },
@@ -777,6 +799,7 @@ function setManualZone(enabled) {
   useZone.setAttribute('aria-expanded', String(enabled));
   birthPlace.required = !enabled;
   zoneInput.required = enabled;
+  refreshBirthProgress();
 }
 
 useZone.addEventListener('click', () => {
@@ -791,7 +814,6 @@ useZone.addEventListener('click', () => {
 function openChartReading(theme, label = theme.title) {
   const link = element('a', label, { href: '#forge' });
   link.addEventListener('click', () => {
-    compassDepth.value = 'full';
     selectCompassFocus(theme.focusId);
   });
   return link;
@@ -940,6 +962,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       element('p', momentUtc ? momentUtc.replace('T', ' ').replace(':00.000Z', ' UTC') + ' · ' + chart.timeZone
         : 'Local date window in ' + chart.timeZone),
       element('p', 'Calculation version ' + chart.version),
+      element('p', 'Degrees locate a point within a 30° sign. A higher degree does not mean a stronger trait. Houses use the Whole Sign convention; comparisons with Placidus or Koch may place a planet in a different house.'),
       element('p', 'Maximum orbs · ' + Object.entries(aspectOrbs).map(([type, orb]) => type + ' ' + orb + '°').join(' · ')),
     );
     if (boundaries.length) settings.append(element('p',
@@ -957,12 +980,18 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   const synopsis = $('#natal-interpretation');
   synopsis.replaceChildren(element('h3', 'Natal reading'));
   synopsis.append(element('p', 'Astrology offers a symbolic lens for reflection. It has no scientific validation for determining personality or predicting events.'));
+  const orientation = element('details');
+  orientation.append(element('summary', 'How to read this chart'),
+    element('p', 'Start with a planet or luminary: it represents a function, such as communication or felt needs. Its sign describes a symbolic style. A calculated house adds an area of life. Aspects connect the actual positions of two placements.'),
+    element('p', 'Read those pieces together. A sign and a house are different parts of the chart; sharing a sign alone does not establish an aspect. If birth time is unknown, use the stable placements shown here and leave uncertain houses and angles open.'),
+    element('a', 'Source: Astro Finesse · Birth chart basics (7:29–13:15)', { href: 'https://www.youtube.com/watch?v=zJAS1otBWoE&t=449s' }));
+  synopsis.append(orientation);
   if (result.status === 'ready') {
     natalCompass = { reading: result.reading, example };
     portraitPanels.clear();
     const themes = result.reading.themes;
     const patternThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart pattern');
-    const pattern = patternThemes[0];
+    const pattern = patternThemes.find(({ focusId }) => chart.facts.some(({ id, type }) => id === focusId && type === 'sign-cluster')) ?? patternThemes[0];
     if (pattern) {
       leadingPattern = chart.facts.find(({ id, kind }) => id === pattern.focusId && kind === 'pattern');
       if (leadingPattern) {
@@ -1023,6 +1052,9 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     const practice = element('section');
     practice.append(element('h4', 'Putting it into practice'), element('p', integration.alchemy), element('p', integration.reflection),
       element('p', integration.direction[0]), openChartReading(integration));
+    for (const { title, text } of developmentSections(integration, 'integration')) {
+      practice.append(element('h4', title), element('p', text));
+    }
     pathPanel.append(practice);
     synopsis.append(pathPanel);
     if (talentThemes.length) synopsis.append(buildTalentStudy(talentThemes, growth, chart.facts));
@@ -1058,6 +1090,12 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
   if (leadingPattern) inspectChartFact(leadingPattern.id);
   setChartReady(true);
+  const frame = $('#chronosphere .chronosphere-frame');
+  frame.classList.remove('natal-revealing');
+  if (!example && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    void frame.offsetWidth;
+    frame.classList.add('natal-revealing');
+  }
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
     navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');
   }
@@ -1153,22 +1191,17 @@ birthForm.addEventListener('submit', async (event) => {
   }
   clearChart();
   placeSearch.hide();
-  const controller = startBirthRequest(confirmed ? 'Calculating your natal chart…' : 'Checking the local time…');
+  const controller = startBirthRequest('Calculating your natal chart…');
   try {
     const { coordinates, ...birthTimeDetails } = input;
-    const request = confirmed ? { ...birthTimeDetails, coordinates, occurrence } : { ...birthTimeDetails, review: true };
+    const request = { ...birthTimeDetails, coordinates, ...(confirmed ? { occurrence } : {}) };
     const response = await postBirth('/api/natal', request, controller.signal);
     if (controller.signal.aborted) return;
-    if (confirmed) {
-      if (occurrence) $('#review-time').textContent += occurrence === 'earlier' ? ' · first occurrence' : ' · second occurrence';
-      primaryInput = request;
-      updateConvergenceIntake();
-      showCompletedBirthReview();
-      renderNatal(response);
-    } else {
-      reviewedInput = input;
-      updateBirthReview(input, response.review);
-    }
+    if (occurrence) $('#review-time').textContent += occurrence === 'earlier' ? ' · first occurrence' : ' · second occurrence';
+    primaryInput = request;
+    updateConvergenceIntake();
+    showCompletedBirthReview();
+    renderNatal(response);
     birthStatus.textContent = '';
   } catch (error) {
     if (controller.signal.aborted) return;
@@ -1194,6 +1227,7 @@ $('#birth-edit').addEventListener('click', () => {
 });
 
 zoneInput.addEventListener('input', () => {
+  refreshBirthProgress();
   cancelBirthRequest();
   if (!primaryForm) clearChart();
   birthStatus.textContent = '';
@@ -1204,6 +1238,7 @@ for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
 birthForm.addEventListener('input', ({ target }) => {
   if (![birthDate, birthTime, birthHour, birthMinute, unknownBirthTime, approximateBirthTime, ...birthPeriods].includes(target)) return;
   if (target !== birthDate) syncBirthTime();
+  refreshBirthProgress();
   cancelBirthRequest();
   if (!primaryForm) clearChart();
   birthStatus.textContent = '';
@@ -1217,66 +1252,19 @@ function clearBirthForm() {
   occurrenceOptions.replaceChildren();
   birthPlace.setCustomValidity('');
   syncBirthTime();
-  showBirthFace(0, { open: quickEntry });
+  showBirthFace(0);
 }
 
 $('#birth-clear').addEventListener('click', () => {
   clearBirthForm();
   clearChart();
   if (quickEntry) focusBirthField(0);
-  else relicOpen.focus({ preventScroll: true });
+  else turnButtons[0].focus({ preventScroll: true });
 });
-
-let dragStart;
-let suppressStoneClick = false;
-relicOpen.addEventListener('click', (event) => {
-  if (event.detail && suppressStoneClick) return;
-  toggleBirthFace(currentFace);
-});
-
-function finishRelicDrag() {
-  dragStart = undefined;
-  delete relicStage.dataset.dragging;
-  relicBody.style.removeProperty('--drag-x');
-  relicBody.style.removeProperty('--drag-y');
-}
-
-const dragAngle = (distance) => Math.max(-32, Math.min(32, distance / 3)) + 'deg';
-
-relicStage.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary || event.button !== 0) return;
-  suppressStoneClick = false;
-  dragStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
-});
-relicStage.addEventListener('pointermove', (event) => {
-  if (dragStart?.id !== event.pointerId) return;
-  const dx = event.clientX - dragStart.x;
-  const dy = event.clientY - dragStart.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
-  if (!suppressStoneClick) {
-    suppressStoneClick = true;
-    relicOpen.setPointerCapture?.(event.pointerId);
-  }
-  relicStage.dataset.dragging = '';
-  relicBody.style.setProperty('--drag-x', dragAngle(-dy));
-  relicBody.style.setProperty('--drag-y', dragAngle(dx));
-});
-relicStage.addEventListener('pointerup', (event) => {
-  if (dragStart?.id !== event.pointerId) return;
-  const dx = event.clientX - dragStart.x;
-  const dy = event.clientY - dragStart.y;
-  finishRelicDrag();
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 38) return;
-
-  const forward = Math.abs(dx) >= Math.abs(dy) ? dx < 0 : dy < 0;
-  const index = ((currentFace % 3) + (forward ? 1 : 2)) % 3;
-  showBirthFace(index);
-});
-relicStage.addEventListener('lostpointercapture', finishRelicDrag);
 
 syncBirthTime();
-entryMode.hidden = false;
-for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
+entryMode.hidden = true;
+for (const button of [...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
 
 updateConvergenceIntake();
 showWorkspace(window.location.hash, { focus: false });

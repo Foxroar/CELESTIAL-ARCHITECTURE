@@ -1,3 +1,4 @@
+import { developmentSymbolism, developTheme } from './reading-development.js';
 import { createPatternThemes, roles, signs } from './pattern-reading.js';
 import { placementChapter, rankedAspects, studyChapters } from './natal-study.js';
 import { createTalentThemes, talentSymbolism } from './talent-reading.js';
@@ -92,7 +93,7 @@ function elementFor(sign) {
 function createTheme(focal, sources) {
   const domain = planetLenses[focal.body];
   const element = elementFor(focal.sign);
-  const { lens, ...style } = elements[element];
+  const { lens } = elements[element];
   const aspect = rankedAspects(sources).find(({ bodies }) => bodies.includes(focal.body));
   const placement = placementChapter(focal, sources);
   const companionBody = aspect?.bodies.find((body) => body !== focal.body);
@@ -107,10 +108,10 @@ function createTheme(focal, sources) {
     revelation: [`${placement.revelation} The traditional ${element.toLowerCase()} element offers a wider lens for ${lens}.`, relation].filter(Boolean).join(' '),
     gift: placement.gift + ' ' + domain.gift,
     shadow: placement.shadow + ' ' + domain.shadow,
-    blindSpot: style.blindSpot,
-    alchemy: style.alchemy,
-    direction: [domain.practice, ...style.direction],
-    reflection: style.reflection,
+    blindSpot: placement.blindSpot,
+    alchemy: placement.alchemy,
+    direction: [domain.practice, placement.direction.at(-1)],
+    reflection: placement.reflection,
     uncertainty: 'Compare the symbolism with your experience. You can set aside any part that does not fit.',
     evidenceReferences: [...placement.evidenceReferences, 'traditional-elements',
       ...(companion ? [aspect.id, companion.id, 'traditional-aspects'] : [])],
@@ -119,12 +120,14 @@ function createTheme(focal, sources) {
 
 function createThemes(sources) {
   return sources.filter(({ kind, body }) => kind === 'calculated' && Object.hasOwn(planetLenses, body))
-    .map((focal) => createTheme(focal, sources)).concat(createPatternThemes(sources), studyChapters(sources), createTalentThemes(sources));
+    .map((focal) => createTheme(focal, sources)).concat(createPatternThemes(sources), studyChapters(sources), createTalentThemes(sources))
+    .map((theme) => developTheme(theme, sources));
 }
 
 const symbolism = [
+  ...developmentSymbolism,
   ...talentSymbolism,
-  { id: 'traditional-patterns', label: 'Traditional chart pattern symbolism', description: 'A T-square joins two squares and an opposition. A grand trine joins three trines. An aspect hub shares a common placement. A sign concentration describes several placements using the same symbolic style.' },
+  { id: 'traditional-patterns', label: 'Traditional chart pattern symbolism', description: 'A T-square joins two squares and an opposition. A grand trine joins three trines. An aspect hub shares a common placement. A sign stellium describes several planets in one sign. This app uses three or more including a personal planet or luminary; traditions differ, and some require four. A shared sign does not establish a conjunction.' },
   { id: 'traditional-signs', label: 'Traditional zodiac symbolism', description: 'The twelve signs describe different styles of expression.' },
   { id: 'traditional-angles', label: 'Traditional angle symbolism', description: 'The Ascendant concerns how one meets a situation. The Midheaven concerns public life and contribution.' },
   { id: 'traditional-houses', label: 'Traditional house symbolism', description: 'The twelve houses associate placements with areas of life.' },

@@ -26,6 +26,16 @@ test('an unknown time yields stable sign bands with no degree markers or aspect 
   assert.ok(model.placements.every(({ longitude }) => longitude === undefined));
 });
 
+test('a timed Ascendant is projected to nine o’clock', () => {
+  const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC',
+    coordinates: { latitude: 51.4779, longitude: 0 } });
+  const { phases } = planChronosphere(chart, { status: 'limited' });
+  const ascendant = chart.facts.find(({ id }) => id === 'ascendant');
+  const marker = projectLongitude(ascendant.longitude, 255, phases[0].view);
+  assert.ok(Math.abs(marker.x - 45) < 1e-9);
+  assert.ok(Math.abs(marker.y - 300) < 1e-9);
+});
+
 test('rotation, tilt, and separation project chart bearings without changing their source', () => {
   assert.deepEqual(projectLongitude(0, 120, { rotation: 0, tilt: 0 }), { x: 300, y: 180 });
   assert.deepEqual(projectLongitude(0, 120, { rotation: 90, tilt: 0 }), { x: 420, y: 300 });
@@ -78,7 +88,7 @@ test('planet badges and house sectors select detailed chart facts without changi
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
   const view = { rotation: 0, tilt: 20, separation: 0, aspects: 1 };
   const house = sectors.find(({ id }) => id === 'house-7');
-  const hit = projectLongitude(house.longitude + 15, 203, view);
+  const hit = projectLongitude(house.longitude + 15, 190, view);
   assert.equal(chartPointAt(hit, model, sectors, view), house);
   assert.match(describeChartPoint(house, model), /one-to-one relationships/);
   const moon = getPlanetMarkers(model.points, view).find(({ item }) => item.body === 'Moon');
@@ -132,4 +142,18 @@ test('planet exploration includes only its calculated connections, closest aspec
   const pattern = { id: 'figure', bodies: ['Sun', 'Mars', 'Pluto'] };
   assert.deepEqual(planetSequence(pluto, [wide, other, tight], [pattern]), [pluto, tight, wide, pattern]);
   assert.deepEqual(planetSequence(pluto, [other], []), [pluto]);
+});
+
+test('zodiac bearings increase counterclockwise with Ascendant fixed at nine o’clock', () => {
+  const view = { rotation: (270 + 195) % 360, tilt: 0, separation: 0 };
+  const asc = projectLongitude(195, 200, view);
+  const following = projectLongitude(225, 200, view);
+  assert.ok(Math.abs(asc.x - 100) < 1e-8 && Math.abs(asc.y - 300) < 1e-8);
+  assert.ok(following.y > asc.y, 'Following houses move below the left-hand Ascendant');
+  const houses = Array.from({ length: 12 }, (_, i) => ({ id: 'house-' + (i+1), kind:'house', number:i+1, longitude:(180+i*30)%360 }));
+  const model = { points:[], signs:[], aspects:[] };
+  for (const house of houses) {
+    const hit = chartPointAt(projectLongitude(house.longitude+15,202,view),model,houses,view);
+    assert.equal(hit.id,house.id);
+  }
 });
