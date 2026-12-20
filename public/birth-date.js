@@ -28,7 +28,10 @@ export function bindBirthDate(root, input) {
 
   let activeMonth = currentMonth;
   const yearHelp = root.querySelector('#birth-year-help');
-  yearHelp.textContent = 'Enter a year from ' + minimumYear + ' to ' + currentYear + '.';
+  yearHelp.textContent = 'Choose a year from ' + minimumYear + ' to ' + currentYear + '.';
+  for (let y = currentYear; y >= minimumYear; y -= 1) {
+    const option = doc.createElement('option'); option.value = y; option.textContent = y; year.append(option);
+  }
   for (let m = 1; m <= 12; m += 1) {
     const label = monthFormat.format(Date.UTC(2000, m - 1, 1));
     const button = doc.createElement('button');
@@ -66,7 +69,7 @@ export function bindBirthDate(root, input) {
       button.disabled = disabled;
       days.append(button);
     }
-    selected.textContent = input.value ? format.format(input.valueAsDate) : valid ? 'Choose your birth day.' : 'Enter your birth year to choose a month and day.';
+    selected.textContent = input.value ? format.format(input.valueAsDate) : valid ? 'Choose your birth day.' : 'Choose your birth year to choose a month and day.';
   }
 
   days.addEventListener('click', (event) => {
@@ -90,7 +93,7 @@ export function bindBirthDate(root, input) {
     activeMonth = Number(button.dataset.month);
     changeCalendar();
   });
-  year.addEventListener('input', changeCalendar);
+  year.addEventListener('change', changeCalendar);
 
   function reset() {
     const [y, m] = input.value.split('-').map(Number);

@@ -35,7 +35,8 @@ const routes = {
 let activeRoute;
 
 function showWorkspace(hash, { focus = true } = {}) {
-  let route = Object.hasOwn(routes, hash) ? hash : '#entrance';
+  let route = Object.hasOwn(routes, hash) ? hash : '#birth-details';
+  if (route === '#entrance') route = '#birth-details';
   if (route === '#convergence-birth' && !canEnterSecondProfile()) {
     route = '#convergence';
     window.history.replaceState(null, '', route);
@@ -1089,6 +1090,12 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
   if (leadingPattern) inspectChartFact(leadingPattern.id);
   setChartReady(true);
+  const frame = $('#chronosphere .chronosphere-frame');
+  frame.classList.remove('natal-revealing');
+  if (!example && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    void frame.offsetWidth;
+    frame.classList.add('natal-revealing');
+  }
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
     navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');
   }
