@@ -76,7 +76,7 @@ export function bindBirthplaceSuggestions({ input, list, status, lookup, onEdit,
         if (input.ownerDocument.activeElement === input) open();
         status.textContent = choices.length
           ? 'Choose a matching birthplace.'
-          : 'No matching birthplace. Try a nearby city or enter the time zone.';
+          : 'No matching birthplace. Check the spelling or postal code, or search your birth town and country. Manual time-zone entry is also available.';
       } catch (error) {
         if (!request.signal.aborted) status.textContent = error.message;
       } finally {

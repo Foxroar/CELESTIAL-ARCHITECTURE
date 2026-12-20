@@ -755,3 +755,7 @@ body.workspace-app {
 #birth-form #chronosphere-example { grid-column: 1; align-self: end; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: .2rem; background: transparent; border: 0; padding: .2rem; font-size: .75rem; z-index: 1; }
 #birth-form #chronosphere-example .sample-chart-sphere { width: 3.5rem; height: 3.5rem; margin: 0; border-radius: 50%; box-shadow: 0 0 1rem #7bd7c078; }
 .birth-clock-fields select { width: 100%; min-height: 2.75rem; }
+
+#birth-zone-list { display: grid; gap: .3rem; margin: .5rem 0; max-height: 14rem; overflow-y: auto; }
+#birth-zone-list button { text-align: left; min-height: 2.75rem; }
+#birth-zone-status { color: #f0d4a8; }
