@@ -6,6 +6,7 @@ const rad = Math.PI / 180;
 const zodiac = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
   'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
 const zodiacGlyphs = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
+const zodiacPaths = ['M12 23V8C12-2 0 0 3 9 M12 8C12-2 24 0 21 9', 'M3 1Q3 8 12 8Q21 8 21 1 M19 15a7 7 0 1 0-14 0a7 7 0 1 0 14 0', 'M3 2Q12 6 21 2 M3 22Q12 18 21 22 M7 4V20 M17 4V20', 'M3 9Q13-1 22 6 M8 9a3 3 0 1 0-6 0a3 3 0 1 0 6 0 M21 15Q11 25 2 20 M22 15a3 3 0 1 0-6 0a3 3 0 1 0 6 0', 'M9 16a4 4 0 1 0-8 0a4 4 0 1 0 8 0 M8 13C-1-4 24-3 17 12S15 24 23 19', 'M2 20V4Q6 0 7 6V20 M7 6Q11 0 12 6V20 M12 6Q18-2 20 8Q22 16 12 23 M16 5Q12 17 23 21', 'M2 22H22 M2 16H8C-2 3 26 3 16 16H22', 'M2 20V4Q6 0 7 6V20 M7 6Q11 0 12 6V18Q12 23 22 19 M19 16L22 19L19 23', 'M3 22L22 2 M12 2H22V12 M3 10L14 21', 'M1 5L5 2L10 19L15 5Q17 0 20 4Q23 9 16 15Q9 22 19 23Q27 22 22 16Q19 13 14 17', 'M1 9L5 4L9 9L13 4L17 9L21 4 M1 20L5 15L9 20L13 15L17 20L21 15', 'M3 2Q13 12 3 22 M21 2Q11 12 21 22 M2 12H22'];
 const planetGlyphs = {
   Sun: 'M20 12a8 8 0 1 0-16 0 8 8 0 1 0 16 0',
   Moon: 'M17.5 3.7A9 9 0 1 0 17.5 20.3 9.4 9.4 0 0 1 17.5 3.7Z',
@@ -177,7 +178,9 @@ function drawNatalRing(ctx, model, view) {
     ctx.shadowBlur = 5;
     ctx.fillStyle = '#f7d9a5';
     ctx.font = '20px "DejaVu Sans", sans-serif';
-    ctx.fillText(zodiacGlyphs[index], 0, -7);
+    ctx.save(); ctx.translate(-8, -17); ctx.scale(.8, .8);
+    ctx.strokeStyle = '#ffe0a0'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(zodiacPaths[index])); ctx.restore();
     ctx.font = '600 10px Georgia, serif';
     ctx.fillText(sign, 0, 10);
     ctx.restore();
@@ -375,10 +378,10 @@ function drawChartSectors(ctx, sectors, view, selected) {
     if (item.kind === 'house') {
       const active = item.id === selected?.id || selected?.house === item.number;
       const color = active ? '#fff1c4' : '#d5b681bc';
-      ring(ctx, 190, view, offset, active ? '#edc98aa0' : (item.number % 2 ? '#547d7959' : '#ad885e59'), 12,
+      ring(ctx, 190, view, offset, active ? '#edc98ab0' : '#c09d6755', active ? 4 : 1,
         item.longitude + 1, item.longitude + 29);
       const badge = projectLongitude(item.longitude + 15, 190, view, offset);
-      dot(ctx, badge, 11, active ? '#f4cf94' : '#29423f');
+      if (active) dot(ctx, badge, 11, '#f4cf94');
       drawChartTag(ctx, badge, item.number, color, '700 12px sans-serif');
     } else {
       const mark = projectLongitude(item.longitude, 255, view, offset);
