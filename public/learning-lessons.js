@@ -1,4 +1,5 @@
-export const learningTracks = [
+import { foundationModules, advancedModules, aspectModule } from './learning-foundations.js';
+const learningTracks = [
   {
     id: 'beginner', title: 'Beginner', description: 'Read the main parts of a natal chart.',
     lessons: [
@@ -201,3 +202,19 @@ learningTracks[2].lessons.push({
   check: { prompt: 'Which reading offers candid and constructive self-discovery?', choices: ['You always avoid disagreement because your chart makes you weak.', 'Your care with words may become a reason to hold back; a provisional statement could let you contribute while staying precise.', 'Your chart guarantees that you will overcome every obstacle.'], correct: 1,
     hint: 'Look for a specific cost arising from the same capacity, with room for choice.', explanation: 'The second reading connects a strength and its potential cost, then offers a workable balance. Its interpretation can be tested against lived experience.' },
 });
+
+// Teaching is read directly; legacy IDs remain available for saved progress.
+const teachingTracks = learningTracks.map((track) => ({ ...track, lessons: track.lessons.map(({ check, practice, ...lesson }) => ({ ...lesson,
+  sections: [{ title: 'Worked example', paragraphs: [lesson.example] }],
+})) }));
+teachingTracks[0].title = 'Foundations';
+teachingTracks[0].description = 'Learn planets, rulership, all twelve signs and all twelve houses.';
+teachingTracks[0].lessons.unshift(...foundationModules);
+teachingTracks[1].title = 'Chart language';
+teachingTracks[1].description = 'Understand aspects, orbs, stelliums, decans and house systems.';
+teachingTracks[1].lessons.unshift(aspectModule);
+teachingTracks[1].lessons.find(({ id }) => id === 'chart-patterns').concept = 'A stellium concentrates several planets in a sign or house. This app detects sign stelliums using three or more planets, including a personal planet or luminary; some astrologers require four. It does not imply every member is conjunct. A T-square needs an opposition and two squares to an apex. A grand trine requires three measured trines connecting the same three points.';
+teachingTracks[2].title = 'Advanced synthesis';
+teachingTracks[2].description = 'Combine placements, then interpret two charts together.';
+teachingTracks[2].lessons.unshift(...advancedModules);
+export { teachingTracks as learningTracks };

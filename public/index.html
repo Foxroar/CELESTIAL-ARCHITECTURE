@@ -153,9 +153,8 @@
       </section>
     </section>
     <section id="natal-chart" class="room" data-workspace="natal-chart" aria-labelledby="natal-title">
-      <div class="section-heading">
+      <div class="section-heading natal-chart-heading">
         <h2 id="natal-title" tabindex="-1">Your natal chart</h2>
-        <p id="natal-summary"></p>
       </div>
       <div class="panel workspace-empty" data-chart-empty>
         <p>Enter your birth details to calculate your chart, or explore a sample.</p>
@@ -165,23 +164,19 @@
         </div>
         <p class="sample-status" data-sample-status role="status"></p>
       </div>
-      <section id="chart-pattern" class="panel" hidden></section>
-      <details id="extra-hour-of-night" class="panel" hidden>
-        <summary>An Extra Hour of Night</summary>
-        <p>The local clocks had already moved back at your confirmed birth time. The chart uses the confirmed instant. This optional reflection takes the clock change as a symbolic prompt.</p>
-        <p>Think of a moment you’ve been able to revisit. What would you do with a little more time there, and is there a small way to make that space now?</p>
-      </details>
       <section id="chronosphere" class="chronosphere" aria-labelledby="chronosphere-title" hidden>
-        <div class="section-heading">
-          <h3 id="chronosphere-title">The Chronosphere</h3>
-          <p>Tap a planet to read its placement. Tap it again to explore its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
-          <p>When the birth time and place are known, the Ascendant sits at nine o’clock. Small ticks mark degrees. Each sign’s longer 10° and 20° ticks divide it into three decans, each spanning ten degrees.</p>
-        </div>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
             <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
           </figure>
           <div class="chronosphere-options">
+        <div class="section-heading">
+          <h3 id="chronosphere-title">Explain chart detail</h3>
+          <p id="natal-summary"></p>
+          <p>Tap a planet to read its placement. Tap it again to explore its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
+          <p>When the birth time and place are known, the Ascendant sits at nine o’clock. Small ticks mark degrees. Each sign’s longer 10° and 20° ticks divide it into three decans, each spanning ten degrees.</p>
+        </div>
+
             <label for="chronosphere-point">Explore a chart detail</label>
             <select id="chronosphere-point" data-chronosphere-point></select>
             <button type="button" data-planet-next hidden></button>
@@ -198,6 +193,12 @@
           </div>
         </div>
       </section>
+      <section id="chart-pattern" class="panel" hidden></section>
+      <details id="extra-hour-of-night" class="panel" hidden>
+        <summary>Birth-time context · An Extra Hour of Night</summary>
+        <p>A civil-time offset rollback had already occurred on your local birth date. This is timekeeping context, not a planetary aspect or chart configuration. The chart uses the confirmed instant. This optional reflection takes the clock change as a symbolic prompt.</p>
+        <p>Think of a moment you’ve been able to revisit. What would you do with a little more time there, and is there a small way to make that space now?</p>
+      </details>
       <div class="workspace-actions" id="chart-reading-action" hidden>
         <a class="button primary" href="#natal-reading">Read this chart</a>
       </div>
@@ -222,7 +223,7 @@
     <section id="learn" class="room" data-workspace="learn" aria-labelledby="learn-title">
       <div class="section-heading">
         <h2 id="learn-title" tabindex="-1">Learn astrology</h2>
-        <p>Read a chart, trace its evidence, and practice turning symbolism into useful questions.</p>
+        <p>Learn the language of planets, signs and houses, then combine them into a nuanced chart interpretation.</p>
       </div>
       <div class="learn-tracks" data-learn-tracks role="group" aria-label="Choose a learning level"></div>
       <div class="learn-layout">
@@ -241,12 +242,19 @@
       </div>
       <div class="compass">
         <div class="compass-controls">
+          <p class="compass-motto">Know thyself</p>
           <div class="compass-geometry" data-perspective="integration" role="img"
-            aria-label="Interlocking triangles, symbolizing strength and shadow held together.">
-            <span class="compass-orbit" aria-hidden="true"></span>
-            <span class="compass-triangle compass-triangle-strength" aria-hidden="true"></span>
-            <span class="compass-triangle compass-triangle-shadow" aria-hidden="true"></span>
+            aria-label="Engraved brass compass rose with interlocking triangles, symbolizing strength and shadow held together. A symbolic emblem, not a measured direction.">
+            <img src="/alchemical-compass.svg" width="680" height="640" alt="" aria-hidden="true">
           </div>
+          <p class="compass-instrument-note">An instrument for conscious becoming</p>
+          <div class="compass-inscription" id="compass-inscription" aria-live="polite"></div>
+          <div class="compass-study-nav" role="group" aria-label="Explore this reading">
+            <button type="button" data-compass-jump="strength" aria-controls="compass-strength"><span aria-hidden="true">△</span>Strengths</button>
+            <button type="button" data-compass-jump="shadow" aria-controls="compass-shadow"><span aria-hidden="true">▽</span>Shadow</button>
+            <button type="button" data-compass-jump="integration" aria-controls="compass-integration"><span aria-hidden="true">✧</span>Integration</button>
+          </div>
+          <p class="compass-navigation-note">Move to a part of the reading. The complete study stays open.</p>
           <p class="compass-purpose">Return to a reading when a choice, relationship or commitment needs perspective. Compare it with what you have lived, and let what you learn guide your next choice.</p>
         </div>
         <div class="panel">
@@ -263,7 +271,7 @@
     <section id="convergence" class="room" data-workspace="convergence" aria-labelledby="convergence-title">
       <div class="section-heading">
         <h2 id="convergence-title" tabindex="-1">The Convergence</h2>
-        <p>Compare two birth charts to explore where your approaches may support, challenge, or teach each other.</p>
+        <p>Explore synastry through two overlaid natal charts, a connected interpretation of their contacts, and a clear summary for both people.</p>
       </div>
       <div class="panel convergence-intake" id="convergence-intake">
         <p id="convergence-primary"></p>
