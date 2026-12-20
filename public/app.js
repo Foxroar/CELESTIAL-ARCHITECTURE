@@ -3,7 +3,7 @@ import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.
 import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
-import { mountChronosphere } from './chronosphere.js';
+import { drawOpeningWheel, mountChronosphere } from './chronosphere.js';
 import { renderConvergence } from './convergence.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -34,7 +34,7 @@ const routes = {
 let activeRoute;
 
 function showWorkspace(hash, { focus = true } = {}) {
-  let route = Object.hasOwn(routes, hash) ? hash : '#entrance';
+  let route = Object.hasOwn(routes, hash) ? hash : '#natal-chart';
   if (route === '#convergence-birth' && !canEnterSecondProfile()) {
     route = '#convergence';
     window.history.replaceState(null, '', route);
@@ -54,7 +54,7 @@ function showWorkspace(hash, { focus = true } = {}) {
     else link.removeAttribute('aria-current');
   }
   if (focus) {
-    const target = $(heading);
+    const target = route === '#chronosphere' && $('#chronosphere').hidden ? $('#natal-title') : $(heading);
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
     if (route === '#natal-placements' || route === '#chronosphere') target.scrollIntoView?.({ block: 'nearest' });
@@ -711,7 +711,7 @@ function clearChart() {
     renderCompass();
   }
   setChartReady(false);
-  $('#natal-title').textContent = 'Your natal chart';
+  $('#natal-title').textContent = 'Chronosphere';
   $('#natal-reading-title').textContent = 'Your natal reading';
   $('#natal-interpretation').replaceChildren();
   $('#natal-placements').replaceChildren();
@@ -1294,6 +1294,7 @@ entryMode.hidden = false;
 for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
 
 updateConvergenceIntake();
+drawOpeningWheel($('#opening-wheel'));
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();
 mountLearning($('#learn'));
