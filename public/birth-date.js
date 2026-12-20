@@ -28,10 +28,42 @@ export function bindBirthDate(root, input) {
 
   let activeMonth = currentMonth;
   const yearHelp = root.querySelector('#birth-year-help');
-  yearHelp.textContent = 'Choose a year from ' + minimumYear + ' to ' + currentYear + '.';
-  for (let y = currentYear; y >= minimumYear; y -= 1) {
-    const option = doc.createElement('option'); option.value = y; option.textContent = y; year.append(option);
+  yearHelp.textContent = 'Choose your year, month and day, then Next.';
+  const yearToggle = root.querySelector('[data-year-toggle]');
+  const yearPanel = root.querySelector('#birth-years');
+  const yearOptions = root.querySelector('[data-year-options]');
+  const earlier = root.querySelector('[data-year-earlier]');
+  const later = root.querySelector('[data-year-later]');
+  let firstYear = Math.max(minimumYear, currentYear - 11);
+  function drawYears() {
+    const last = Math.min(currentYear, firstYear + 11);
+    root.querySelector('[data-year-range]').textContent = firstYear + '–' + last;
+    earlier.disabled = firstYear === minimumYear;
+    later.disabled = last === currentYear;
+    yearOptions.replaceChildren();
+    for (let y = firstYear; y <= last; y += 1) {
+      const button = doc.createElement('button');
+      button.type = 'button'; button.dataset.year = y; button.textContent = y;
+      button.setAttribute('aria-pressed', String(String(y) === year.value));
+      yearOptions.append(button);
+    }
   }
+  yearToggle.addEventListener('click', () => {
+    yearPanel.hidden = !yearPanel.hidden;
+    yearToggle.setAttribute('aria-expanded', String(!yearPanel.hidden));
+    if (!yearPanel.hidden) drawYears();
+  });
+  earlier.addEventListener('click', () => { firstYear = Math.max(minimumYear, firstYear - 12); drawYears(); });
+  later.addEventListener('click', () => { firstYear = Math.min(currentYear - 11, firstYear + 12); drawYears(); });
+  yearOptions.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-year]');
+    if (!button) return;
+    year.value = button.dataset.year;
+    yearPanel.hidden = true;
+    yearToggle.setAttribute('aria-expanded', 'false');
+    changeCalendar();
+    yearToggle.focus({ preventScroll: true });
+  });
   for (let m = 1; m <= 12; m += 1) {
     const label = monthFormat.format(Date.UTC(2000, m - 1, 1));
     const button = doc.createElement('button');
@@ -43,6 +75,8 @@ export function bindBirthDate(root, input) {
   }
 
   function draw() {
+    yearToggle.textContent = year.value || "Choose year";
+    yearToggle.setAttribute("aria-label", "Birth year: " + (year.value || "choose year"));
     const y = Number(year.value);
     const valid = /^\d{4}$/.test(year.value) && y >= minimumYear && y <= currentYear;
     year.setAttribute('aria-invalid', String(Boolean(year.value) && !valid));
@@ -82,7 +116,12 @@ export function bindBirthDate(root, input) {
   });
   function changeCalendar() {
     if (input.value) {
-      input.value = '';
+      const day = Number(input.value.split('-')[2]);
+      const y = Number(year.value);
+      const m = activeMonth;
+      const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const candidate = y + '-' + pad(m) + '-' + pad(day);
+      input.value = day <= lastDay && candidate <= input.max ? candidate : '';
       input.dispatchEvent(new doc.defaultView.Event('input', { bubbles: true }));
     }
     draw();
@@ -93,18 +132,21 @@ export function bindBirthDate(root, input) {
     activeMonth = Number(button.dataset.month);
     changeCalendar();
   });
-  year.addEventListener('change', changeCalendar);
+
 
   function reset() {
     const [y, m] = input.value.split('-').map(Number);
     year.value = y || '';
     activeMonth = m || 1;
+    firstYear = Math.max(minimumYear, Math.min(currentYear - 11, (y || currentYear) - 5));
+    yearPanel.hidden = true;
+    yearToggle.setAttribute('aria-expanded', 'false');
     draw();
   }
 
   reset();
   return {
     reset,
-    focus() { (days.querySelector('[aria-pressed="true"]') ?? year).focus({ preventScroll: true }); },
+    focus() { (days.querySelector('[aria-pressed="true"]') ?? yearToggle).focus({ preventScroll: true }); },
   };
 }

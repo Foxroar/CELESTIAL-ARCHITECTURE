@@ -5,6 +5,7 @@ const center = size / 2;
 const rad = Math.PI / 180;
 const zodiac = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
   'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+const zodiacGlyphs = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
 const planetGlyphs = {
   Sun: 'M20 12a8 8 0 1 0-16 0 8 8 0 1 0 16 0',
   Moon: 'M17.5 3.7A9 9 0 1 0 17.5 20.3 9.4 9.4 0 0 1 17.5 3.7Z',
@@ -164,8 +165,22 @@ function drawNatalRing(ctx, model, view) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f7d9a5';
   for (const [index, sign] of zodiac.entries()) {
-    const { x, y } = projectLongitude(index * 30 + 15, 219, view, offset);
-    ctx.fillText(sign.slice(0, 3).toUpperCase(), x, y);
+    const longitude = index * 30 + 15;
+    const point = projectLongitude(longitude, 218, view, offset);
+    const angle = Math.atan2(point.y - (center + offset), point.x - center);
+    let tangent = angle + Math.PI / 2;
+    if (Math.cos(tangent) < 0) tangent += Math.PI;
+    ctx.save();
+    ctx.translate(point.x, point.y);
+    ctx.rotate(tangent);
+    ctx.shadowColor = '#020610';
+    ctx.shadowBlur = 5;
+    ctx.fillStyle = '#f7d9a5';
+    ctx.font = '20px "DejaVu Sans", sans-serif';
+    ctx.fillText(zodiacGlyphs[index], 0, -7);
+    ctx.font = '600 10px Georgia, serif';
+    ctx.fillText(sign, 0, 10);
+    ctx.restore();
   }
   ctx.font = '9px sans-serif';
   ctx.fillStyle = '#e5c99ab8';
@@ -358,11 +373,13 @@ function drawChartSectors(ctx, sectors, view, selected) {
   const offset = -view.separation * .31;
   for (const item of sectors) {
     if (item.kind === 'house') {
-      const active = item.id === selected?.id || (selected?.kind === 'pattern' && selected.house === item.number);
+      const active = item.id === selected?.id || selected?.house === item.number;
       const color = active ? '#fff1c4' : '#d5b681bc';
-      ring(ctx, 200, view, offset, active ? '#f4cf9480' : '#97784e45', active ? 7 : 1,
+      ring(ctx, 190, view, offset, active ? '#edc98aa0' : (item.number % 2 ? '#547d7959' : '#ad885e59'), 12,
         item.longitude + 1, item.longitude + 29);
-      drawChartTag(ctx, projectLongitude(item.longitude + 15, 203, view, offset), item.number, color, '600 11px sans-serif');
+      const badge = projectLongitude(item.longitude + 15, 190, view, offset);
+      dot(ctx, badge, 11, active ? '#f4cf94' : '#29423f');
+      drawChartTag(ctx, badge, item.number, color, '700 12px sans-serif');
     } else {
       const mark = projectLongitude(item.longitude, 255, view, offset);
       drawChartTag(ctx, mark, item.id === 'ascendant' ? 'ASC' : 'MC', '#f4d9a5', '700 9px sans-serif');
@@ -404,8 +421,8 @@ export function chartPointAt(point, model, sectors, view) {
   const ry = (point.y - center - offset) / Math.cos(view.tilt * rad);
   const radius = Math.hypot(rx, ry);
   const angle = ((view.rotation - 90 - Math.atan2(ry, rx) / rad) % 360 + 360) % 360;
-  if (radius >= 213 && radius <= 248) return model.signs[Math.floor(angle / 30)];
-  if (Math.abs(radius - 202) <= 10) {
+  if (radius >= 204 && radius <= 248) return model.signs[Math.floor(angle / 30)];
+  if (radius >= 179 && radius < 204) {
     const house = sectors.find(({ kind, longitude }) => kind === 'house' && angle >= longitude && angle < longitude + 30);
     if (house) return house;
   }
@@ -546,6 +563,8 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       ? inspected.label + ' · House ' + inspected.house : inspected?.label ?? phase.title;
     const description = inspected ? describeChartPoint(inspected, model) : phase.detail;
     if (heading.textContent !== title) heading.textContent = title;
+    const selection = root.querySelector('[data-chart-selection]');
+    if (selection) selection.textContent = inspected ? title : 'Tap a planet, sign or house to explore';
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
     const article = inspected && result.status === 'ready' && (direct || ['sign', 'placement', 'aspect'].includes(inspected.kind))
@@ -632,7 +651,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       model, sectors, displayedView);
     if (fact) {
       inspect(fact, true);
-      if (fact.kind !== 'placement' && win.matchMedia('(max-width: 52rem)').matches) heading.scrollIntoView({ block: 'nearest' });
+
     }
   });
   listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });

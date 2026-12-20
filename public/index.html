@@ -39,13 +39,19 @@
             </div>
           </div>
           <div class="birth-step" id="birth-face-date" data-birth-face="date" hidden>
+            <button class="primary birth-next-top" type="button" data-birth-next disabled>Next: birth time</button>
             <label id="quick-date-label" for="birth-date" hidden>Birth date</label>
             <input id="birth-date" type="date" min="1900-01-01" required hidden>
             <fieldset class="birth-calendar" id="birth-calendar">
               <legend>Birth date</legend>
               <div class="birth-calendar-fields">
-                <label>Birth year<select data-birth-year aria-describedby="birth-year-help"><option value="">Choose year</option></select></label>
+                <input type="hidden" data-birth-year>
+                <button type="button" data-year-toggle aria-expanded="false" aria-controls="birth-years">Choose year</button>
                 <small id="birth-year-help"></small>
+                <div id="birth-years" hidden>
+                  <div class="birth-year-navigation"><button type="button" data-year-earlier aria-label="Earlier years">←</button><span data-year-range></span><button type="button" data-year-later aria-label="Later years">→</button></div>
+                  <div data-year-options></div>
+                </div>
                 <div data-birth-month role="group" aria-label="Birth month"></div>
               </div>
               <div class="birth-calendar-grid" aria-hidden="true">
@@ -54,9 +60,9 @@
               <div class="birth-calendar-grid" data-birth-days aria-label="Choose a day"></div>
               <p data-birth-selected role="status"></p>
             </fieldset>
-            <button class="primary" type="button" data-birth-next disabled>Next</button>
           </div>
           <div class="birth-step" id="birth-face-time" data-birth-face="time" hidden>
+            <button class="primary birth-next-top" type="button" data-birth-next disabled>Next: birthplace</button>
             <fieldset class="birth-clock">
               <legend id="birth-time-heading" tabindex="-1">Birth time</legend>
               <input id="birth-time" aria-labelledby="birth-time-heading" aria-describedby="birth-time-hint" type="time" required hidden>
@@ -83,7 +89,6 @@
               <input id="birth-time-approximate" type="checkbox">
               <span>My birth time is approximate</span>
             </label>
-            <button class="primary" type="button" data-birth-next disabled>Next</button>
           </div>
           <div class="birth-step" id="birth-face-place" data-birth-face="place" hidden>
             <div id="birth-place-search">
@@ -167,6 +172,7 @@
       <section id="chronosphere" class="chronosphere" aria-labelledby="chronosphere-title" hidden>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
+            <figcaption class="chart-selection" data-chart-selection role="status" aria-live="polite">Tap a planet to see its placement</figcaption>
             <div class="natal-reveal-star" aria-hidden="true"><img src="/inner-star.webp" alt=""></div>
             <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
           </figure>

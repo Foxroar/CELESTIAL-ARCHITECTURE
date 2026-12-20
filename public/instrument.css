@@ -739,3 +739,14 @@ body.workspace-app {
 @keyframes natal-chart-reveal { 0%, 48% { opacity: 0; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .natal-revealing .natal-reveal-star { display: none; } .natal-revealing canvas { animation: none; } }
 .stone-workspace[data-view="birth-details"] .entrance-copy { display: block; }
+
+/* Direct date entry and visible chart feedback. */
+.birth-next-top { display: block; margin: 0 0 .65rem auto; position: sticky; top: 5rem; z-index: 3; }
+#birth-years { grid-column: 1 / -1; padding: .5rem; border: 1px solid #c8a57080; border-radius: .5rem; }
+.birth-year-navigation { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .4rem; }
+[data-year-options] { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; }
+[data-year-options] button { padding: .4rem .15rem; min-height: 2.75rem; }
+[data-year-toggle] { min-width: 6rem; padding: .5rem; }
+.stone-workspace #birth-form:has(.birth-step:not([hidden])) > .birth-instrument { padding: .6rem 0 .4rem; }
+.stone-workspace #birth-form:has(.birth-step:not([hidden])) > .birth-step { align-self: start; margin-top: .4rem; }
+.chart-selection { position: absolute; z-index: 2; bottom: 4%; left: 15%; width: 70%; padding: .5rem .7rem; border: 1px solid #cdb68080; border-radius: .5rem; background: #071521f2; color: #ffe3ad; text-align: center; font: 500 clamp(.8rem, 1.6vw, 1.1rem)/1.4 Georgia, serif; pointer-events: none; }

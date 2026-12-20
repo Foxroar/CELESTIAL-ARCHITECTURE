@@ -88,7 +88,7 @@ test('planet badges and house sectors select detailed chart facts without changi
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
   const view = { rotation: 0, tilt: 20, separation: 0, aspects: 1 };
   const house = sectors.find(({ id }) => id === 'house-7');
-  const hit = projectLongitude(house.longitude + 15, 203, view);
+  const hit = projectLongitude(house.longitude + 15, 190, view);
   assert.equal(chartPointAt(hit, model, sectors, view), house);
   assert.match(describeChartPoint(house, model), /one-to-one relationships/);
   const moon = getPlanetMarkers(model.points, view).find(({ item }) => item.body === 'Moon');
