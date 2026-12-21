@@ -759,3 +759,20 @@ body.workspace-app {
 #birth-zone-list { display: grid; gap: .3rem; margin: .5rem 0; max-height: 14rem; overflow-y: auto; }
 #birth-zone-list button { text-align: left; min-height: 2.75rem; }
 #birth-zone-status { color: #f0d4a8; }
+
+/* A touch-friendly year dial with direct decade access. */
+#birth-years { background: radial-gradient(ellipse at center, #183e46a0, #081422 70%); }
+.year-orbit { position: relative; width: min(100%, 18rem); aspect-ratio: 1; margin: .3rem auto; border-radius: 50%; background: repeating-conic-gradient(from 0deg, #ddbf792f 0deg 1deg, transparent 1deg 6deg); box-shadow: inset 0 0 0 1px #c6a76c88; }
+.year-orbit::before { content: ''; position: absolute; inset: 17%; border: 1px solid #85c8be55; border-radius: 50%; background: #0b202c; box-shadow: 0 0 1.5rem #80cebb22; }
+.year-orbit [data-year-options] { position: absolute; inset: 0; display: block; }
+.year-orbit [data-year] { position: absolute; transform: translate(-50%, -50%); width: 3rem; min-height: 2.75rem; border-radius: 50%; padding: .2rem; background: radial-gradient(circle at 35% 25%, #345b62, #0b1a2c 80%); border-color: #c9a86b99; font-size: .8rem; }
+.year-orbit [data-year]:hover, .year-orbit [data-year]:focus-visible { color: #fff2ce; border-color: #b5f5dc; box-shadow: 0 0 .7rem #81d5be88; }
+.year-orbit [data-year][aria-pressed="true"] { background: #d8bc7e; color: #101c29; }
+.year-orbit-center { position: absolute; inset: 30%; display: flex; flex-direction: column; justify-content: center; text-align: center; pointer-events: none; }
+.year-orbit-center strong { font: 1.65rem Georgia, serif; color: #f0d39b; }
+.year-orbit-center span { font-size: .7rem; color: #b9d5d4; margin-top: .35rem; }
+[data-year-decades] { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; margin-top: .5rem; }
+[data-year-decades] button { padding: .2rem; min-height: 2.75rem; }
+.year-decade-jump summary { text-align: center; padding: .5rem; }
+[data-year-toggle] { border-radius: 1.5rem; background: radial-gradient(ellipse at top, #294e59, #101b2b); border-color: #c8a56e; }
+.birth-step:has(#birth-years:not([hidden])) .birth-next-top { visibility: hidden; }

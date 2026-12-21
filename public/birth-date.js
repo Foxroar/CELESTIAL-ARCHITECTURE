@@ -34,27 +34,38 @@ export function bindBirthDate(root, input) {
   const yearOptions = root.querySelector('[data-year-options]');
   const earlier = root.querySelector('[data-year-earlier]');
   const later = root.querySelector('[data-year-later]');
-  let firstYear = Math.max(minimumYear, currentYear - 11);
+  let firstYear = Math.floor(currentYear / 10) * 10;
   function drawYears() {
-    const last = Math.min(currentYear, firstYear + 11);
+    const last = Math.min(currentYear, firstYear + 9);
     root.querySelector('[data-year-range]').textContent = firstYear + '–' + last;
     earlier.disabled = firstYear === minimumYear;
-    later.disabled = last === currentYear;
+    later.disabled = last >= currentYear;
+    root.querySelector('[data-year-decade]').textContent = firstYear + 's';
     yearOptions.replaceChildren();
     for (let y = firstYear; y <= last; y += 1) {
       const button = doc.createElement('button');
       button.type = 'button'; button.dataset.year = y; button.textContent = y;
       button.setAttribute('aria-pressed', String(String(y) === year.value));
+      const angle = (y - firstYear) * Math.PI / 5;
+      button.style.left = (50 + Math.sin(angle) * 39) + '%';
+      button.style.top = (50 - Math.cos(angle) * 39) + '%';
       yearOptions.append(button);
     }
+  }
+  const decades = root.querySelector('[data-year-decades]');
+  for (let decade = minimumYear; decade <= currentYear; decade += 10) {
+    const button = doc.createElement('button');
+    button.type = 'button'; button.textContent = decade + 's';
+    button.addEventListener('click', () => { firstYear = decade; drawYears(); decades.closest('details').open = false; earlier.focus({ preventScroll: true }); });
+    decades.append(button);
   }
   yearToggle.addEventListener('click', () => {
     yearPanel.hidden = !yearPanel.hidden;
     yearToggle.setAttribute('aria-expanded', String(!yearPanel.hidden));
     if (!yearPanel.hidden) drawYears();
   });
-  earlier.addEventListener('click', () => { firstYear = Math.max(minimumYear, firstYear - 12); drawYears(); });
-  later.addEventListener('click', () => { firstYear = Math.min(currentYear - 11, firstYear + 12); drawYears(); });
+  earlier.addEventListener('click', () => { firstYear = Math.max(minimumYear, firstYear - 10); drawYears(); });
+  later.addEventListener('click', () => { firstYear = Math.min(Math.floor(currentYear / 10) * 10, firstYear + 10); drawYears(); });
   yearOptions.addEventListener('click', (event) => {
     const button = event.target.closest('[data-year]');
     if (!button) return;
@@ -138,7 +149,7 @@ export function bindBirthDate(root, input) {
     const [y, m] = input.value.split('-').map(Number);
     year.value = y || '';
     activeMonth = m || 1;
-    firstYear = Math.max(minimumYear, Math.min(currentYear - 11, (y || currentYear) - 5));
+    firstYear = Math.floor((y || currentYear) / 10) * 10;
     yearPanel.hidden = true;
     yearToggle.setAttribute('aria-expanded', 'false');
     draw();
