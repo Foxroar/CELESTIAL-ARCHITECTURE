@@ -38,6 +38,7 @@
               <button type="button" data-birth-turn="place" aria-pressed="false" disabled><span aria-hidden="true">✧</span>Place</button>
             </div>
           </div>
+          <div class="birth-progress-summary" data-birth-summary role="status" aria-live="polite"></div>
           <div class="birth-step" id="birth-face-date" data-birth-face="date" hidden>
             <button class="primary birth-next-top" type="button" data-birth-next disabled>Next: birth time</button>
             <label id="quick-date-label" for="birth-date" hidden>Birth date</label>
@@ -49,8 +50,9 @@
                 <button type="button" data-year-toggle aria-expanded="false" aria-controls="birth-years">Choose year</button>
                 <small id="birth-year-help"></small>
                 <div id="birth-years" hidden>
-                  <div class="birth-year-navigation"><button type="button" data-year-earlier aria-label="Earlier years">←</button><span data-year-range></span><button type="button" data-year-later aria-label="Later years">→</button></div>
-                  <div data-year-options></div>
+                  <div class="birth-year-navigation"><button type="button" data-year-earlier aria-label="Previous decade">←</button><span data-year-range></span><button type="button" data-year-later aria-label="Next decade">→</button></div>
+                  <div class="year-orbit"><div class="year-orbit-center" aria-hidden="true"><strong data-year-decade></strong><span>Choose your year</span></div><div data-year-options></div></div>
+                  <details class="year-decade-jump"><summary>Jump to a decade</summary><div data-year-decades></div></details>
                 </div>
                 <div data-birth-month role="group" aria-label="Birth month"></div>
               </div>
@@ -93,14 +95,14 @@
           <div class="birth-step" id="birth-face-place" data-birth-face="place" hidden>
             <div id="birth-place-search">
               <label id="birth-place-heading" for="birth-place" tabindex="-1">Birthplace</label>
-              <input id="birth-place" type="text" maxlength="160" placeholder="City or postal code" autocomplete="off"
+              <input id="birth-place" type="text" maxlength="160" placeholder="Birth town, country" autocomplete="off"
                 role="combobox" aria-autocomplete="list" aria-controls="birth-place-suggestions" aria-expanded="false"
                 aria-describedby="birth-place-hint birth-place-status" required>
               <ul id="birth-place-suggestions" class="birth-place-suggestions" role="listbox" aria-label="Matching birthplaces" hidden></ul>
-              <small id="birth-place-hint">Choose your town from the matches. Add a region or country to distinguish places with the same name.</small>
+              <small id="birth-place-hint">Choose your birth town from the matches, checking the region and country. Selecting a match creates your chart when Date and Time are complete.</small>
               <p id="birth-place-status" role="status"></p>
             </div>
-            <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone manually</button>
+            <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Can’t find your birthplace?</button>
             <div id="birth-manual-zone" hidden>
               <label for="birth-zone">Birthplace time zone</label>
               <input id="birth-zone" type="text" maxlength="80" placeholder="Search a zone city, e.g. New York"
@@ -175,9 +177,10 @@
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
             <figcaption class="chart-selection" data-chart-selection role="status" aria-live="polite">Tap a planet to see its placement</figcaption>
-            <div class="natal-reveal-star" aria-hidden="true"><img src="/inner-star.webp" alt=""></div>
+            <div class="natal-reveal-star" aria-hidden="true"><img src="/inner-star.webp" alt=""><p data-birth-reveal-summary></p></div>
             <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
           </figure>
+          <div class="chart-birth-context"><p data-chart-birth-summary></p><button type="button" id="chart-edit-birth">Edit birth details</button></div>
           <div class="chronosphere-options">
         <div class="section-heading">
           <h3 id="chronosphere-title">Explain chart detail</h3>
