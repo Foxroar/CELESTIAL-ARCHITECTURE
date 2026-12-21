@@ -776,3 +776,11 @@ body.workspace-app {
 .year-decade-jump summary { text-align: center; padding: .5rem; }
 [data-year-toggle] { border-radius: 1.5rem; background: radial-gradient(ellipse at top, #294e59, #101b2b); border-color: #c8a56e; }
 .birth-step:has(#birth-years:not([hidden])) .birth-next-top { visibility: hidden; }
+
+.birth-progress-summary { grid-column: 1; z-index: 1; color: #c2d8d5; text-align: center; font-size: .85rem; line-height: 1.6; padding: .5rem; }
+.birth-step #birth-status { margin: .65rem 0 0; color: #f2d39a; }
+.birth-period { display: flex; gap: .6rem; }
+.birth-period label { flex: 1; padding: .75rem; border: 1px solid #ba9d6d88; border-radius: .5rem; text-align: center; }
+.birth-period label:has(input:checked) { background: #25474c; border-color: #a9e4cf; color: #fff0c5; }
+.chart-birth-context { text-align: center; color: #bfd3ce; font-size: .9rem; margin: 0 auto 1rem; max-width: 42rem; }
+.natal-reveal-star [data-birth-reveal-summary] { position: absolute; bottom: 8%; left: 18%; width: 64%; color: #f4d7a2; text-align: center; font-size: clamp(.65rem, 1.5vw, 1rem); }
