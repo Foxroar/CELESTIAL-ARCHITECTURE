@@ -555,10 +555,18 @@ function showBirthFace(index, { open = true } = {}) {
     step.hidden = quickEntry && open && index < 3 ? i === 3 : i !== openFace;
   });
   turnButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === openFace)));
+  birthSteps[index]?.append(birthStatus);
   refreshBirthProgress();
 }
 
+function birthSummaryText() {
+  const date = birthDate.value ? new Intl.DateTimeFormat('en', {dateStyle: 'long', timeZone: 'UTC'}).format(birthDate.valueAsDate) : 'Date not yet entered';
+  const time = unknownBirthTime.checked ? 'Time unknown' : birthTime.value ? birthHour.value + ':' + birthMinute.value + ' ' + chosenPeriod() + (approximateBirthTime.checked ? ' · approximate' : '') : 'Time not yet entered';
+  return date + ' · ' + time + (selectedPlace ? ' · ' + selectedPlace.label : !manualZone.hidden && validManualZone(zoneInput.value.trim()) ? ' · ' + zoneInput.value.trim() : '');
+}
 function refreshBirthProgress() {
+  const summary = $('[data-birth-summary]');
+  if (summary) summary.textContent = birthSummaryText();
   const complete = [birthDate.validity.valid, unknownBirthTime.checked || birthTime.validity.valid,
     manualZone.hidden ? Boolean(selectedPlace) : validManualZone(zoneInput.value.trim())];
   turnButtons.forEach((button, index) => {
@@ -751,9 +759,12 @@ const placeSearch = bindBirthplaceSuggestions({
   },
   onSelect: (place) => {
     selectedPlace = place;
+    setManualZone(false);
     refreshBirthProgress();
     birthPlace.setCustomValidity('');
     birthStatus.textContent = '';
+    birthPlace.blur();
+    if (!primaryForm && birthDate.validity.valid && birthTime.validity.valid && !activeBirthRequest) birthForm.requestSubmit();
   },
 });
 
@@ -797,7 +808,7 @@ function startBirthRequest(message) {
 function setManualZone(enabled) {
   manualZone.hidden = !enabled;
   useZone.setAttribute('aria-expanded', String(enabled));
-  useZone.textContent = enabled ? 'Return to birthplace search' : 'Enter time zone manually';
+  useZone.textContent = enabled ? 'Return to birthplace search' : 'Can’t find your birthplace?';
   birthPlace.required = !enabled;
   zoneInput.required = enabled;
   if (enabled) renderZoneChoices();
@@ -919,6 +930,10 @@ function buildTalentStudy(talents, growth, facts) {
 }
 
 function renderNatal({ chart, result }, { example = false } = {}) {
+  const summary = example ? 'Illustrative sample chart' : birthSummaryText();
+  $('[data-chart-birth-summary]').textContent = summary;
+  $('[data-birth-reveal-summary]').textContent = summary;
+  $('#chart-edit-birth').hidden = example;
   $('#natal-title').textContent = example ? 'Sample natal chart' : 'Your natal chart';
   $('#natal-reading-title').textContent = example ? 'Sample natal reading' : 'Your natal reading';
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
@@ -1222,6 +1237,12 @@ birthForm.addEventListener('submit', async (event) => {
   }
 });
 
+$('#chart-edit-birth').addEventListener('click', () => {
+  navigateWorkspace('#birth-details');
+  showBirthFace(0);
+  focusBirthField(0);
+});
+
 $('#birth-edit').addEventListener('click', () => {
   cancelBirthRequest();
   birthStatus.textContent = '';
@@ -1289,6 +1310,7 @@ syncBirthTime();
 entryMode.hidden = true;
 for (const button of [...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
 
+showBirthFace(0);
 updateConvergenceIntake();
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();
