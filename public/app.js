@@ -390,6 +390,20 @@ const birthCalendar = bindBirthDate($('#birth-calendar'), birthDate);
 const birthTime = $('#birth-time');
 const birthHour = $('#birth-hour');
 const birthMinute = $('#birth-minute');
+function updateTimeConsole() {
+  $('[data-time-hour]').textContent = birthHour.value ? String(birthHour.value).padStart(2, '0') : '—';
+  $('[data-time-minute]').textContent = birthMinute.value || '—';
+}
+for (const button of document.querySelectorAll('[data-time-step]')) button.addEventListener('click', () => {
+  const [part, direction] = button.dataset.timeStep.split(':');
+  const field = part === 'hour' ? birthHour : birthMinute;
+  const current = Number(field.value || (part === 'hour' ? 12 : 0));
+  const next = part === 'hour' ? ((current - 1 + Number(direction) + 12) % 12) + 1 : (current + Number(direction) + 60) % 60;
+  field.value = part === 'hour' ? String(next) : String(next).padStart(2, '0');
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+});
+for (const field of [birthHour, birthMinute]) field.addEventListener('input', updateTimeConsole);
+
 const birthPeriods = [...document.querySelectorAll('input[name="birth-period"]')];
 const birthTimeError = $('#birth-time-error');
 const unknownBirthTime = $('#birth-time-unknown');
@@ -589,6 +603,7 @@ function syncBirthTime() {
   const hour = Number(birthHour.value) % 12 + (period === 'PM' ? 12 : 0);
   birthTime.value = !unknown && valid ? padClockPart(hour) + ':' + padClockPart(birthMinute.value) : '';
   birthTimeError.textContent = '';
+  updateTimeConsole();
 }
 
 function focusBirthField(index) {
