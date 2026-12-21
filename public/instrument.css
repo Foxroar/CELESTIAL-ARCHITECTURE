@@ -799,3 +799,5 @@ body.workspace-app {
 .time-console-colon { font: 2rem Georgia, serif; color: #e8c98c; padding-bottom: .3rem; }
 .time-exact summary { text-align: center; color: #e3c691; padding: .5rem; }
 .time-exact .birth-clock-fields { margin: .5rem 0; }
+
+.year-orbit-center strong { font-size: 1.18rem; }

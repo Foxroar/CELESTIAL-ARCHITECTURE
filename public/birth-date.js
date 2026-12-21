@@ -54,15 +54,29 @@ export function bindBirthDate(root, input) {
   orbit.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     suppressClick = false;
-    dragStart = { id: event.pointerId, angle: pointerAngle(event), rotation, moved: false };
+    dragStart = { id: event.pointerId, angle: pointerAngle(event), moved: false };
     if (!event.target.closest('[data-year]')) orbit.setPointerCapture(event.pointerId);
 
   });
   orbit.addEventListener('pointermove', (event) => {
     if (!dragStart || dragStart.id !== event.pointerId) return;
-    const delta = Math.atan2(Math.sin(pointerAngle(event) - dragStart.angle), Math.cos(pointerAngle(event) - dragStart.angle));
-    if (Math.abs(delta) > .06) dragStart.moved = true;
-    if (dragStart.moved) { rotation = dragStart.rotation + delta; positionYears(); }
+    const angle = pointerAngle(event);
+    const delta = Math.atan2(Math.sin(angle - dragStart.angle), Math.cos(angle - dragStart.angle));
+    dragStart.angle = angle;
+    if (Math.abs(delta) > .03) dragStart.moved = true;
+    if (!dragStart.moved) return;
+    rotation += delta;
+    const stepAngle = Math.PI / 5;
+    const steps = Math.trunc(rotation / stepAngle);
+    if (steps) {
+      const previous = firstYear;
+      firstYear = Math.max(minimumYear, Math.min(Math.floor(currentYear / 10) * 10, firstYear - steps));
+      if (firstYear !== previous) {
+        rotation += (firstYear - previous) * stepAngle;
+        drawYears();
+      } else rotation = Math.max(-stepAngle + .01, Math.min(stepAngle - .01, rotation));
+    }
+    positionYears();
   });
   function endDrag(event) {
     if (!dragStart || dragStart.id !== event.pointerId) return;
@@ -78,7 +92,7 @@ export function bindBirthDate(root, input) {
     root.querySelector('[data-year-range]').textContent = firstYear + '–' + last;
     earlier.disabled = firstYear === minimumYear;
     later.disabled = last >= currentYear;
-    root.querySelector('[data-year-decade]').textContent = firstYear + 's';
+    root.querySelector('[data-year-decade]').textContent = firstYear + '–' + last;
     yearOptions.replaceChildren();
     for (let y = firstYear; y <= last; y += 1) {
       const button = doc.createElement('button');
@@ -93,7 +107,7 @@ export function bindBirthDate(root, input) {
   for (let decade = minimumYear; decade <= currentYear; decade += 10) {
     const button = doc.createElement('button');
     button.type = 'button'; button.textContent = decade + 's';
-    button.addEventListener('click', () => { firstYear = decade; drawYears(); decades.closest('details').open = false; earlier.focus({ preventScroll: true }); });
+    button.addEventListener('click', () => { firstYear = decade; rotation = 0; drawYears(); decades.closest('details').open = false; earlier.focus({ preventScroll: true }); });
     decades.append(button);
   }
   yearToggle.addEventListener('click', () => {
@@ -101,8 +115,8 @@ export function bindBirthDate(root, input) {
     yearToggle.setAttribute('aria-expanded', String(!yearPanel.hidden));
     if (!yearPanel.hidden) drawYears();
   });
-  earlier.addEventListener('click', () => { firstYear = Math.max(minimumYear, firstYear - 10); drawYears(); });
-  later.addEventListener('click', () => { firstYear = Math.min(Math.floor(currentYear / 10) * 10, firstYear + 10); drawYears(); });
+  earlier.addEventListener('click', () => { firstYear = Math.max(minimumYear, firstYear - 10); rotation = 0; drawYears(); });
+  later.addEventListener('click', () => { firstYear = Math.min(Math.floor(currentYear / 10) * 10, firstYear + 10); rotation = 0; drawYears(); });
   yearOptions.addEventListener('click', (event) => {
     const button = event.target.closest('[data-year]');
     if (suppressClick) { suppressClick = false; return; }
@@ -188,6 +202,7 @@ export function bindBirthDate(root, input) {
     year.value = y || '';
     activeMonth = m || 1;
     firstYear = Math.floor((y || currentYear) / 10) * 10;
+    rotation = 0;
     yearPanel.hidden = true;
     yearToggle.setAttribute('aria-expanded', 'false');
     draw();
