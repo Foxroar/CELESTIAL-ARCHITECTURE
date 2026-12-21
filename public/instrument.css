@@ -784,3 +784,18 @@ body.workspace-app {
 .birth-period label:has(input:checked) { background: #25474c; border-color: #a9e4cf; color: #fff0c5; }
 .chart-birth-context { text-align: center; color: #bfd3ce; font-size: .9rem; margin: 0 auto 1rem; max-width: 42rem; }
 .natal-reveal-star [data-birth-reveal-summary] { position: absolute; bottom: 8%; left: 18%; width: 64%; color: #f4d7a2; text-align: center; font-size: clamp(.65rem, 1.5vw, 1rem); }
+
+.year-orbit { touch-action: none; user-select: none; cursor: grab; }
+.year-orbit:active { cursor: grabbing; }
+.year-orbit [data-year] { width: 2.45rem; min-height: 2.45rem; font-size: .68rem; z-index: 1; }
+.year-orbit::after { content: '✦'; position: absolute; left: 50%; top: 2%; transform: translateX(-50%); color: #f2d296; font-size: .7rem; pointer-events: none; }
+@media (max-width: 24rem) { .year-orbit [data-year] { width: 2.3rem; min-height: 2.3rem; } }
+
+.time-console { display: flex; align-items: end; justify-content: center; gap: .4rem; margin: .5rem 0; }
+.time-console-unit { display: grid; grid-template-columns: 2.6rem 3.5rem 2.6rem; align-items: center; gap: .2rem; text-align: center; }
+.time-console-unit > span { grid-column: 1 / -1; color: #c6dcd6; font-size: .85rem; }
+.time-console-unit strong { font: 2.1rem Georgia, serif; color: #f1d397; }
+.time-console-unit button { min-height: 2.75rem; border-radius: 50%; font-size: 1.2rem; }
+.time-console-colon { font: 2rem Georgia, serif; color: #e8c98c; padding-bottom: .3rem; }
+.time-exact summary { text-align: center; color: #e3c691; padding: .5rem; }
+.time-exact .birth-clock-fields { margin: .5rem 0; }

@@ -35,6 +35,44 @@ export function bindBirthDate(root, input) {
   const earlier = root.querySelector('[data-year-earlier]');
   const later = root.querySelector('[data-year-later]');
   let firstYear = Math.floor(currentYear / 10) * 10;
+  let rotation = 0;
+  let dragStart;
+  let suppressClick = false;
+  const orbit = root.querySelector('.year-orbit');
+  const positionYears = () => {
+    for (const button of yearOptions.children) {
+      const angle = (Number(button.dataset.year) - firstYear) * Math.PI / 5 + rotation;
+      button.style.left = (50 + Math.sin(angle) * 40) + '%';
+      button.style.top = (50 - Math.cos(angle) * 40) + '%';
+    }
+    orbit.style.setProperty('--dial-turn', rotation + 'rad');
+  };
+  const pointerAngle = (event) => {
+    const rect = orbit.getBoundingClientRect();
+    return Math.atan2(event.clientY - rect.top - rect.height / 2, event.clientX - rect.left - rect.width / 2);
+  };
+  orbit.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    suppressClick = false;
+    dragStart = { id: event.pointerId, angle: pointerAngle(event), rotation, moved: false };
+    if (!event.target.closest('[data-year]')) orbit.setPointerCapture(event.pointerId);
+
+  });
+  orbit.addEventListener('pointermove', (event) => {
+    if (!dragStart || dragStart.id !== event.pointerId) return;
+    const delta = Math.atan2(Math.sin(pointerAngle(event) - dragStart.angle), Math.cos(pointerAngle(event) - dragStart.angle));
+    if (Math.abs(delta) > .06) dragStart.moved = true;
+    if (dragStart.moved) { rotation = dragStart.rotation + delta; positionYears(); }
+  });
+  function endDrag(event) {
+    if (!dragStart || dragStart.id !== event.pointerId) return;
+    suppressClick = dragStart.moved;
+    if (orbit.hasPointerCapture(event.pointerId)) orbit.releasePointerCapture(event.pointerId);
+    if (suppressClick) setTimeout(() => { suppressClick = false; }, 0);
+    dragStart = undefined;
+  }
+  orbit.addEventListener('pointerup', endDrag);
+  orbit.addEventListener('pointercancel', endDrag);
   function drawYears() {
     const last = Math.min(currentYear, firstYear + 9);
     root.querySelector('[data-year-range]').textContent = firstYear + '–' + last;
@@ -46,11 +84,10 @@ export function bindBirthDate(root, input) {
       const button = doc.createElement('button');
       button.type = 'button'; button.dataset.year = y; button.textContent = y;
       button.setAttribute('aria-pressed', String(String(y) === year.value));
-      const angle = (y - firstYear) * Math.PI / 5;
-      button.style.left = (50 + Math.sin(angle) * 39) + '%';
-      button.style.top = (50 - Math.cos(angle) * 39) + '%';
+
       yearOptions.append(button);
     }
+    positionYears();
   }
   const decades = root.querySelector('[data-year-decades]');
   for (let decade = minimumYear; decade <= currentYear; decade += 10) {
@@ -68,6 +105,7 @@ export function bindBirthDate(root, input) {
   later.addEventListener('click', () => { firstYear = Math.min(Math.floor(currentYear / 10) * 10, firstYear + 10); drawYears(); });
   yearOptions.addEventListener('click', (event) => {
     const button = event.target.closest('[data-year]');
+    if (suppressClick) { suppressClick = false; return; }
     if (!button) return;
     year.value = button.dataset.year;
     yearPanel.hidden = true;
