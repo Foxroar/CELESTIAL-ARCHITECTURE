@@ -39,6 +39,7 @@ export function bindBirthDate(root, input) {
   let dragStart;
   let suppressClick = false;
   const orbit = root.querySelector('.year-orbit');
+  const decadePicker = root.querySelector('.year-decade-jump');
   const positionYears = () => {
     for (const button of yearOptions.children) {
       const angle = (Number(button.dataset.year) - firstYear) * Math.PI / 5 + rotation;
@@ -107,13 +108,13 @@ export function bindBirthDate(root, input) {
   for (let decade = minimumYear; decade <= currentYear; decade += 10) {
     const button = doc.createElement('button');
     button.type = 'button'; button.textContent = decade + 's';
-    button.addEventListener('click', () => { firstYear = decade; rotation = 0; drawYears(); decades.closest('details').open = false; earlier.focus({ preventScroll: true }); });
+    button.addEventListener('click', () => { firstYear = decade; rotation = 0; drawYears(); decadePicker.open = false; orbit.querySelector('[data-year]')?.focus({ preventScroll: true }); });
     decades.append(button);
   }
   yearToggle.addEventListener('click', () => {
     yearPanel.hidden = !yearPanel.hidden;
     yearToggle.setAttribute('aria-expanded', String(!yearPanel.hidden));
-    if (!yearPanel.hidden) drawYears();
+    if (!yearPanel.hidden) { decadePicker.open = true; drawYears(); }
   });
   earlier.addEventListener('click', () => { firstYear = Math.max(minimumYear, firstYear - 10); rotation = 0; drawYears(); });
   later.addEventListener('click', () => { firstYear = Math.min(Math.floor(currentYear / 10) * 10, firstYear + 10); rotation = 0; drawYears(); });
@@ -123,6 +124,7 @@ export function bindBirthDate(root, input) {
     if (!button) return;
     year.value = button.dataset.year;
     yearPanel.hidden = true;
+    decadePicker.open = false;
     yearToggle.setAttribute('aria-expanded', 'false');
     changeCalendar();
     yearToggle.focus({ preventScroll: true });
@@ -204,6 +206,7 @@ export function bindBirthDate(root, input) {
     firstYear = Math.floor((y || currentYear) / 10) * 10;
     rotation = 0;
     yearPanel.hidden = true;
+    decadePicker.open = false;
     yearToggle.setAttribute('aria-expanded', 'false');
     draw();
   }
