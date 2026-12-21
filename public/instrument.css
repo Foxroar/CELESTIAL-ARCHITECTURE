@@ -799,3 +799,13 @@ body.workspace-app {
 .time-console-colon { font: 2rem Georgia, serif; color: #e8c98c; padding-bottom: .3rem; }
 .time-exact summary { text-align: center; color: #e3c691; padding: .5rem; }
 .time-exact .birth-clock-fields { margin: .5rem 0; }
+
+.year-orbit-center strong { font-size: 1.18rem; }
+
+#birth-years:has(.year-decade-jump[open]) .birth-year-navigation,
+#birth-years:has(.year-decade-jump[open]) .year-orbit { display: none; }
+.year-decade-jump[open] summary { color: #f4db9d; }
+.year-decade-jump [data-year-decades] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.year-decade-jump [data-year-decades] button { border-radius: 1.2rem; background: radial-gradient(ellipse at top, #31565e, #0c1b2b); border-color: #bfa57488; }
+.year-decade-jump [data-year-decades] button:hover,
+.year-decade-jump [data-year-decades] button:focus-visible { border-color: #b9e8d3; box-shadow: 0 0 .7rem #83d8c777; }
