@@ -47,3 +47,9 @@ test('touch selects exactly one lens and reveals its reading when outside the vi
   buttons[1].click();
   assert.deepEqual(scrolled,[['shadow','nearest']]);
 });
+
+test('engraved shadow artwork does not collide with the shadow reading region ID', () => {
+  assert.doesNotMatch(html, /<filter id="compass-shadow"/);
+  assert.match(html, /<filter id="engraved-compass-drop-shadow"/);
+  assert.match(html, /filter="url\(#engraved-compass-drop-shadow\)"/);
+});
