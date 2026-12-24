@@ -363,7 +363,7 @@ export function describeChartPoint(fact, model) {
   if (fact.kind === 'pattern') {
     return fact.description + '\n\n' + (fact.aspectIds.length
       ? 'Gold lines and bright planet markers identify the placements and aspects in this pattern.'
-      : 'The illuminated band identifies the common sign.' + (fact.house ? ' A house label marks the shared Whole Sign house.' : ''));
+      : (fact.sign ? 'The illuminated band identifies the common sign.' : 'Bright planet markers identify the shared concentration.') + (fact.house ? ' A house label marks the shared Whole Sign house.' : ''));
   }
   if (fact.kind === 'placement') {
     const measured = fact.degree === undefined

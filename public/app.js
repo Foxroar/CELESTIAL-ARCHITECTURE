@@ -1,3 +1,4 @@
+import { renderChartSignatures } from './chart-signatures.js';
 import { developmentSections, practiceOptions } from './reading-practice.js';
 import { compassInscription, compassStudy } from './compass-study.js';
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
@@ -970,7 +971,8 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   const patternPanel = $('#chart-pattern');
   patternPanel.hidden = true;
   patternPanel.replaceChildren();
-  let leadingPattern;
+  const signatures = renderChartSignatures({root:patternPanel, chart, result, openChartReading, traceChartFact});
+  const leadingPattern = chart.facts.find(fact=>fact.id===signatures[0]?.id);
 
   const data = $('#natal-placements');
   data.replaceChildren(element('h3', 'Calculated placements'));
@@ -1030,20 +1032,6 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     portraitPanels.clear();
     const themes = result.reading.themes;
     const patternThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart pattern');
-    const pattern = patternThemes[0];
-    if (pattern) {
-      leadingPattern = chart.facts.find(({ id, kind }) => id === pattern.focusId && kind === 'pattern');
-      if (leadingPattern) {
-        const actions = element('div', undefined, { class: 'workspace-actions' });
-        actions.append(openChartReading(pattern, 'Open pattern reflection'), traceChartFact(leadingPattern.id));
-        patternPanel.append(element('h3', leadingPattern.label), element('p', pattern.revelation), actions);
-        patternPanel.hidden = false;
-      }
-    }
-    if (!leadingPattern) {
-      patternPanel.append(element('p', 'No standout pattern meets the chart criteria with these birth details.'));
-      patternPanel.hidden = false;
-    }
     const placementThemes = themes.filter(({ focusId }) => focusId.startsWith('placement-'));
     const angleThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart angle');
     const houseThemes = themes.filter(({ focusLabel }) => focusLabel === 'Chart house');
@@ -1054,7 +1042,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     const chapters = [
       ['Life synthesis', lifeThemes], ['Planetary placements', placementThemes],
       ['Chart angles', angleThemes], ['Chart houses', houseThemes], ['Major aspects', aspectThemes],
-      ['Standout patterns', patternThemes],
+      ['Chart Signatures', patternThemes],
     ];
     const groups = [...chapters, ['Hidden talents', talentThemes], ['Growth direction', growth ? [growth] : []]];
     compassFocus.replaceChildren(...groups.filter(([, entries]) => entries.length).map(([label, entries]) => {
@@ -1128,7 +1116,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   disposeChronosphere?.();
   disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
   if (leadingPattern) inspectChartFact(leadingPattern.id);
-  renderPersonalNatalPortrait({root:$('#personal-natal-portrait'), chart, result, wheel:$('#chronosphere canvas'), birth:primaryInput, example, openChartReading});
+  renderPersonalNatalPortrait({root:$('#personal-natal-portrait'), chart, result, wheel:$('#chronosphere canvas'), birth:primaryInput, example, openChartReading, traceChartFact});
   setChartReady(true);
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
     navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');

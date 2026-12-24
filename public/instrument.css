@@ -554,3 +554,14 @@ body.workspace-app {
 #forge .compass-study-section.compass-section-selected > .eyebrow { color:#f0d29b; }
 #forge .compass-study-section:focus-within { scroll-margin-top:1rem; }
 #forge .compass-purpose { color:#c6c4bb; }
+
+/* Calculated chart signatures: prominent, readable cards, no rarity meter. */
+.chart-signatures .signature-list { display: grid; gap: .8rem; }
+.chart-signatures .signature-card { min-width: 0; padding: .95rem; border: 1px solid #dbbc8260; border-radius: .5rem; background: #1d2435; }
+.chart-signatures .signature-card h4 { color: #f3d8a6; font-size: clamp(1.06rem, 2.5vw, 1.32rem); margin: 0 0 .4rem; overflow-wrap: anywhere; }
+.chart-signatures .signature-card p, .chart-signatures .signature-card li { line-height: 1.55; overflow-wrap: anywhere; }
+.chart-signatures .signature-facts { color: #f0e0bd; }
+.chart-signatures .signature-criteria { color: #c5dddb; }
+.chart-signatures .signature-card summary { cursor: pointer; }
+.chart-signatures .workspace-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+@media print { .chart-signatures .signature-card { color: #151515 !important; background: #fff !important; border-color: #777 !important; break-inside: avoid; } .chart-signatures .signature-card :is(h4,p,li,summary) { color: #151515 !important; } .chart-signatures .workspace-actions { display:none !important; } }
