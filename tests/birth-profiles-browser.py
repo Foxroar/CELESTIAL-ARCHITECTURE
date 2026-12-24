@@ -21,6 +21,7 @@ try:
    page.on('request',lambda req:calls.append(req.post_data or '') if '/api/' in req.url and req.method=='POST' else None)
    page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(origin) else route.abort())
    page.goto(origin)
+   assert not errors,errors
    page.get_by_role('button',name='Open saved birth profiles').tap()
    expect(page.locator('#birth-profile-list')).to_contain_text('No saved profiles')
    expect(page.locator('#birth-profile-save')).to_be_hidden()
