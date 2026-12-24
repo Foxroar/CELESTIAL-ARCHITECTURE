@@ -565,3 +565,9 @@ body.workspace-app {
 .chart-signatures .signature-card summary { cursor: pointer; }
 .chart-signatures .workspace-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
 @media print { .chart-signatures .signature-card { color: #151515 !important; background: #fff !important; border-color: #777 !important; break-inside: avoid; } .chart-signatures .signature-card :is(h4,p,li,summary) { color: #151515 !important; } .chart-signatures .workspace-actions { display:none !important; } }
+
+/* Keep report and image exports easy to find without placing readings above the wheel. */
+.chronosphere-export-bar { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:center; margin:.45rem 0 .85rem; }
+.chronosphere-export-bar :is(a,button) { min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:.6rem .85rem; }
+#natal-chart #chart-pattern { margin-block-start:1.35rem; }
+@media(max-width:480px) { .chronosphere-export-bar :is(a,button) { flex:1 1 12rem; } }

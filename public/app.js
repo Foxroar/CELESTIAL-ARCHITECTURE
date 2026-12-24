@@ -1120,6 +1120,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   setChartReady(true);
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
     navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');
+    viewport.scrollTop = 0;
   }
 }
 
