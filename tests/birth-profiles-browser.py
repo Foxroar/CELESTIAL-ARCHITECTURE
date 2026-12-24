@@ -3,7 +3,7 @@ from pathlib import Path
 from subprocess import Popen
 from playwright.sync_api import sync_playwright, expect
 from urllib.request import urlopen
-import json, time, os
+import json, time, os, struct, subprocess, re, shutil
 root=Path(__file__).resolve().parents[1]
 origin='http://127.0.0.1:4179/'
 server=Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':'4179'})
@@ -59,8 +59,38 @@ try:
     assert wheel['y']+wheel['height']<=content['y']+content['height']+2,(wheel,content)
     assert wheel['height']>=200,wheel
     assert wheel['y']<page.locator('#chart-pattern').bounding_box()['y']
+   if w==834:
+    with page.expect_download() as download:
+     page.get_by_role('button',name='Download Celestial Imprint (PNG)').tap()
+    data=Path(download.value.path()).read_bytes()
+    assert data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',data[16:24])==(1200,1200)
+    page.get_by_role('link',name='Read / print report').tap()
+    expect(page.get_by_role('heading',name='Personal Natal Portrait')).to_be_visible()
+    with page.expect_download() as report:
+     page.get_by_role('button',name='Download report (HTML)').tap()
+    doc=Path(report.value.path()).read_text()
+    assert '<!doctype html>' in doc and 'Personal Natal Portrait' in doc and 'Chart Signatures' in doc and 'North Node' in doc
+    assert '<script' not in doc and 'Download report (HTML)' not in doc
+    # Use the actual print-button handler; replace the OS print dialog only in this test.
+    page.evaluate("window.print=()=>{}")
+    page.get_by_role('button',name='Print / Save PDF').tap()
+    assert page.evaluate("document.body.dataset.printNatalPortrait")=='true'
+    pdf=page.pdf(format='A4',print_background=True)
+    assert pdf.startswith(b'%PDF') and len(re.findall(rb'/Type\s*/Page\b',pdf))>=2
+    if shutil.which('pdftotext'):
+     text=subprocess.run(['pdftotext','-','-'],input=pdf,capture_output=True,check=True).stdout.decode()
+     assert 'Personal Natal Portrait' in text and 'North Node' in text, 'Last chapter clipped in PDF'
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    page.get_by_role('link',name='Chart',exact=True).tap()
    page.get_by_role('button',name='Saved profiles',exact=True).tap()
    expect(page.locator('#birth-profile-list')).to_contain_text('No saved profiles')
+   page.locator('#birth-profile-library summary').tap()
+   circle=page.locator('#birth-profile-library summary').bounding_box()
+   birth=page.locator('#birth-details').bounding_box()
+   assert abs(circle['width']-circle['height'])<1 and 44<=circle['width']<=64,circle
+   assert abs(circle['x']+circle['width']/2-birth['x']-birth['width']/2)<3,(circle,birth)
+   assert page.locator('#birth-profile-library summary').evaluate("(e)=>getComputedStyle(e).borderRadius")=='50%'
+   page.locator('#birth-profile-library summary').tap()
    page.locator('#birth-entry-mode').tap()
    page.locator('#birth-date').fill(A)
    page.locator('#birth-time').fill('12:00')

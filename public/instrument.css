@@ -570,8 +570,22 @@ body.workspace-app {
 
 
 /* A quiet, device-local library; preserve the carved-stone birth instrument. */
-.birth-profile-library { margin: 1rem auto; text-align:left; width:100%; }
-.birth-profile-library summary { cursor:pointer; min-height:44px; padding:.45rem 0; font-weight:600; color:var(--gold); }
+/* Match the three engraved circular birth-stone controls when collapsed. */
+.birth-profile-library { margin: .6rem auto .75rem; text-align:left; width:100%; }
+.stone-workspace .birth-profile-library:not([open]) {
+  width:max-content; padding:0; border:0; background:none; box-shadow:none;
+}
+.birth-profile-library > summary {
+  position:relative; cursor:pointer; margin:0 auto; display:grid; justify-items:center; align-content:center;
+  gap:.04rem; list-style:none; width:3.35rem; height:3.35rem; min-height:44px; min-width:44px;
+  padding:0; border:1px solid #968366; border-radius:50%;
+  background:radial-gradient(at 40% 20%,#474235,#191c20 75%);
+  color:#f4e3bf; font-size:.73rem; font-weight:500; line-height:1.1;
+}
+.birth-profile-library > summary::-webkit-details-marker { display:none; }
+.birth-profile-library[open] > summary { border-color:var(--inlay); box-shadow:0 0 .8rem rgb(var(--inlay-rgb) / .24); }
+#birth-profile-count:not(:empty) { position:absolute; top:-.2rem; right:-.32rem; background:#182a2c; border:1px solid #91dfd4; border-radius:1rem; padding:.12rem .24rem; color:#ecffdf; font-size:.7rem; }
+#birth-profile-count:empty { display:none; }
 .birth-profile-library p { font-size:.88rem; }
 .birth-profile-list-item { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.7rem 0; border-top:1px solid #d6b97838; }
 .birth-profile-list-item strong { flex:1 1 10rem; min-width:0; overflow-wrap:anywhere; }
@@ -619,3 +633,8 @@ body.workspace-app {
 #opening-profile-note { font-size:.8rem; line-height:1.35; color:var(--muted); margin:.35rem 0 0; max-width:29rem; }
 .chronosphere-welcome:has(.opening-profile-actions) #opening-wheel { width:min(100%,46rem,max(10rem,calc(100cqh - 13rem))); }
 .profile-self-badge { display:block; font-size:.78rem; font-weight:600; color:var(--inlay); margin-top:.15rem; }
+/* Keep report and image exports easy to find without placing readings above the wheel. */
+.chronosphere-export-bar { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:center; margin:.45rem 0 .85rem; }
+.chronosphere-export-bar :is(a,button) { min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:.6rem .85rem; }
+#natal-chart #chart-pattern { margin-block-start:1.35rem; }
+@media(max-width:480px) { .chronosphere-export-bar :is(a,button) { flex:1 1 12rem; } }

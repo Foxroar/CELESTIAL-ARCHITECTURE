@@ -7,7 +7,7 @@ import { bindBirthDate } from './birth-date.js';
 import { readProfiles, makeProfile, saveProfile, deleteProfile, deleteAllProfiles, matchingOccurrence, readPreferredProfile, setPreferredProfile, profileStorageKey, preferredProfileKey } from './birth-profiles.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { canAutoOpenChart } from './birth-entry-flow.js';
-import { renderPersonalNatalPortrait } from './personal-natal-portrait.js?v=2';
+import { renderPersonalNatalPortrait } from './personal-natal-portrait.js?v=3';
 import { drawOpeningWheel, mountChronosphere } from './chronosphere.js';
 import { renderConvergence } from './convergence.js';
 
@@ -1137,6 +1137,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   setChartReady(true);
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
     navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');
+    viewport.scrollTop = 0;
   }
 }
 
