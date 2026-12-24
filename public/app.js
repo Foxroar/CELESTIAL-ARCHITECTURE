@@ -80,7 +80,6 @@ document.addEventListener('click', (event) => {
   }
 });
 window.addEventListener('hashchange', () => showWorkspace(window.location.hash));
-document.body.classList.add('workspace-app');
 
 const themePanel = $('#theme');
 const compassPreferences = $('#compass-preferences');
@@ -1337,4 +1336,6 @@ drawOpeningWheel($('#opening-wheel'));
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();
 mountLearning($('#learn'));
+// Reveal only after the opening wheel and the requested route are ready.
+instrument.hidden = false;
 loadCompass();
