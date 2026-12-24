@@ -7,9 +7,10 @@
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/instrument.css?v=compass-touch-1">
+  <link rel="stylesheet" href="/personal-natal-portrait.css?v=2">
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
-  <script type="module" src="/app.js?v=birth-auto-1"></script>
+  <script type="module" src="/app.js?v=natal-portrait-2"></script>
 </head>
 <body class="workspace-app">
   <noscript>Celestial Architecture requires JavaScript to open the drawing instrument.</noscript>
@@ -227,6 +228,7 @@
         <p class="sample-status" data-sample-status role="status"></p>
       </div>
       <div class="natal-results" id="natal-results" hidden>
+        <article id="personal-natal-portrait" class="panel portrait-report" aria-label="Personal Natal Portrait" hidden></article>
         <article id="natal-interpretation" class="panel" aria-label="Natal reading"></article>
         <article id="natal-placements" class="panel" aria-label="Calculated chart data"></article>
       </div>

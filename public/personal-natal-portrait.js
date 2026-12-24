@@ -1,0 +1,148 @@
+// Report presentation uses only the existing calculated chart and reviewed themes.
+// No new astrological claims, no third-party report text, no network requests.
+import { placementExpression, houseExpression } from './placement-expression.js';
+import { signDefinitions } from './placement-definitions.js';
+import { pointReading } from './point-reading.js';
+
+const bodies = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
+const glyphs = { Ascendant:'↑', Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇', 'North Node':'☊' };
+const signGlyphs = { Aries:'♈', Taurus:'♉', Gemini:'♊', Cancer:'♋', Leo:'♌', Virgo:'♍', Libra:'♎', Scorpio:'♏', Sagittarius:'♐', Capricorn:'♑', Aquarius:'♒', Pisces:'♓' };
+const headings = {Ascendant:'Meeting the world', Sun:'Direction and purpose', Moon:'Emotional needs', Mercury:'Thought and communication', Venus:'Values and relationships', Mars:'Action and boundaries', Jupiter:'Growth and possibility', Saturn:'Responsibility and structure', Uranus:'Change and independence', Neptune:'Imagination and discernment', Pluto:'Renewal and choice', 'North Node':'A direction to explore'};
+const fmtDegree = value => {
+  if (!Number.isFinite(value)) return '';
+  const totalMinutes=Math.floor(value*60);
+  return `${Math.floor(totalMinutes/60)}°${String(totalMinutes%60).padStart(2,'0')}′`;
+};
+const combine = (...pieces) => pieces.filter(Boolean).join(' ');
+const plainRoles = {Sun:'your identity and sense of purpose',Moon:'your emotional needs and sense of security',Mercury:'how you think, learn and communicate',Venus:'what you value and how you seek connection',Mars:'how you take action and set boundaries',Jupiter:'how you explore opportunities and grow',Saturn:'how you handle limits and commitments',Uranus:'how you seek independence and change',Neptune:'your imagination and ideals',Pluto:'how you approach power and renewal'};
+const houseAreas = ['first impressions and personal direction','money, possessions and values','learning and everyday communication','home, family and private life','creative expression and play','daily routines, work and upkeep','close relationships and agreements','trust, shared resources and vulnerability','beliefs, education and exploration','career and public responsibilities','friendships, groups and shared aims','solitude, private reflection and rest'];
+
+function explainSign(name, point, theme) {
+  const expression=placementExpression[name]?.[point.sign];
+  if(expression) return `${name} symbolizes ${plainRoles[name]}. In ${point.sign}, you may ${expression}.`;
+  const style=signDefinitions[point.sign]?.[1];
+  if(name==='Ascendant' && style) return `Your Ascendant (Rising Sign) symbolizes how you meet the world and approach a new situation. In ${point.sign}, it invites reflection on ${style}.`;
+  if(name==='North Node' && style) return `The mean North Node is traditionally a symbolic direction for growth, not a prediction. In ${point.sign}, it invites you to explore ${style}.`;
+  return theme.revelation;
+}
+
+function explainHouse(name, house) {
+  if(!house || !houseAreas[house-1]) return null;
+  const context=houseExpression[name]?.[house-1];
+  return combine(`House ${house} concerns ${houseAreas[house-1]}.`, context ?? 'Consider how this symbolic theme might arise in that area of your life.');
+}
+
+export function buildPersonalNatalPortrait(chart, result) {
+  if (result?.status !== 'ready') return null;
+  const { themes, sourceReferences, path } = result.reading;
+  const facts = chart.facts;
+  const exact = chart.birthTimeKnown === true;
+  const findTheme = id => themes.find(theme => theme.focusId === id);
+  const core = findTheme(path?.coreId) ?? themes[0];
+  const connection = findTheme(path?.connectionId);
+  const sourceMap = new Map(sourceReferences.map(source => [source.id, source]));
+  const factMap = new Map(facts.map(fact => [fact.id, fact]));
+  const model={placements:facts.filter(fact=>fact.kind==='placement'),aspects:facts.filter(fact=>fact.kind==='aspect')};
+  const list = [];
+  const asc = exact && facts.find(fact => fact.id === 'ascendant' && fact.kind === 'angle');
+  if (asc) list.push({name:'Ascendant', fact:asc, point:asc});
+  for (const name of bodies) {
+    const fact = facts.find(fact => fact.kind === 'placement' && fact.body === name);
+    if (fact) list.push({name, fact, point:fact});
+  }
+  const axis = exact && facts.find(fact => fact.id === 'mean-lunar-node-axis' && fact.kind === 'node-axis');
+  if (axis?.north) list.push({name:'North Node', fact:axis, point:axis.north});
+
+  const chapters = list.flatMap(({name, fact, point}) => {
+    const theme = findTheme(fact.id);
+    if (!theme || !sourceMap.has(fact.id)) return [];
+    const related = exact && fact.body ? facts.filter(item => item.kind==='aspect' && item.bodies?.includes(fact.body) && findTheme(item.id))
+      .sort((a,b) => a.orb-b.orb)[0] : null;
+    const aspectTheme = related && findTheme(related.id);
+    const house=exact && chart.houseSystem && point.house ? point.house : null;
+    const plainAspect=related && aspectTheme ? pointReading(related,model,[],aspectTheme)?.intro : null;
+    const sourceIds = [...new Set([...theme.evidenceReferences, ...(aspectTheme?.evidenceReferences ?? [])])];
+    return [{
+      id:fact.id, name, glyph:glyphs[name], subtitle:headings[name], sign:point.sign, signGlyph:signGlyphs[point.sign],
+      degree:exact ? fmtDegree(point.degree) : '', house,
+      overview:explainSign(name,point,theme), houseText:explainHouse(name,house),
+      opportunity:combine(theme.gift, theme.shadow),
+      aspect:related ? {label:related.label, orb:related.orb.toFixed(2)+'°', text:combine(plainAspect ?? aspectTheme.revelation, aspectTheme.alchemy)} : null,
+      approach:combine(theme.alchemy, theme.direction?.[0]), reflection:theme.reflection,
+      evidence:sourceIds.flatMap(id => {
+        const source=sourceMap.get(id);
+        return source ? [{id,label:factMap.get(id)?.label ?? source.label,description:source.kind==='symbolism'?source.description:'',url:source.url}] : [];
+      }),
+      theme,
+    }];
+  });
+  return {
+    title:'Personal Natal Portrait',
+    exact, precision:chart.timePrecision, settings:[chart.calculation?.zodiac,chart.houseSystem,chart.timeZone].filter(Boolean).join(' · '),
+    signature:core ? {title:core.title, text:core.revelation, second:core.alchemy} : null,
+    chapters,
+  };
+}
+
+export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, example=false, openChartReading}) {
+  root.replaceChildren();
+  const report=buildPersonalNatalPortrait(chart,result);
+  root.hidden=!report?.chapters.length;
+  if (root.hidden) return;
+  const doc=root.ownerDocument;
+  const el=(tag,text,className) => {const node=doc.createElement(tag); if(text)node.textContent=text;if(className)node.className=className;return node;};
+  const intro=el('header',null,'portrait-report-intro');
+  const copy=el('div');
+  copy.append(el('p',example?'Sample chart · symbolic reflection':'Your chart · symbolic reflection','portrait-report-kicker'),
+    el('h3',report.title),el('p',report.settings,'portrait-report-meta'));
+  if (!example && birth?.date) {
+    copy.append(el('p',`${birth.date} · ${birth.time ?? 'Time unknown'} · ${chart.timeZone}`,'portrait-report-meta'));
+  }
+  copy.append(el('p',report.exact
+    ? 'Read the measured placements below as a symbolic invitation to reflection, not a personality verdict or a prediction.'
+    : 'Your birth time is uncertain. This portrait includes only stable signs; exact degrees, houses, angles and time-dependent aspects are omitted.'));
+  const actions=el('div',null,'portrait-report-actions');
+  const chartLink=el('a','Explore the interactive chart');chartLink.href='#natal-chart';
+  const print=el('button','Print / save PDF');print.type='button';
+  print.addEventListener('click',()=>{
+    const win=doc.defaultView;doc.body.dataset.printNatalPortrait='true';
+    win.addEventListener('afterprint',()=>delete doc.body.dataset.printNatalPortrait,{once:true});
+    win.print();
+  });
+  actions.append(chartLink,print);copy.append(actions);
+  if(wheel){try{
+    const img=el('img');img.alt='Calculated natal chart wheel';img.src=wheel.toDataURL('image/png');img.width=320;img.height=320;intro.append(img);
+  }catch{/* textual placements below remain complete */}}
+  intro.append(copy);root.append(intro);
+  if(report.signature){
+    const essence=el('section',null,'portrait-signature');
+    essence.append(el('p','Your chart’s central thread','portrait-report-kicker'),el('h4',report.signature.title),el('p',report.signature.text));
+    if(report.signature.second)essence.append(el('p',report.signature.second));
+    root.append(essence);
+  }
+  root.append(el('h4','The placements','portrait-report-section-title'));
+  for(const chapter of report.chapters){
+    const section=el('section',null,'portrait-chapter');
+    const head=el('header',null,'portrait-chapter-heading');
+    const label=el('div');const title=el('h5');const glyph=el('span',chapter.glyph,'portrait-planet-glyph');glyph.setAttribute('aria-hidden','true');
+    title.append(glyph,doc.createTextNode(chapter.name));label.append(title,el('p',chapter.subtitle,'portrait-chapter-subtitle'));
+    const position=el('p',combine(chapter.signGlyph,chapter.sign,chapter.degree,chapter.house?'· House '+chapter.house:''),'portrait-position');
+    head.append(label,position);section.append(head);
+    section.append(el('h6',chapter.name+' in '+chapter.sign,'portrait-section-label'),el('p',chapter.overview));
+    if(chapter.houseText) section.append(el('h6',chapter.name+' in House '+chapter.house,'portrait-section-label'),el('p',chapter.houseText));
+    section.append(el('h6','Potential strength and challenge','portrait-section-label'),el('p',chapter.opportunity));
+    if(chapter.aspect){
+      const cross=el('aside',null,'portrait-aspect');cross.append(el('p',chapter.aspect.label+' · '+chapter.aspect.orb+' orb','portrait-aspect-label'),el('p',chapter.aspect.text));section.append(cross);
+    }
+    section.append(el('h6','Putting it into practice','portrait-section-label'),el('p',chapter.approach,'portrait-approach'),el('p',chapter.reflection,'portrait-reflection'));
+    const details=el('details',null,'portrait-evidence');details.append(el('summary','Chart evidence and deeper reflection'));
+    const list=el('ul');
+    for(const source of chapter.evidence){
+      const li=el('li');
+      if(source.url){const a=el('a',source.label);a.href=source.url;li.append(a);}else li.append(doc.createTextNode(source.label));
+      if(source.description)li.append(doc.createTextNode(' — '+source.description));list.append(li);
+    }
+    details.append(list,openChartReading(chapter.theme,'Explore this placement in the Compass'));
+    section.append(details);root.append(section);
+  }
+}
