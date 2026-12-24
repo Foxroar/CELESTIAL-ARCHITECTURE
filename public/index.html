@@ -42,6 +42,19 @@
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
         <h2 id="birth-details-title" tabindex="-1">Your birth details</h2>
         <button id="birth-entry-mode" type="button" hidden>Quick birth entry</button>
+        <details id="birth-profile-library" class="panel birth-profile-library">
+          <summary>Saved birth profiles <span id="birth-profile-count"></span></summary>
+          <p>Optional. Profiles are saved in this browser only, not synced or encrypted. Anyone with access to this browser can open them. Clearing site data removes them. Use a nickname and save other people’s details only with their permission.</p>
+          <p id="birth-profile-mode"></p>
+          <div id="birth-profile-list"></div>
+          <div id="birth-profile-save" hidden>
+            <label for="birth-profile-name">Profile nickname<input id="birth-profile-name" type="text" maxlength="80" autocomplete="off" placeholder="e.g. My chart or a nickname"></label>
+            <label class="birth-checkbox"><input id="birth-profile-consent" type="checkbox"><span>These are my details, or I have permission to save this person’s birth details on this device.</span></label>
+            <div class="workspace-actions"><button id="birth-profile-add" type="button" class="primary">Save new profile</button><button id="birth-profile-update" type="button" hidden>Update selected profile</button></div>
+          </div>
+          <button id="birth-profile-delete-all" type="button" hidden>Delete all saved birth profiles</button>
+          <p id="birth-profile-status" role="status"></p>
+        </details>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
           <p id="comparison-entry-note" hidden>Enter Person B’s details to compare with your chart. <a href="#convergence">Return to The Convergence</a></p>
           <div class="birth-instrument">
@@ -155,7 +168,7 @@
           </div>
           <p id="birth-status" role="status" tabindex="-1"></p>
         </form>
-        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Review sends the date, time, and selected time zone to this app to check the local clock. Chart calculation also sends matched birthplace coordinates when available. We don’t save your birth details or reading.</p>
+        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Review sends the date, time, and selected time zone to this app to check the local clock. Chart calculation also sends matched birthplace coordinates when available. We do not retain submitted birth details or readings on the server. If you explicitly save a birth profile, its inputs stay in this browser’s local storage; calculated readings are not saved by this library.</p>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>
@@ -173,6 +186,7 @@
           <span class="natal-orb" aria-hidden="true">✧</span>
         </a>
         <button class="sample-link" type="button" data-chart-sample>Open sample chart</button>
+        <button class="sample-link" type="button" data-open-birth-library>Open saved birth profiles</button>
         <p class="sample-status" data-sample-status role="status"></p>
       </div>
       <section id="chart-pattern" class="panel" hidden></section>
@@ -209,6 +223,7 @@
       </section>
       <div class="workspace-actions" id="chart-reading-action" hidden>
         <a class="button primary" href="#natal-reading">Read this chart</a>
+        <button id="chart-save-birth-profile" type="button" data-open-birth-library hidden>Save birth profile</button>
       </div>
     </section>
     <section id="natal-reading" class="room" data-workspace="natal-reading" aria-labelledby="natal-reading-title">

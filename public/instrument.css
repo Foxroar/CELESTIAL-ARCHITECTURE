@@ -563,3 +563,18 @@ body.workspace-app {
 #forge .compass-study-section:focus-within { scroll-margin-top:1rem; }
 #forge .compass-purpose { color:#c6c4bb; }
 @media(max-width:375px) { #forge .compass-study-nav { gap:.25rem; margin:0; } #forge .compass-study-nav button {font-size:.72rem;} }
+
+/* A quiet, device-local library; preserve the carved-stone birth instrument. */
+.birth-profile-library { margin: 1rem auto; text-align:left; width:100%; }
+.birth-profile-library summary { cursor:pointer; min-height:44px; padding:.45rem 0; font-weight:600; color:var(--gold); }
+.birth-profile-library p { font-size:.88rem; }
+.birth-profile-list-item { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.7rem 0; border-top:1px solid #d6b97838; }
+.birth-profile-list-item strong { flex:1 1 10rem; min-width:0; overflow-wrap:anywhere; }
+.birth-profile-list-item button { min-height:44px; }
+#birth-profile-save { border-top:1px solid #d6b97838; margin-top:1rem; padding-top:1rem; }
+#birth-profile-save input[type="text"] { display:block; width:100%; min-height:44px; }
+#birth-profile-save label { display:block; margin-bottom:.7rem; }
+#birth-profile-save .birth-checkbox { display:flex; align-items:flex-start; gap:.55rem; }
+#birth-profile-status { min-height:1.5rem; }
+#birth-profile-delete-all { margin-top:.65rem; min-height:44px; }
+@media(max-width:520px){ .birth-profile-list-item strong{flex-basis:100%}.birth-profile-list-item button{flex:1 1 auto} }
