@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/instrument.css?v=compass-touch-1">
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
-  <script type="module" src="/app.js?v=startup-1"></script>
+  <script type="module" src="/app.js?v=birth-auto-1"></script>
 </head>
 <body class="workspace-app">
   <noscript>Celestial Architecture requires JavaScript to open the drawing instrument.</noscript>
@@ -123,7 +123,7 @@
                 role="combobox" aria-autocomplete="list" aria-controls="birth-place-suggestions" aria-expanded="false"
                 aria-describedby="birth-place-hint birth-place-status" required>
               <ul id="birth-place-suggestions" class="birth-place-suggestions" role="listbox" aria-label="Matching birthplaces" hidden></ul>
-              <small id="birth-place-hint">Choose a match. Add a region or country to narrow the search.</small>
+              <small id="birth-place-hint">Choose a city or postal-code match. When your birth date and time are ready, your chart opens automatically.</small>
               <p id="birth-place-status" role="status"></p>
             </div>
             <button id="birth-use-zone" type="button" aria-expanded="false" aria-controls="birth-manual-zone">Enter time zone manually</button>
@@ -133,7 +133,7 @@
                 spellcheck="false" autocapitalize="off">
               <datalist id="birth-zone-list"><option value="UTC"></option></datalist>
             </div>
-            <button id="birth-submit" type="submit" class="primary" disabled>Review birth details</button>
+            <button id="birth-submit" type="submit" class="primary" hidden disabled>Continue</button>
           </div>
           <div class="birth-step birth-review" id="birth-face-review" data-birth-face="review" hidden>
             <h3 id="birth-review-title" tabindex="-1">Confirm your birth details</h3>
@@ -150,7 +150,7 @@
               <div id="birth-occurrence-options"></div>
             </fieldset>
             <div class="workspace-actions">
-              <button class="primary" id="birth-confirm" type="submit">Confirm and calculate</button>
+              <button class="primary" id="birth-confirm" type="submit">Continue with selected time</button>
               <a class="button primary" id="birth-view-chart" href="#natal-chart" hidden>View your natal chart</a>
               <button id="birth-edit" type="button">Edit details</button>
               <button id="birth-clear" type="button">Clear details</button>
@@ -158,7 +158,7 @@
           </div>
           <p id="birth-status" role="status" tabindex="-1"></p>
         </form>
-        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Review sends the date, time, and selected time zone to this app to check the local clock. Chart calculation also sends matched birthplace coordinates when available. We don’t save your birth details or reading.</p>
+        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Choosing a birthplace when your date and time are complete sends those details and the selected time zone to this app, which checks the local clock and calculates your chart using matched coordinates when available. We don’t save your birth details or reading.</p>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>
