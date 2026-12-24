@@ -155,11 +155,10 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   if(report.connectedNarrative){
     const n=report.connectedNarrative;
     const story=el('section',null,'portrait-signature connected-narrative');
-    story.append(el('p','Your chart’s central thread · symbolic reflection','portrait-report-kicker'),
-      el('h4','How two parts of your chart connect'),el('p',n.patternTitle,'portrait-position'),el('p',n.configuration),
-      el('h5',n.kind),el('p',n.aspectTitle+' · '+n.anchor+' ↔ '+n.partner,'portrait-aspect-label'),el('p',n.connection),
-      el('h5','In everyday life'),el('p',n.livedExample),el('h5','Potential resource'),el('p',n.resource),
-      el('h5','Potential tension'),el('p',n.tension),el('h5','Putting the connection into practice'),el('p',n.integration));
+    story.append(el('p','Symbolic reflection · measured chart evidence','portrait-report-kicker'),
+      el('h4','One connected thread in your chart'),el('p',n.patternTitle,'portrait-position'),
+      el('p',n.kind+' · '+n.aspectTitle+' · '+n.anchor+' ↔ '+n.partner,'portrait-aspect-label'),
+      el('p',n.why),el('p',n.livedExample),el('h5','One reversible experiment'),el('p',n.integration));
     const links=el('div',null,'workspace-actions');
     if(traceChartFact)links.append(traceChartFact(n.patternId),traceChartFact(n.aspectId));
     if(openChartReading)links.append(openChartReading(n.bridgeTheme,'Explore this aspect in the Compass'));
