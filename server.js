@@ -14,6 +14,7 @@ const assets = {
   '/learning-lessons.js': ['learning-lessons.js', 'text/javascript'],
   '/birth-date.js': ['birth-date.js', 'text/javascript'],
   '/birth-entry-flow.js': ['birth-entry-flow.js', 'text/javascript'],
+  '/connected-narrative.js': ['connected-narrative.js', 'text/javascript'],
   '/chart-signatures.js': ['chart-signatures.js', 'text/javascript'],
   '/personal-natal-portrait.js': ['personal-natal-portrait.js', 'text/javascript'],
   '/personal-natal-portrait.css': ['personal-natal-portrait.css', 'text/css'],

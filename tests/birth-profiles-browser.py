@@ -18,6 +18,9 @@ try:
    if urlopen(origin,timeout=1).status==200: break
   except Exception:time.sleep(.2)
  else: raise RuntimeError('Server unavailable')
+ with urlopen(origin+'connected-narrative.js',timeout=5) as response:
+  assert response.status==200 and 'text/javascript' in response.headers['Content-Type']
+  assert b'buildConnectedNarrative' in response.read()
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'))
   for w,h in [(834,1194),(390,844)]:
