@@ -142,6 +142,7 @@ try:
    save_current('Synthetic B')
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Your birth time is uncertain')
+   assert page.locator('.connected-narrative').count()==0
    expect(page.locator('#personal-natal-portrait')).to_contain_text(B)
    assert page.locator('#personal-natal-portrait .portrait-position').all_text_contents()
    for placement in page.locator('#personal-natal-portrait .portrait-position').all_text_contents():
@@ -165,6 +166,8 @@ try:
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text(A)
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Grand Cross',ignore_case=True)
+   expect(page.locator('.connected-narrative')).to_contain_text('Mars trine Pluto')
+   expect(page.locator('.connected-narrative')).to_contain_text('Putting the connection into practice')
    page.get_by_role('link',name='Compass',exact=True).tap()
    assert page.locator('#compass-focus option[value="ascendant"]').count()==1
    for state in ['strength','shadow','integration']:
