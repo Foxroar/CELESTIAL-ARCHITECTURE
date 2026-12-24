@@ -18,6 +18,9 @@ try:
    if urlopen(origin,timeout=1).status==200: break
   except Exception:time.sleep(.2)
  else: raise RuntimeError('Server unavailable')
+ with urlopen(origin+'connected-narrative.js',timeout=5) as response:
+  assert response.status==200 and 'text/javascript' in response.headers['Content-Type']
+  assert b'buildConnectedNarrative' in response.read()
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'))
   for w,h in [(834,1194),(390,844)]:
@@ -142,6 +145,20 @@ try:
    save_current('Synthetic B')
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Your birth time is uncertain')
+   assert page.locator('.connected-narrative').count()==0
+   if w==834:
+    with page.expect_download() as unknown_report:
+     page.get_by_role('button',name='Download report (HTML)').tap()
+    unknown_doc=Path(unknown_report.value.path()).read_text()
+    assert 'One connected thread in your chart' not in unknown_doc and 'One reversible experiment' not in unknown_doc
+    page.evaluate("window.print=()=>{}")
+    page.get_by_role('button',name='Print / Save PDF').tap()
+    unknown_pdf=page.pdf(format='A4',print_background=True)
+    if shutil.which('pdftotext'):
+     unknown_text=subprocess.run(['pdftotext','-','-'],input=unknown_pdf,capture_output=True,check=True).stdout.decode()
+     assert 'One connected thread in your chart' not in unknown_text and 'One reversible experiment' not in unknown_text
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+
    expect(page.locator('#personal-natal-portrait')).to_contain_text(B)
    assert page.locator('#personal-natal-portrait .portrait-position').all_text_contents()
    for placement in page.locator('#personal-natal-portrait .portrait-position').all_text_contents():
@@ -165,6 +182,26 @@ try:
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text(A)
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Grand Cross',ignore_case=True)
+   expect(page.locator('.connected-narrative')).to_contain_text('Mars trine Pluto')
+   expect(page.locator('.connected-narrative')).to_contain_text('One reversible experiment')
+   if w==834:
+    story=page.locator('.connected-narrative p').all_text_contents()
+    lived=next(x for x in story if x.startswith('Consider '))
+    exercise=next(x for x in story if x.startswith('Try to '))
+    with page.expect_download() as known_report:
+     page.get_by_role('button',name='Download report (HTML)').tap()
+    known_doc=Path(known_report.value.path()).read_text()
+    assert lived in known_doc and exercise in known_doc
+    assert 'Mars trine Pluto' in known_doc and '0.20° orb' in known_doc and 'North Node' in known_doc
+    page.evaluate("window.print=()=>{}")
+    page.get_by_role('button',name='Print / Save PDF').tap()
+    known_pdf=page.pdf(format='A4',print_background=True)
+    if shutil.which('pdftotext'):
+     known_text=' '.join(subprocess.run(['pdftotext','-','-'],input=known_pdf,capture_output=True,check=True).stdout.decode().split())
+     assert lived in known_text and exercise in known_text and 'North Node' in known_text, 'Connected prose or last chapter clipped'
+     assert 'Mars trine Pluto' in known_text and '0.20° orb' in known_text
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+
    page.get_by_role('link',name='Compass',exact=True).tap()
    assert page.locator('#compass-focus option[value="ascendant"]').count()==1
    for state in ['strength','shadow','integration']:

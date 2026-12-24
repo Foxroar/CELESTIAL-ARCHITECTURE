@@ -1,4 +1,5 @@
 import { renderChartSignatures } from './chart-signatures.js';
+import { buildConnectedNarrative } from './connected-narrative.js';
 // Report presentation uses only the existing calculated chart and reviewed themes.
 // No new astrological claims, no third-party report text, no network requests.
 import { placementExpression, houseExpression } from './placement-expression.js';
@@ -81,6 +82,7 @@ export function buildPersonalNatalPortrait(chart, result) {
     title:'Personal Natal Portrait',
     exact, precision:chart.timePrecision, settings:[chart.calculation?.zodiac,chart.houseSystem,chart.timeZone].filter(Boolean).join(' · '),
     signature:core ? {title:core.title, text:core.revelation, second:core.alchemy} : null,
+    connectedNarrative:buildConnectedNarrative(chart,result),
     chapters,
   };
 }
@@ -150,7 +152,18 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     const img=el('img');img.alt='Calculated natal chart wheel';img.src=wheel.toDataURL('image/png');img.width=320;img.height=320;intro.append(img);
   }catch{/* textual placements below remain complete */}}
   intro.append(copy);root.append(intro);
-  if(report.signature){
+  if(report.connectedNarrative){
+    const n=report.connectedNarrative;
+    const story=el('section',null,'portrait-signature connected-narrative');
+    story.append(el('p','Symbolic reflection · measured chart evidence','portrait-report-kicker'),
+      el('h4','One connected thread in your chart'),el('p',n.patternTitle,'portrait-position'),
+      el('p',n.kind+' · '+n.aspectTitle+' · '+n.anchor+' ↔ '+n.partner,'portrait-aspect-label'),
+      el('p',n.why),el('p',n.livedExample),el('h5','One reversible experiment'),el('p',n.integration));
+    const links=el('div',null,'workspace-actions');
+    if(traceChartFact)links.append(traceChartFact(n.patternId),traceChartFact(n.aspectId));
+    if(openChartReading)links.append(openChartReading(n.bridgeTheme,'Explore this aspect in the Compass'));
+    story.append(links);root.append(story);
+  } else if(report.signature){
     const essence=el('section',null,'portrait-signature');
     essence.append(el('p','Your chart’s central thread','portrait-report-kicker'),el('h4',report.signature.title),el('p',report.signature.text));
     if(report.signature.second)essence.append(el('p',report.signature.second));
