@@ -123,7 +123,8 @@ try:
    assert page.locator('#compass-focus option[value="ascendant"]').count()==1
    for state in ['strength','shadow','integration']:
     page.locator(f'[data-compass-select="{state}"]').tap()
-    expect(page.locator(f'#compass-{state}')).to_be_visible()
+    expect(page.locator(f'section#compass-{state}')).to_be_visible()
+    assert page.locator(f'#compass-{state}').count()==1
    # Pending B may not leave A displayed or replace the newer A response.
    page.get_by_role('link',name='Chart',exact=True).tap()
    original_wheel=page.locator('#chronosphere canvas').evaluate('(c)=>c.toDataURL()')
