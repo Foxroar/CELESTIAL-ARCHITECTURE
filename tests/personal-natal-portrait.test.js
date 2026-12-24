@@ -12,6 +12,8 @@ test('the continuous portrait keeps calculated facts and traditional source refe
     assert.equal(chapter.sign,point.sign);
     assert.equal(chapter.house,point.house??null);
     assert.ok(chapter.degree.includes('°')&&chapter.overview&&chapter.opportunity&&chapter.approach);
+    assert.equal(Boolean(chapter.houseText),Boolean(chapter.house));
+    if(chapter.houseText)assert.ok(chapter.houseText.startsWith('House '+chapter.house+' concerns '));
     assert.ok(chapter.evidence.some(x=>x.id===fact.id));
     if(chapter.aspect){
       assert.ok(chart.facts.some(x=>x.kind==='aspect'&&x.label===chapter.aspect.label&&x.bodies.includes(chapter.name)));
@@ -23,7 +25,7 @@ test('unknown and approximate time report never invents degrees, houses, angles 
   for(const partial of [{time:null,timePrecision:'unknown'},{time:'12:00',timePrecision:'approximate'}]){
     const chart=calculateNatalChart({...input,...partial}), result=await natalSynopsis(chart), report=buildPersonalNatalPortrait(chart,result);
     assert.ok(report.chapters.length);
-    assert.ok(report.chapters.every(c=>!c.degree&&!c.house&&!c.aspect&&!['Ascendant','North Node'].includes(c.name)));
+    assert.ok(report.chapters.every(c=>!c.degree&&!c.house&&!c.houseText&&!c.aspect&&!['Ascendant','North Node'].includes(c.name)));
   }
 });
 test('two different charts cannot silently share the same report facts', async ()=>{

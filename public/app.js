@@ -5,7 +5,7 @@ import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { canAutoOpenChart } from './birth-entry-flow.js';
-import { renderPersonalNatalPortrait } from './personal-natal-portrait.js';
+import { renderPersonalNatalPortrait } from './personal-natal-portrait.js?v=2';
 import { drawOpeningWheel, mountChronosphere } from './chronosphere.js';
 import { renderConvergence } from './convergence.js';
 

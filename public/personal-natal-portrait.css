@@ -40,3 +40,6 @@
  body[data-print-natal-portrait] .portrait-report-intro{break-inside:avoid}
  body[data-print-natal-portrait] .portrait-report-intro img{max-width:180px}
 }
+
+.portrait-section-label{font-family:inherit;font-size:1rem;color:#efcf91;font-weight:600;margin:1rem 0 .22rem;line-height:1.4}
+.portrait-section-label+p{margin-top:.2rem}
