@@ -5,6 +5,7 @@ import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { canAutoOpenChart } from './birth-entry-flow.js';
+import { renderPersonalNatalPortrait } from './personal-natal-portrait.js';
 import { drawOpeningWheel, mountChronosphere } from './chronosphere.js';
 import { renderConvergence } from './convergence.js';
 
@@ -754,6 +755,8 @@ function clearChart() {
   setChartReady(false);
   $('#natal-title').textContent = 'Chronosphere';
   $('#natal-reading-title').textContent = 'Your natal reading';
+  $('#personal-natal-portrait').replaceChildren();
+  $('#personal-natal-portrait').hidden = true;
   $('#natal-interpretation').replaceChildren();
   $('#natal-placements').replaceChildren();
   $('#natal-summary').textContent = '';
@@ -1125,6 +1128,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   disposeChronosphere?.();
   disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
   if (leadingPattern) inspectChartFact(leadingPattern.id);
+  renderPersonalNatalPortrait({root:$('#personal-natal-portrait'), chart, result, wheel:$('#chronosphere canvas'), birth:primaryInput, example, openChartReading});
   setChartReady(true);
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
     navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');

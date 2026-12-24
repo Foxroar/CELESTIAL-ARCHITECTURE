@@ -1,0 +1,42 @@
+/* Reading workspace: one editorial report, original instrument above, source study below. */
+#personal-natal-portrait{grid-column:1/-1;width:100%;max-width:58rem;margin-inline:auto;padding:clamp(1.1rem,3vw,2.3rem);min-width:0}
+#personal-natal-portrait[hidden]{display:none!important}
+.portrait-report-intro{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:clamp(1rem,3vw,2rem);align-items:center;padding-block-end:1.4rem;border-bottom:1px solid #bca46b66}
+.portrait-report-intro img{width:100%;height:auto;max-width:320px;justify-self:center;border:1px solid #bca46b55;border-radius:50%}
+.portrait-report-intro h3{font-size:clamp(1.8rem,3vw,2.6rem);color:#f5e1af;margin:.3rem 0 .65rem;line-height:1.1}
+.portrait-report-kicker{font-size:.75rem!important;letter-spacing:.12em;text-transform:uppercase;color:#d9c690;margin:0}
+.portrait-report-meta{color:#cdb981;font-size:.9rem;margin:.2rem 0}
+.portrait-report-actions{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-block-start:1rem}
+.portrait-report-actions button,.portrait-report-actions a{min-height:44px;display:inline-flex;align-items:center}
+.portrait-signature{padding:1.3rem 0;border-bottom:1px solid #bca46b55}
+.portrait-signature h4,.portrait-report-section-title{font-size:1.35rem;color:#f2d69a}
+.portrait-chapter{padding:1.4rem 0;border-bottom:1px solid #ac94684a}
+.portrait-chapter-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.portrait-chapter-heading h5{display:flex;align-items:center;gap:.65rem;font-family:Georgia,serif;font-size:1.5rem;line-height:1.2;color:#f4e0b2;margin:0}
+.portrait-planet-glyph{font-size:1.65rem;color:#e6ca87}
+.portrait-chapter-subtitle{color:#c2b696;font-size:.9rem!important;margin:.22rem 0 .65rem}
+.portrait-position{color:#badbd7;font-size:1rem;font-weight:600;text-align:right;line-height:1.35;margin:.2rem 0;overflow-wrap:anywhere}
+.portrait-report p{line-height:1.7;max-width:83ch}
+.portrait-aspect{margin:1rem 0;padding:.75rem 1rem;border-inline-start:2px solid #9caecb;background:#7384b30c}
+.portrait-aspect-label{color:#c7d6ee;font-size:.92rem;font-weight:600;margin:0 0 .3rem}
+.portrait-aspect p:last-child{margin-bottom:0}
+.portrait-reflection{font-style:italic;color:#e1c993}
+.portrait-evidence{font-size:.9rem;margin-top:.7rem}
+.portrait-evidence summary{cursor:pointer;color:#d5c39b}
+.portrait-evidence a:focus-visible,.portrait-report-actions :focus-visible{outline:2px solid #f2d59c;outline-offset:3px}
+@media(max-width:600px){
+ .portrait-report-intro{grid-template-columns:1fr}
+ .portrait-report-intro img{max-width:240px}
+ .portrait-chapter-heading{flex-direction:column;gap:.15rem}
+ .portrait-position{text-align:left;margin:0 0 .5rem}
+}
+@media print{
+ body[data-print-natal-portrait]{background:#fff!important;color:#222!important}
+ body[data-print-natal-portrait] .stone-workspace{position:static!important;display:block!important;inset:auto!important;width:auto!important;height:auto!important;border:0!important;padding:0!important;background:none!important;overflow:visible!important;box-shadow:none!important}
+ body[data-print-natal-portrait] .stone-workspace>.site-header,body[data-print-natal-portrait] .stone-workspace>.skip,body[data-print-natal-portrait] #content>[data-workspace]:not(#natal-reading),body[data-print-natal-portrait] #natal-reading>.section-heading,body[data-print-natal-portrait] #natal-reading>.workspace-empty,body[data-print-natal-portrait] #natal-results>article:not(#personal-natal-portrait),body[data-print-natal-portrait] .portrait-report-actions,body[data-print-natal-portrait] .portrait-evidence{display:none!important}
+ body[data-print-natal-portrait] #content,body[data-print-natal-portrait] #natal-reading,body[data-print-natal-portrait] #natal-results,body[data-print-natal-portrait] #personal-natal-portrait{position:static!important;display:block!important;height:auto!important;max-height:none!important;width:auto!important;overflow:visible!important;padding:0!important;margin:0!important;background:#fff!important;color:#222!important;box-shadow:none!important;border:0!important}
+ body[data-print-natal-portrait] #personal-natal-portrait *{color:#222!important}
+ body[data-print-natal-portrait] .portrait-chapter-heading{break-after:avoid}
+ body[data-print-natal-portrait] .portrait-report-intro{break-inside:avoid}
+ body[data-print-natal-portrait] .portrait-report-intro img{max-width:180px}
+}
