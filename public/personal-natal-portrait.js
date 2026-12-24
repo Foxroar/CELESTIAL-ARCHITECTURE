@@ -1,3 +1,4 @@
+import { renderChartSignatures } from './chart-signatures.js';
 // Report presentation uses only the existing calculated chart and reviewed themes.
 // No new astrological claims, no third-party report text, no network requests.
 import { placementExpression, houseExpression } from './placement-expression.js';
@@ -84,7 +85,7 @@ export function buildPersonalNatalPortrait(chart, result) {
   };
 }
 
-export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, example=false, openChartReading}) {
+export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, example=false, openChartReading, traceChartFact}) {
   root.replaceChildren();
   const report=buildPersonalNatalPortrait(chart,result);
   root.hidden=!report?.chapters.length;
@@ -120,7 +121,9 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     if(report.signature.second)essence.append(el('p',report.signature.second));
     root.append(essence);
   }
-  root.append(el('h4','The placements','portrait-report-section-title'));
+  const signatures=el('section',null,'portrait-signature');
+  renderChartSignatures({root:signatures,chart,result,openChartReading,traceChartFact});
+  root.append(signatures,el('h4','The placements','portrait-report-section-title'));
   for(const chapter of report.chapters){
     const section=el('section',null,'portrait-chapter');
     const head=el('header',null,'portrait-chapter-heading');
