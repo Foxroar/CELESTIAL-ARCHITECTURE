@@ -457,3 +457,109 @@ body.workspace-app {
 #natal-chart:has(.chronosphere-welcome:not([hidden])) > .section-heading {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
+
+/* The Compass is an engraved instrument beside one continuous, readable study. */
+.stone-workspace #forge .section-heading { max-width: none; padding-bottom: 1.4rem; margin-bottom: 1.5rem; }
+.stone-workspace #forge .section-heading > p:last-child { max-width: 55rem; }
+.stone-workspace #forge .compass { grid-template-columns: minmax(0, .95fr) minmax(0, 1.1fr); gap: clamp(1rem, 3vw, 2.5rem); }
+.stone-workspace #forge .compass-controls {
+  padding: 1.7rem .75rem 1.5rem;
+  border-radius: 50% 50% .65rem .65rem / 3rem 3rem .65rem .65rem;
+  background: radial-gradient(ellipse at 50% 32%, #79613e21, transparent 58%),
+    linear-gradient(125deg, #15252bd9, #07131eea 70%), var(--slab) center / cover;
+  border: 1px solid #be9a5b70;
+  box-shadow: inset 0 0 0 5px #030d1555, inset 0 0 0 6px #aa885527, 0 15px 35px #0005;
+}
+.compass-motto { font: normal .9rem Georgia, serif; color: #e6c88f; text-align: center; text-transform: uppercase; letter-spacing: .28em; margin: .4rem 0 0; }
+.stone-workspace #forge .compass-geometry {
+  width: 100%; max-width: 36rem; aspect-ratio: 680 / 640;
+  border: 0; border-radius: 0; background: none; box-shadow: none; margin: -.2rem auto -.5rem;
+}
+.stone-workspace #forge .compass-geometry::before { content: none; }
+.compass-geometry img { display: block; width: 100%; height: auto; }
+.compass-instrument-note { text-align: center; font: italic .9rem Georgia, serif; color: #c7ae82; margin: 0 0 1.35rem; }
+.compass-inscription { text-align: center; margin: 0 1rem 1.2rem; padding: 1.15rem .3rem; border-block: 1px solid #ae8c514f; background: linear-gradient(90deg, transparent, #cba96e09, transparent); }
+.compass-inscription .eyebrow { font-size: .66rem; letter-spacing: .17em; margin: 0 0 .55rem; color: #c7ad7e; }
+.compass-inscription-title { color: #f1dec0; font: normal clamp(1.15rem, 2vw, 1.55rem)/1.35 Georgia, serif; margin: 0 0 .65rem; }
+.compass-inscription-detail { font-size: .78rem; line-height: 1.65; color: #b8c6ca; margin: .3rem 0; font-variant-numeric: tabular-nums; }
+.compass-study-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin: 0 .45rem; }
+.compass-study-nav button { display: grid; justify-items: center; gap: .3rem; min-height: 4.5rem; padding: .55rem .2rem; font-size: .86rem; color: #f1ddba; border-color: #caa46380; border-radius: .25rem; background: linear-gradient(145deg, #57433380, #17252c 75%); box-shadow: inset 0 1px #f0ce8540; }
+.compass-study-nav button span { font-size: 1.5rem; line-height: 1.1; color: #e9c584; }
+.compass-study-nav button:nth-child(2) span { color: #b7c7e4; }
+.compass-study-nav button:nth-child(3) span { color: #a6d7c8; }
+.compass-study-nav button:hover { background: #3f3c31; border-color: #f1ce88; }
+.compass-study-nav button:focus-visible { outline: 2px solid #f1ce88; outline-offset: 3px; }
+.compass-navigation-note { text-align: center; color: #aebac1; font-size: .75rem; line-height: 1.55; margin: .8rem 1rem; }
+#forge .compass-purpose { font-size: .85rem; max-width: 39ch; padding: 0 .65rem; }
+#forge .compass > .panel { min-width: 0; border-radius: .5rem; border-top: 2px solid #c1a16c; }
+#forge .compass-preferences { padding-bottom: 1.4rem; border-bottom: 1px solid #ae8c5155; }
+#forge #theme > h3 { font-size: clamp(1.6rem, 2.8vw, 2.15rem); line-height: 1.15; font-weight: normal; }
+.compass-chart-detail { color: #c4cdd2; line-height: 1.75; }
+.compass-study-section { padding: 1.5rem 0 .5rem; border-top: 1px solid #bca26a40; margin-top: 1.6rem; }
+.compass-study-section > .eyebrow { color: #d3b989; font-size: .68rem; letter-spacing: .12em; margin-bottom: .45rem; }
+.compass-study-section h4, .compass-foundations h4 { font: normal 1.7rem Georgia, serif; color: #f3ddba; margin: 0 0 1rem; scroll-margin-top: 7rem; }
+#compass-shadow h4 { color: #cbd2ec; }
+#compass-integration h4 { color: #b5dfce; }
+.compass-study-section h5, .compass-foundations h5 { font-size: .93rem; font-weight: 600; color: #e2ceb0; margin: 1.5rem 0 .5rem; }
+.compass-study-section p, .compass-foundations p { line-height: 1.8; }
+.compass-study-section h4:focus { outline: 1px solid #d0b37c; outline-offset: .4rem; border-radius: 2px; }
+.compass-foundations { margin: 2rem 0; padding-top: 1.5rem; border-top: 1px solid #bca26a40; }
+@media (min-width: 60rem) and (min-height: 52rem) {
+  .stone-workspace #forge .compass-controls { position: sticky; top: 6.25rem; }
+}
+@media (max-width: 59.999rem) {
+  .stone-workspace #forge .compass { grid-template-columns: minmax(0, 1fr); }
+  .stone-workspace #forge .compass-controls { width: min(100%, 34rem); margin-inline: auto; }
+  .stone-workspace #forge .compass-geometry { max-width: 26rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #forge *, #forge *::before, #forge *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+
+/* Three interactive perspectives on the same complete reading. */
+.compass-interactive-art { display: block; width: 100%; height: auto; }
+.compass-core-up, .compass-core-down { transform-origin: 340px 320px; transition: opacity .38s ease, transform .45s ease, filter .38s ease; }
+.compass-core-up { filter: drop-shadow(0 0 3px #efcd8b99); }
+.compass-core-down { filter: drop-shadow(0 0 3px #aebce199); }
+[data-perspective="strength"] .compass-core-down { opacity: 0; transform: scale(.82); }
+[data-perspective="shadow"] .compass-core-up { opacity: 0; transform: scale(.82); }
+.compass-core-orbit { transform-origin: 340px 320px; transition: transform .55s ease, stroke .4s ease; }
+[data-perspective="strength"] .compass-core-orbit { transform: rotate(-20deg); stroke: #edc785; }
+[data-perspective="shadow"] .compass-core-orbit { transform: rotate(20deg); stroke: #b3bfe0; }
+[data-perspective="integration"] .compass-core-orbit { stroke: #acd5c8; }
+#forge .compass-core-control { position: absolute; left: 35%; top: 34%; width: 30%; height: 32%; padding: 0; border-radius: 50%; border: 0; background: transparent; box-shadow: none; cursor: pointer; }
+#forge .compass-core-control:hover { background: #e4c78609; box-shadow: 0 0 1.2rem #c2a26722; }
+#forge .compass-core-control:focus-visible { outline: 2px solid #f3d598; outline-offset: 3px; }
+#forge .compass-study-nav button[aria-pressed="true"] { border-color: #e6c383; background: linear-gradient(135deg, #725735b0, #172b30); box-shadow: inset 0 0 0 1px #d6b67535, 0 0 .65rem #c6a16020; }
+#forge .compass-study-nav button[data-compass-jump="shadow"][aria-pressed="true"] { border-color: #b8c4e8; background: linear-gradient(135deg, #494a65, #17242e); }
+#forge .compass-study-nav button[data-compass-jump="integration"][aria-pressed="true"] { border-color: #b3d5c5; background: linear-gradient(135deg, #35534b, #17242e); }
+#forge .compass-read-section { display: block; margin: .5rem auto; padding: .65rem 1rem; min-height: 44px; background: transparent; border-color: #ae8c514f; color: #e7d2ac; }
+.compass-study-section.compass-section-selected { border-top-color: #e4c78b; }
+
+/* Directly selectable inner compass; restrained alchemical overlay, no continuous animation. */
+.stone-workspace #forge .compass-geometry { position: relative; display: block; }
+.compass-core-resonance { opacity:.18; transform-origin:340px 320px; transition:opacity .35s ease, transform .5s ease; }
+[data-perspective="strength"] .compass-core-down,
+[data-perspective="shadow"] .compass-core-up { opacity:.15; transform:scale(.92); filter:none; }
+[data-perspective="strength"] .compass-core-resonance { transform:rotate(-15deg); stroke:#f1d39a; opacity:.42; }
+[data-perspective="shadow"] .compass-core-resonance { transform:rotate(15deg); stroke:#b9c7eb; opacity:.42; }
+[data-perspective="integration"] .compass-core-resonance { opacity:.85; filter:drop-shadow(0 0 3px #a8d8c3); }
+#forge .compass-hit { position:absolute; z-index:2; min-width:44px; min-height:44px; width:14%; height:10%; left:50%; transform:translate(-50%,-50%); border:1px solid transparent; border-radius:50%; padding:0; background:transparent; box-shadow:none; cursor:pointer; }
+#forge .compass-hit-up { top:33.5%; }
+#forge .compass-hit-down { top:66.5%; }
+#forge .compass-hit-center { top:50%; }
+#forge .compass-hit:is(:hover,:focus-visible) { outline:2px solid #f0ce89; outline-offset:2px; background:#d9c08c20; }
+#forge .compass-hit[aria-pressed="true"] { border-color:#d9c08c5c; box-shadow:0 0 1rem #dfba792c; }
+#forge .compass-study-nav button { overflow-wrap:anywhere; text-transform:none; }
+#forge .compass-study-section[hidden] { display:none !important; }
+#forge .compass-evidence { padding:.85rem .9rem; border:1px solid #ba9a5d55; border-radius:.5rem; background:#0e1d27; margin:1rem 0 1.15rem; }
+#forge .compass-evidence h5 { margin:.1rem 0 .55rem; color:#e9d6b0; font-size:.86rem; }
+#forge .compass-evidence ul { display:grid; gap:.4rem; list-style:none; margin:0; padding:0; }
+#forge .compass-evidence li { color:#c5d6dc; padding:.4rem .5rem; border-left:2px solid #b19662; font-size:.86rem; line-height:1.35; font-variant-numeric:tabular-nums; }
+#forge .compass-evidence p { margin:.6rem 0 0; color:#bec9cc; font-size:.78rem; }
+#forge .compass-study-section.compass-section-selected { background:linear-gradient(180deg,#bb98620a,transparent 12rem); }
+#forge .compass-study-section.compass-section-selected > .eyebrow { color:#f0d29b; }
+#forge .compass-study-section:focus-within { scroll-margin-top:1rem; }
+#forge .compass-purpose { color:#c6c4bb; }
+@media(max-width:375px) { #forge .compass-study-nav { gap:.25rem; margin:0; } #forge .compass-study-nav button {font-size:.72rem;} }

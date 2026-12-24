@@ -1,4 +1,5 @@
-import { developmentSections, practiceOptions, compassSections } from './reading-practice.js';
+import { developmentSections, practiceOptions } from './reading-practice.js';
+import { compassInscription, compassStudy } from './compass-study.js';
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
 import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
@@ -85,12 +86,12 @@ const themePanel = $('#theme');
 const compassPreferences = $('#compass-preferences');
 const compassFocus = $('#compass-focus');
 const compassDepth = $('#compass-depth');
-const controls = [...document.querySelectorAll('[data-state]')];
 const compassGeometry = $('.compass-geometry');
-const perspectives = {
-  strength: ['Gift', 'gift', 'Strength: an upright triangle.'],
-  shadow: ['Shadow', 'shadow', 'Shadow: the same triangle inverted.'],
-  integration: ['Alchemy', 'alchemy', 'Integration: the upright and inverted triangles interlock into one illuminated form.'],
+const compassStates = ['strength', 'shadow', 'integration'];
+const compassStateCopy = {
+  strength: ['Strengths', 'recognize the capacity'],
+  shadow: ['Weaknesses', 'understand the possible cost'],
+  integration: ['Integration', 'hold both qualities together'],
 };
 let illustration;
 let natalCompass;
@@ -148,41 +149,62 @@ function renderCompass() {
     } else themePanel.replaceChildren(element('p', 'Opening the illustration…'));
     return;
   }
-  const theme = natalCompass
-    ? reading.themes.find(({ focusId }) => focusId === compassFocus.value) ?? reading.themes[0]
-    : reading.themes[0];
-  const full = natalCompass && compassDepth.value === 'full';
-  const details = element('details');
-  details.append(element('summary', full ? 'Sources' : 'Full interpretation and sources'));
-  const sections = [];
-  for (const [name, key] of [
-    ['Revelation', 'revelation'], ['Gift', 'gift'], ['Shadow', 'shadow'],
-    ['Blind spot', 'blindSpot'], ['Alchemy', 'alchemy'], ['Reflection', 'reflection'],
-  ]) {
-    sections.push(element('h4', name), element('p', theme[key]));
+  const themeKey = (item) => item.focusId ?? item.title;
+  if (!natalCompass && compassFocus.options[0]?.value !== themeKey(reading.themes[0])) {
+    compassFocus.replaceChildren(...reading.themes.map((item) => element('option', item.title, { value: themeKey(item) })));
   }
-  sections.push(element('h4', 'Direction'), ...theme.direction.map((action) => element('p', action)));
-  const development = developmentSections(theme, full ? 'full' : perspective === 'integration' ? '' : perspective)
-    .flatMap(({ title, text }) => [element('h4', title), element('p', text)]);
-  const practiceChoice = element('select', undefined, { id: 'compass-practice-choice' });
-  practiceChoice.append(...practiceOptions(theme).map((action) => element('option', action, { value: action })));
-  const practiceLabel = element('label', 'Choose an optional practice', { for: practiceChoice.id });
-  if (!full) details.append(...sections);
-  const sources = reading.sourceReferences.filter((source) => theme.evidenceReferences.includes(source.id));
-  details.append(element('h3', 'Sources'));
-  for (const source of sources) {
-    const entry = element('p', source.label + '. ' + source.description);
+  const theme = reading.themes.find((item) => themeKey(item) === compassFocus.value) ?? reading.themes[0];
+  compassPreferences.hidden = false;
+  const full = compassDepth.value === 'full';
+  const isSample = natalCompass?.example;
+  const inscription = compassInscription(theme, reading);
+  $('#compass-inscription').replaceChildren(
+    element('p', inscription.illustrative ? 'Illustrative pattern' : isSample ? 'Calculated sample context' : 'Your selected chart context', { class: 'eyebrow' }),
+    element('p', inscription.title, { class: 'compass-inscription-title' }),
+    ...inscription.lines.map((line) => element('p', line, { class: 'compass-inscription-detail' })),
+  );
+  const study = compassStudy(theme, reading);
+  const sections = study.groups.map((group) => {
+    const section = element('section', undefined, { id: 'compass-' + group.id, class: 'compass-study-section', 'aria-labelledby': 'compass-' + group.id + '-title' });
+    section.append(element('p', group.subtitle, { class: 'eyebrow' }), element('h4', group.title, { id: 'compass-' + group.id + '-title', tabindex: '-1' }));
+    if (study.evidence.length) {
+      const evidence = element('div', undefined, { class: 'compass-evidence' });
+      const labels = element('ul');
+      labels.append(...study.evidence.map(({ label }) => element('li', label)));
+      evidence.append(element('h5', isSample ? 'Calculated sample placements for this lens' : 'Your calculated placements for this lens'),
+        labels, element('p', 'These are chart facts. The interpretation below is symbolic, not a prediction or a finding about personality.'));
+      section.append(evidence);
+    } else section.append(element('p', 'Illustrative symbolism only; no personal placement is assigned.'));
+    if (group.lead) section.append(element('p', group.lead, { class: 'compass-reading-paragraph' }));
+    section.append(element('p', group.narrative, { class: 'compass-reading-paragraph' }));
+    for (const item of group.items) {
+      if (item.text !== group.lead && item.text !== group.narrative) section.append(element('h5', item.title), element('p', item.text));
+    }
+    if (group.id === 'integration' && theme.reflection) section.append(element('h5', 'Reflection for your own experience'), element('p', theme.reflection));
+    return section;
+  });
+  const foundations = element('details', undefined, { class: 'compass-foundations' });
+  if (study.foundations.length) {
+    foundations.append(element('summary', 'Understand the astrology in this chart'), element('p', 'Factual placements are listed above; the following is their symbolic definition.'));
+    for (const section of study.foundations) {
+      foundations.append(element('h5', section.title));
+      for (const [, text] of section.items) foundations.append(element('p', text));
+    }
+  }
+  const details = element('details');
+  details.append(element('summary', 'Sources and uncertainty'));
+  for (const source of [...reading.sourceReferences.filter((item) => theme.evidenceReferences.includes(item.id)), ...study.sources]) {
+    const entry = element('p', source.label + '. ' + (source.description ?? 'Calculated chart detail.'));
     if (source.url) entry.append(' ', element('a', 'Read the reference', { href: source.url }));
     details.append(entry);
   }
-  details.append(element('p', theme.uncertainty));
+  details.append(element('p', theme.uncertainty), element('p', 'No house or degree is supplied by this Compass unless that detail was calculated.'));
+  const practiceChoice = element('select', undefined, { id: 'compass-practice-choice' });
+  practiceChoice.append(...practiceOptions(theme).map((action) => element('option', action, { value: action })));
   const takeAction = element('button', 'Use this practice in The Garden', { type: 'button' });
   takeAction.addEventListener('click', () => {
     const input = $('#practice-text');
-    if (input.disabled) {
-      navigateWorkspace('#garden');
-      return;
-    }
+    if (input.disabled) { navigateWorkspace('#garden'); return; }
     if (input.value.trim() && !window.confirm('Replace the practice draft with this suggestion?')) return;
     resetForm($('#practice'));
     $('#category').value = 'Creative experiment';
@@ -191,42 +213,59 @@ function renderCompass() {
     input.focus();
   });
   themePanel.replaceChildren(
-    element('p', natalCompass ? (natalCompass.example ? 'Sample natal reading' : 'Your natal reading') : 'Illustrative reading',
-      { class: 'eyebrow' }), element('h3', theme.title),
-    element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.'),
-    ...compassSections(theme, perspective).flatMap(({ title, text }) => [element('h4', title), element('p', text)]),
-    ...(full ? sections : []),
-    ...development, element('h4', 'Optional next step'), element('p', theme.reflection), practiceLabel, practiceChoice, takeAction, details,
+    element('p', natalCompass ? (isSample ? 'Sample natal reading' : 'Your natal reading') : 'Illustrative reading', { class: 'eyebrow' }),
+    element('h3', theme.title), element('p', theme.revelation, { class: 'compass-chart-detail' }),
+    element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.', { class: 'compass-symbolic-note' }),
+    ...sections, ...(study.foundations.length ? [foundations] : []),
+    element('h4', 'Optional next step'), element('p', theme.reflection),
+    element('label', 'Choose an optional practice', { for: practiceChoice.id }), practiceChoice, takeAction, details,
   );
+  setCompassPerspective(perspective);
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
     if (!portraitPanels.has(theme.focusId)) portraitPanels.set(theme.focusId, createPortraitPanel(reading, theme));
     const portraitPanel = portraitPanels.get(theme.focusId);
     if (portraitPanel) themePanel.append(portraitPanel);
-  } else {
-    themePanel.append(element('a', 'Read your chart in the Compass', { href: '#birth-details', class: 'compass-birth-link' }));
-  }
+  } else themePanel.append(element('a', 'Read your chart in the Compass', { href: '#birth-details', class: 'compass-birth-link' }));
 }
 
 compassFocus.addEventListener('change', renderCompass);
-compassDepth.addEventListener('change', renderCompass);
+compassDepth.addEventListener('change', () => setCompassPerspective(perspective));
 
+function setCompassPerspective(value) {
+  if (!compassStates.includes(value)) return;
+  perspective = value;
+  instrument.dataset.perspective = value;
+  compassGeometry.dataset.perspective = value;
+  for (const button of document.querySelectorAll('[data-compass-jump], [data-compass-select]')) {
+    button.setAttribute('aria-pressed', String((button.dataset.compassJump ?? button.dataset.compassSelect) === value));
+  }
+  const [label, meaning] = compassStateCopy[value];
+  $('#compass-state-note').textContent = label + ' · ' + meaning + '.';
+  $('#compass-read-section').textContent = 'Read ' + label + ' ↓';
+  const full = compassDepth.value === 'full';
+  for (const section of document.querySelectorAll('.compass-study-section')) {
+    const selected = section.id === 'compass-' + value;
+    section.classList.toggle('compass-section-selected', selected);
+    section.hidden = !full && !selected;
+  }
+}
+
+for (const button of document.querySelectorAll('[data-compass-jump], [data-compass-select]')) {
+  button.addEventListener('click', () => setCompassPerspective(button.dataset.compassJump ?? button.dataset.compassSelect));
+}
+$('#compass-read-section').addEventListener('click', () => {
+  const target = $('#compass-' + perspective + '-title');
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: 'auto', block: 'start' });
+});
 function selectCompassFocus(id) {
   if (!natalCompass?.reading.themes.some(({ focusId }) => focusId === id)) return;
   compassFocus.value = id;
   renderCompass();
 }
 
-for (const button of controls) {
-  button.addEventListener('click', () => {
-    perspective = button.dataset.state;
-    instrument.dataset.perspective = perspective;
-    compassGeometry.dataset.perspective = perspective;
-    compassGeometry.setAttribute('aria-label', perspectives[perspective][2]);
-    for (const control of controls) control.setAttribute('aria-pressed', String(control === button));
-    renderCompass();
-  });
-}
 async function loadCompass() {
   illustrationError = undefined;
   try {
@@ -797,7 +836,7 @@ useZone.addEventListener('click', () => {
 function openChartReading(theme, label = theme.title) {
   const link = element('a', label, { href: '#forge' });
   link.addEventListener('click', () => {
-    compassDepth.value = 'full';
+    compassDepth.value = 'focused';
     selectCompassFocus(theme.focusId);
   });
   return link;
