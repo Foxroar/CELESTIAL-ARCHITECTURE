@@ -85,6 +85,33 @@ export function buildPersonalNatalPortrait(chart, result) {
   };
 }
 
+
+// Serialize the current local report DOM, without interactive app controls.
+export function serializePortraitReport(root) {
+  const copy = root.cloneNode(true);
+  copy.hidden = false;
+  for (const control of copy.querySelectorAll('.portrait-report-actions, .workspace-actions, button, a[href^="#"]')) control.remove();
+  for (const details of copy.querySelectorAll('details')) details.open = true;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Celestial Architecture · Personal Natal Portrait</title><style>
+    :root{color-scheme:light;background:#fff;color:#202124;font-family:system-ui,sans-serif;line-height:1.65}
+    body{max-width:52rem;margin:0 auto;padding:clamp(1rem,4vw,2rem)}
+    img{display:block;max-width:min(100%,240px);height:auto;margin:0 auto 1rem}
+    h1,h2,h3,h4,h5,h6{font-family:Georgia,serif;line-height:1.25;margin:1rem 0 .4rem}
+    h3{font-size:1.8rem}h4{font-size:1.35rem}h5{font-size:1.25rem}h6{font-size:1.05rem}
+    p{margin:.45rem 0 1rem}section,article{min-width:0;overflow-wrap:anywhere}
+    .portrait-chapter,.portrait-signature,.signature-card{border-block-start:1px solid #bbb;padding-block:1rem}
+    .portrait-position,.portrait-report-meta{font-weight:600}a{color:#24496b}summary{font-weight:600}
+    @media print{body{max-width:none;margin:0;padding:0}h3,h4,h5,h6{break-after:avoid}img{max-width:160px}.portrait-chapter-heading{break-after:avoid}}
+  </style></head><body>${copy.outerHTML}</body></html>`;
+}
+export function downloadPortraitReport(root) {
+  const doc=root.ownerDocument, win=doc.defaultView;
+  const blob=new win.Blob([serializePortraitReport(root)],{type:'text/html;charset=utf-8'});
+  const url=win.URL.createObjectURL(blob);
+  const link=doc.createElement('a');link.href=url;link.download='celestial-architecture-natal-portrait.html';
+  doc.body.append(link);link.click();link.remove();
+  win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);
+}
 export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, example=false, openChartReading, traceChartFact}) {
   root.replaceChildren();
   const report=buildPersonalNatalPortrait(chart,result);
@@ -104,13 +131,21 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     : 'Your birth time is uncertain. This portrait includes only stable signs; exact degrees, houses, angles and time-dependent aspects are omitted.'));
   const actions=el('div',null,'portrait-report-actions');
   const chartLink=el('a','Explore the interactive chart');chartLink.href='#natal-chart';
-  const print=el('button','Print / save PDF');print.type='button';
+  const print=el('button','Print / Save PDF','primary');print.type='button';
   print.addEventListener('click',()=>{
     const win=doc.defaultView;doc.body.dataset.printNatalPortrait='true';
-    win.addEventListener('afterprint',()=>delete doc.body.dataset.printNatalPortrait,{once:true});
+    const opened=[...root.querySelectorAll('.chart-signatures details:not([open])')];
+    for (const details of opened) details.open=true;
+    win.addEventListener('afterprint',()=>{
+      delete doc.body.dataset.printNatalPortrait;
+      for (const details of opened) details.open=false;
+    },{once:true});
     win.print();
   });
-  actions.append(chartLink,print);copy.append(actions);
+  const download=el('button','Download report (HTML)');download.type='button';
+  download.addEventListener('click',()=>downloadPortraitReport(root));
+  actions.append(print,download,chartLink);copy.append(actions);
+  copy.append(el('p','Print / Save PDF opens your browser’s print options. The HTML download is a standalone copy of this report, including any birth details shown above, saved on your device.','portrait-export-note'));
   if(wheel){try{
     const img=el('img');img.alt='Calculated natal chart wheel';img.src=wheel.toDataURL('image/png');img.width=320;img.height=320;intro.append(img);
   }catch{/* textual placements below remain complete */}}

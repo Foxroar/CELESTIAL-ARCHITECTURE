@@ -8,6 +8,8 @@
 .portrait-report-meta{color:#cdb981;font-size:.9rem;margin:.2rem 0}
 .portrait-report-actions{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-block-start:1rem}
 .portrait-report-actions button,.portrait-report-actions a{min-height:44px;display:inline-flex;align-items:center}
+.portrait-report-actions button{padding:.65rem .95rem;font-weight:600}
+.portrait-export-note{font-size:.85rem;color:#c2b696;margin:.6rem 0 0}
 .portrait-signature{padding:1.3rem 0;border-bottom:1px solid #bca46b55}
 .portrait-signature h4,.portrait-report-section-title{font-size:1.35rem;color:#f2d69a}
 .portrait-chapter{padding:1.4rem 0;border-bottom:1px solid #ac94684a}
@@ -31,10 +33,12 @@
  .portrait-position{text-align:left;margin:0 0 .5rem}
 }
 @media print{
- body[data-print-natal-portrait]{background:#fff!important;color:#222!important}
+ html:has(body[data-print-natal-portrait]){background:#fff!important;color-scheme:light!important;height:auto!important;overflow:visible!important}
+ body.workspace-app[data-print-natal-portrait]{display:block!important;background:#fff!important;color:#222!important;height:auto!important;min-height:0!important;max-height:none!important;width:auto!important;overflow:visible!important;padding:0!important;margin:0!important}
+ body[data-print-natal-portrait] .stone-workspace::before,body[data-print-natal-portrait] .stone-workspace::after{display:none!important}
  body[data-print-natal-portrait] .stone-workspace{position:static!important;display:block!important;inset:auto!important;width:auto!important;height:auto!important;border:0!important;padding:0!important;background:none!important;overflow:visible!important;box-shadow:none!important}
- body[data-print-natal-portrait] .stone-workspace>.site-header,body[data-print-natal-portrait] .stone-workspace>.skip,body[data-print-natal-portrait] #content>[data-workspace]:not(#natal-reading),body[data-print-natal-portrait] #natal-reading>.section-heading,body[data-print-natal-portrait] #natal-reading>.workspace-empty,body[data-print-natal-portrait] #natal-results>article:not(#personal-natal-portrait),body[data-print-natal-portrait] .portrait-report-actions,body[data-print-natal-portrait] .portrait-evidence{display:none!important}
- body[data-print-natal-portrait] #content,body[data-print-natal-portrait] #natal-reading,body[data-print-natal-portrait] #natal-results,body[data-print-natal-portrait] #personal-natal-portrait{position:static!important;display:block!important;height:auto!important;max-height:none!important;width:auto!important;overflow:visible!important;padding:0!important;margin:0!important;background:#fff!important;color:#222!important;box-shadow:none!important;border:0!important}
+ body[data-print-natal-portrait] .stone-workspace>.site-header,body[data-print-natal-portrait] .stone-workspace>.skip,body[data-print-natal-portrait] #content>[data-workspace]:not(#natal-reading),body[data-print-natal-portrait] #natal-reading>.section-heading,body[data-print-natal-portrait] #natal-reading>.workspace-empty,body[data-print-natal-portrait] #natal-results>article:not(#personal-natal-portrait),body[data-print-natal-portrait] .portrait-report-actions,body[data-print-natal-portrait] .portrait-evidence,body[data-print-natal-portrait] .portrait-export-note{display:none!important}
+ body[data-print-natal-portrait] #content,body[data-print-natal-portrait] #natal-reading,body[data-print-natal-portrait] #natal-results,body[data-print-natal-portrait] #personal-natal-portrait{position:static!important;display:block!important;container-type:normal!important;height:auto!important;min-height:0!important;max-height:none!important;width:auto!important;overflow:visible!important;padding:0!important;margin:0!important;background:#fff!important;color:#222!important;box-shadow:none!important;border:0!important}
  body[data-print-natal-portrait] #personal-natal-portrait *{color:#222!important}
  body[data-print-natal-portrait] .portrait-chapter-heading{break-after:avoid}
  body[data-print-natal-portrait] .portrait-report-intro{break-inside:avoid}
