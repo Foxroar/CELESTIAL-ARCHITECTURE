@@ -555,6 +555,7 @@ body.workspace-app {
 #forge .compass-study-section:focus-within { scroll-margin-top:1rem; }
 #forge .compass-purpose { color:#c6c4bb; }
 
+
 /* Calculated chart signatures: prominent, readable cards, no rarity meter. */
 .chart-signatures .signature-list { display: grid; gap: .8rem; }
 .chart-signatures .signature-card { min-width: 0; padding: .95rem; border: 1px solid #dbbc8260; border-radius: .5rem; background: #1d2435; }
@@ -566,6 +567,72 @@ body.workspace-app {
 .chart-signatures .workspace-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
 @media print { .chart-signatures .signature-card { color: #151515 !important; background: #fff !important; border-color: #777 !important; break-inside: avoid; } .chart-signatures .signature-card :is(h4,p,li,summary) { color: #151515 !important; } .chart-signatures .workspace-actions { display:none !important; } }
 
+
+
+/* A quiet, device-local library; preserve the carved-stone birth instrument. */
+/* Match the three engraved circular birth-stone controls when collapsed. */
+.birth-profile-library { margin: .6rem auto .75rem; text-align:left; width:100%; }
+.stone-workspace .birth-profile-library:not([open]) {
+  width:max-content; padding:0; border:0; background:none; box-shadow:none;
+}
+.birth-profile-library > summary {
+  position:relative; cursor:pointer; margin:0 auto; display:grid; justify-items:center; align-content:center;
+  gap:.04rem; list-style:none; width:3.35rem; height:3.35rem; min-height:44px; min-width:44px;
+  padding:0; border:1px solid #968366; border-radius:50%;
+  background:radial-gradient(at 40% 20%,#474235,#191c20 75%);
+  color:#f4e3bf; font-size:.73rem; font-weight:500; line-height:1.1;
+}
+.birth-profile-library > summary::-webkit-details-marker { display:none; }
+.birth-profile-library[open] > summary { border-color:var(--inlay); box-shadow:0 0 .8rem rgb(var(--inlay-rgb) / .24); }
+#birth-profile-count:not(:empty) { position:absolute; top:-.2rem; right:-.32rem; background:#182a2c; border:1px solid #91dfd4; border-radius:1rem; padding:.12rem .24rem; color:#ecffdf; font-size:.7rem; }
+#birth-profile-count:empty { display:none; }
+.birth-profile-library p { font-size:.88rem; }
+.birth-profile-list-item { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.7rem 0; border-top:1px solid #d6b97838; }
+.birth-profile-list-item strong { flex:1 1 10rem; min-width:0; overflow-wrap:anywhere; }
+.birth-profile-list-item button { min-height:44px; }
+#birth-profile-save { margin-top:.7rem; min-height:44px; }
+#birth-profile-status { min-height:1.5rem; }
+#birth-profile-delete-all { margin-top:.65rem; min-height:44px; }
+@media(max-width:520px){ .birth-profile-list-item strong{flex-basis:100%}.birth-profile-list-item button{flex:1 1 auto} }
+
+/* The wheel is the principal object; narrative cards follow it in document order. */
+.chart-top-heading { margin-bottom: .25rem; }
+#chart-profile-actions { gap: .4rem; margin: .4rem 0; }
+#chart-profile-actions button { min-height: 44px; }
+#chart-profile-status:empty, #birth-profile-dialog-status:empty { display: none; }
+#chart-profile-status { margin: .35rem 0; color: var(--inlay); font-size: .9rem; }
+.chronosphere-title { margin: .5rem 0; }
+.chronosphere-instructions { font-size: .9rem; }
+#chart-pattern, #extra-hour-of-night { margin-bottom: 1rem; }
+.birth-profile-dialog {
+  width: min(28rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem);
+  overflow-y: auto; margin: auto; padding: 1.2rem;
+  color: #f2e8d1; border: 1px solid #ad8d60; border-radius: .65rem;
+  background: linear-gradient(145deg, #252b38, #111722); box-shadow: 0 1rem 3rem #03060bbb;
+}
+.birth-profile-dialog::backdrop { background: #080b13be; }
+.birth-profile-dialog h2 { margin: 0; font-size: 1.65rem; }
+.birth-profile-dialog p { font-size: .9rem; }
+.birth-profile-dialog input[type="text"] { display: block; width: 100%; min-height: 44px; margin-top: .35rem; }
+.birth-profile-dialog .birth-checkbox { display: flex; align-items: flex-start; gap: .55rem; margin: .8rem 0; }
+.birth-profile-dialog .birth-checkbox input { flex: 0 0 auto; }
+.birth-profile-dialog button { min-height: 44px; }
+#birth-profile-dialog-status { color: #f5cf91; }
+@media (max-width: 49.999rem) {
+  #natal-chart:has(#chronosphere:not([hidden])) { padding: .7rem .8rem 1rem; }
+  #natal-chart .chart-top-heading h2 { font-size: clamp(1.55rem, 5.3vw, 2.1rem); margin: 0; }
+  #natal-chart .chronosphere-title { font-size: 1.05rem; margin: .4rem 0 0; color: var(--gold); }
+  #chart-profile-actions button { flex: 1 1 auto; font-size: .9rem; padding-inline: .45rem; }
+  .chronosphere-frame { width: min(100%, 54cqh); }
+}
+
+
+/* Opening shortcuts use a compact row and never load before a deliberate tap. */
+.opening-profile-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.45rem; width:min(100%,34rem); }
+.opening-profile-actions button { min-height:44px; max-width:100%; overflow-wrap:anywhere; }
+#opening-profile-note { font-size:.8rem; line-height:1.35; color:var(--muted); margin:.35rem 0 0; max-width:29rem; }
+.chronosphere-welcome:has(.opening-profile-actions) #opening-wheel { width:min(100%,46rem,max(10rem,calc(100cqh - 13rem))); }
+.profile-self-badge { display:block; font-size:.78rem; font-weight:600; color:var(--inlay); margin-top:.15rem; }
 /* Keep report and image exports easy to find without placing readings above the wheel. */
 .chronosphere-export-bar { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:center; margin:.45rem 0 .85rem; }
 .chronosphere-export-bar :is(a,button) { min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:.6rem .85rem; }

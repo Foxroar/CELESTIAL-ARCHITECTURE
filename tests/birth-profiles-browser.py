@@ -1,0 +1,249 @@
+"""Touch-sized end-to-end tests with synthetic dates/places only."""
+from pathlib import Path
+from subprocess import Popen
+from playwright.sync_api import sync_playwright, expect
+from urllib.request import urlopen
+import json, time, os, struct, subprocess, re, shutil
+root=Path(__file__).resolve().parents[1]
+origin='http://127.0.0.1:4179/'
+server=Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':'4179'})
+A='2000-08-16'
+B='2001-01-01'
+garden_key='celestial-architecture/garden/v1'
+profile_key='celestial-architecture.birth-profiles.v1'
+garden=[{'id':'synthetic-garden','type':'journal','text':'Synthetic reflection retained'}]
+try:
+ for i in range(60):
+  try:
+   if urlopen(origin,timeout=1).status==200: break
+  except Exception:time.sleep(.2)
+ else: raise RuntimeError('Server unavailable')
+ with sync_playwright() as p:
+  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'))
+  for w,h in [(834,1194),(390,844)]:
+   page=browser.new_page(viewport={'width':w,'height':h},has_touch=True,is_mobile=True)
+   errors=[];calls=[];held=[];hold_b=False
+   page.on('pageerror',lambda e:errors.append(str(e)))
+   page.on('request',lambda req:calls.append(req.post_data_json) if req.url.endswith('/api/natal') and req.method=='POST' else None)
+   def route_fixture(route):
+    req=route.request
+    if not req.url.startswith(origin): return route.abort()
+    if req.url.endswith('/api/places'):
+     data=req.post_data_json
+     if data.get('place')=='No Match':
+      return route.fulfill(json={'places':[]})
+     return route.fulfill(json={'places':[{'label':'Synthetic city','timeZone':'UTC','coordinates':{'latitude':0,'longitude':0}}]})
+    if req.url.endswith('/api/natal') and req.method=='POST':
+     data=req.post_data_json
+     if hold_b and data.get('date')==B and not data.get('review'):
+      held.append(route)
+      return
+    route.continue_()
+   page.route('**/*',route_fixture)
+   page.goto(origin)
+   expect(page.locator('.stone-workspace')).to_be_visible(timeout=15000)
+   page.evaluate('(value)=>localStorage.setItem("celestial-architecture/garden/v1", JSON.stringify(value))',garden)
+   page.reload()
+   expect(page.locator('.stone-workspace')).to_be_visible(timeout=15000)
+   expect(page.locator('#opening-my-profile')).to_be_hidden()
+   expect(page.locator('#opening-saved-profiles')).to_be_visible()
+   expect(page.locator('#opening-profile-note')).to_contain_text('Create a chart')
+   assert len(calls)==0
+   page.get_by_role('button',name='Open sample chart').tap()
+   expect(page.locator('#natal-title')).to_have_text('Sample natal chart',timeout=15000)
+   expect(page.locator('#chronosphere canvas')).to_be_visible()
+   expect(page.locator('#chart-save-birth-profile')).to_be_hidden()
+   if w==390:
+    wheel=page.locator('#chronosphere canvas').bounding_box()
+    content=page.locator('#content').bounding_box()
+    assert wheel['y']+wheel['height']<=content['y']+content['height']+2,(wheel,content)
+    assert wheel['height']>=200,wheel
+    assert wheel['y']<page.locator('#chart-pattern').bounding_box()['y']
+   if w==834:
+    with page.expect_download() as download:
+     page.get_by_role('button',name='Download Celestial Imprint (PNG)').tap()
+    data=Path(download.value.path()).read_bytes()
+    assert data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',data[16:24])==(1200,1200)
+    page.get_by_role('link',name='Read / print report').tap()
+    expect(page.get_by_role('heading',name='Personal Natal Portrait')).to_be_visible()
+    with page.expect_download() as report:
+     page.get_by_role('button',name='Download report (HTML)').tap()
+    doc=Path(report.value.path()).read_text()
+    assert '<!doctype html>' in doc and 'Personal Natal Portrait' in doc and 'Chart Signatures' in doc and 'North Node' in doc
+    assert '<script' not in doc and 'Download report (HTML)' not in doc
+    # Use the actual print-button handler; replace the OS print dialog only in this test.
+    page.evaluate("window.print=()=>{}")
+    page.get_by_role('button',name='Print / Save PDF').tap()
+    assert page.evaluate("document.body.dataset.printNatalPortrait")=='true'
+    pdf=page.pdf(format='A4',print_background=True)
+    assert pdf.startswith(b'%PDF') and len(re.findall(rb'/Type\s*/Page\b',pdf))>=2
+    if shutil.which('pdftotext'):
+     text=subprocess.run(['pdftotext','-','-'],input=pdf,capture_output=True,check=True).stdout.decode()
+     assert 'Personal Natal Portrait' in text and 'North Node' in text, 'Last chapter clipped in PDF'
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    page.get_by_role('link',name='Chart',exact=True).tap()
+   page.get_by_role('button',name='Saved profiles',exact=True).tap()
+   expect(page.locator('#birth-profile-list')).to_contain_text('No saved profiles')
+   page.locator('#birth-profile-library summary').tap()
+   circle=page.locator('#birth-profile-library summary').bounding_box()
+   birth=page.locator('#birth-details').bounding_box()
+   assert abs(circle['width']-circle['height'])<1 and 44<=circle['width']<=64,circle
+   assert abs(circle['x']+circle['width']/2-birth['x']-birth['width']/2)<3,(circle,birth)
+   assert page.locator('#birth-profile-library summary').evaluate("(e)=>getComputedStyle(e).borderRadius")=='50%'
+   page.locator('#birth-profile-library summary').tap()
+   page.locator('#birth-entry-mode').tap()
+   page.locator('#birth-date').fill(A)
+   page.locator('#birth-time').fill('12:00')
+   page.locator('#birth-place').fill('32962')
+   page.get_by_role('option',name='Synthetic city').tap(timeout=10000)
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   expect(page.locator('#chart-pattern')).to_contain_text('Grand Cross',ignore_case=True)
+   assert sum(x.get('date')==A and not x.get('review') for x in calls)==1
+   def save_current(name, cancel=False, preferred=False):
+    page.locator('#chart-save-birth-profile').tap()
+    expect(page.locator('#birth-profile-dialog')).to_be_visible()
+    if cancel:
+     expect(page.locator('#birth-profile-name')).to_have_value('My chart')
+     page.locator('#birth-profile-cancel').tap()
+     expect(page.locator('#birth-profile-dialog')).to_be_hidden()
+     assert page.evaluate('(k)=>localStorage.getItem(k)',profile_key) is None
+     page.locator('#chart-save-birth-profile').tap()
+    page.locator('#birth-profile-name').fill(name)
+    page.locator('#birth-profile-add').tap()
+    expect(page.locator('#birth-profile-dialog-status')).to_contain_text('permission')
+    page.locator('#birth-profile-consent').check()
+    if preferred: page.locator('#birth-profile-preferred').check()
+    page.locator('#birth-profile-add').tap()
+    expect(page.locator('#birth-profile-dialog')).to_be_hidden()
+    expect(page.locator('#chart-profile-status')).to_contain_text('Profile saved')
+    expect(page.locator('#natal-title')).to_be_visible()
+   save_current('Synthetic A',cancel=True,preferred=True)
+   page.goto(origin)
+   page.reload()
+   expect(page.locator('#opening-my-profile')).to_have_text('My profile · Synthetic A')
+   expect(page.locator('#opening-saved-profiles')).to_have_text('Saved profiles (1)')
+   before_open=len(calls)
+   page.locator('#opening-my-profile').tap()
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   assert len([x for x in calls[before_open:] if not x.get('review')])==1
+   # Loaded chart opens the form in its completed quick-entry state.
+   page.get_by_role('link',name='Birth',exact=True).tap()
+   page.locator('#birth-clear').tap()
+   # A new manual-zone chart with unknown time.
+   page.locator('#birth-date').fill(B)
+   page.locator('#birth-time-unknown').check()
+   page.locator('#birth-place').fill('No Match')
+   expect(page.locator('#birth-place-status')).to_contain_text('No matching birthplace',timeout=10000)
+   page.locator('#birth-use-zone').tap()
+   page.locator('#birth-zone').fill('UTC')
+   page.locator('#birth-zone').press('Tab')
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   expect(page.locator('#natal-summary')).to_contain_text('Birth time is unknown')
+   save_current('Synthetic B')
+   page.get_by_role('link',name='Reading',exact=True).tap()
+   expect(page.locator('#personal-natal-portrait')).to_contain_text('Your birth time is uncertain')
+   expect(page.locator('#personal-natal-portrait')).to_contain_text(B)
+   assert page.locator('#personal-natal-portrait .portrait-position').all_text_contents()
+   for placement in page.locator('#personal-natal-portrait .portrait-position').all_text_contents():
+    assert '°' not in placement and 'House' not in placement,placement
+   page.get_by_role('link',name='Compass',exact=True).tap()
+   assert page.locator('#compass-focus option[value="ascendant"]').count()==0
+   # Reload and edit prefilled inputs with no chart request.
+   page.goto(origin)
+   page.reload()
+   expect(page.locator('#opening-my-profile')).to_have_text('My profile · Synthetic A')
+   expect(page.locator('#opening-saved-profiles')).to_have_text('Saved profiles (2)')
+   page.locator('#opening-saved-profiles').tap()
+   before=len(calls)
+   page.get_by_role('button',name='Edit saved profile: Synthetic A').tap()
+   expect(page.locator('#birth-date')).to_have_value(A)
+   expect(page.locator('#birth-time')).to_have_value('12:00')
+   assert len(calls)==before
+   page.get_by_role('button',name='Load and open chart: Synthetic A').tap()
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   expect(page.locator('#chart-pattern')).to_contain_text('Grand Cross',ignore_case=True)
+   page.get_by_role('link',name='Reading',exact=True).tap()
+   expect(page.locator('#personal-natal-portrait')).to_contain_text(A)
+   expect(page.locator('#personal-natal-portrait')).to_contain_text('Grand Cross',ignore_case=True)
+   page.get_by_role('link',name='Compass',exact=True).tap()
+   assert page.locator('#compass-focus option[value="ascendant"]').count()==1
+   for state in ['strength','shadow','integration']:
+    page.locator(f'[data-compass-select="{state}"]').tap()
+    expect(page.locator(f'section#compass-{state}')).to_be_visible()
+    assert page.locator(f'#compass-{state}').count()==1
+   # Pending B may not leave A displayed or replace the newer A response.
+   page.get_by_role('link',name='Chart',exact=True).tap()
+   original_wheel=page.locator('#chronosphere canvas').evaluate('(c)=>c.toDataURL()')
+   page.get_by_role('button',name='Saved profiles',exact=True).tap()
+   hold_b=True
+   before_b=sum(x.get('date')==B and not x.get('review') for x in calls)
+   page.get_by_role('button',name='Load and open chart: Synthetic B').tap()
+   for _ in range(100):
+    if held: break
+    page.wait_for_timeout(50)
+   assert held,'B calculation did not reach delay fixture'
+   expect(page.locator('#chronosphere')).to_be_hidden()
+   expect(page.locator('#personal-natal-portrait')).to_be_hidden()
+   expect(page.locator('#chart-pattern')).to_be_hidden()
+   assert page.locator('#personal-natal-portrait').inner_text()==''
+   assert sum(x.get('date')==B and not x.get('review') for x in calls)==before_b+1
+   before_a=sum(x.get('date')==A and not x.get('review') for x in calls)
+   page.get_by_role('button',name='Load and open chart: Synthetic A').tap()
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   assert sum(x.get('date')==A and not x.get('review') for x in calls)==before_a+1
+   for delayed in held:
+    try: delayed.continue_()
+    except Exception: pass # aborted client request
+   hold_b=False
+   expect(page.locator('#chart-pattern')).to_contain_text('Grand Cross',ignore_case=True)
+   page.wait_for_function('(expected)=>document.querySelector("#chronosphere canvas").toDataURL()===expected',arg=original_wheel,timeout=10000)
+   page.get_by_role('link',name='Reading',exact=True).tap()
+   expect(page.locator('#personal-natal-portrait')).to_contain_text(A)
+   expect(page.locator('#personal-natal-portrait')).not_to_contain_text(B)
+   page.get_by_role('link',name='Compass',exact=True).tap()
+   assert page.locator('#compass-focus option[value="ascendant"]').count()==1
+   page.get_by_role('link',name='Chart',exact=True).tap()
+   page.locator('#chart-save-birth-profile').tap()
+   page.locator('#birth-profile-name').fill('Renamed A')
+   page.locator('#birth-profile-consent').check()
+   page.once('dialog',lambda dialog:dialog.accept())
+   page.locator('#birth-profile-update').tap()
+   expect(page.locator('#chart-profile-status')).to_contain_text('Profile updated')
+   page.get_by_role('button',name='Saved profiles',exact=True).tap()
+   expect(page.locator('#birth-profile-list')).to_contain_text('Renamed A')
+   assert page.locator('#opening-my-profile').text_content()=='My profile · Renamed A'
+   page.once('dialog',lambda dialog:dialog.accept())
+   page.get_by_role('button',name='Delete profile: Renamed A').tap()
+   expect(page.locator('#birth-profile-count')).to_have_text('(1)')
+   assert page.locator('#opening-my-profile').get_attribute('hidden') is not None
+   assert page.evaluate("localStorage.getItem('celestial-architecture.my-profile.v1')") is None
+   page.once('dialog',lambda dialog:dialog.accept())
+   page.get_by_role('button',name='Delete profile: Synthetic B').tap()
+   expect(page.locator('#birth-profile-list')).to_contain_text('No saved profiles')
+   assert page.evaluate('(k)=>localStorage.getItem(k)',profile_key) is None
+   assert page.evaluate('(k)=>JSON.parse(localStorage.getItem(k))',garden_key)==garden
+   assert not any('Synthetic A' in json.dumps(x) or 'Synthetic B' in json.dumps(x) for x in calls)
+   # Confirm repeat-hour ambiguity pauses the auto-entry flow and no chart is calculated without choosing.
+   page.goto(origin+'#birth-details')
+   page.reload()
+   expect(page.locator('.stone-workspace')).to_be_visible(timeout=15000)
+   page.locator('#birth-entry-mode').tap()
+   page.locator('#birth-date').fill('2023-11-05')
+   page.locator('#birth-time').fill('01:30')
+   page.locator('#birth-use-zone').tap()
+   page.locator('#birth-zone').fill('America/New_York')
+   page.locator('#birth-zone').press('Tab')
+   expect(page.locator('#birth-occurrences')).to_be_visible(timeout=15000)
+   expect(page.locator('#chronosphere')).to_be_hidden()
+   assert not any(x.get('date')=='2023-11-05' and not x.get('review') for x in calls)
+   page.locator('input[name="birth-occurrence"][value="later"]').check()
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   requests=[x for x in calls if x.get('date')=='2023-11-05' and not x.get('review')]
+   assert len(requests)==1 and requests[0].get('occurrence')=='later',requests
+   assert not errors,errors
+   print(f'{w}×{h}: wheel-first, sample, known/unknown profile, save permission, auto-entry, stale B→A, portrait, signatures, Compass, update, deletion, Garden passed',flush=True)
+   page.close()
+  browser.close()
+finally:
+ server.terminate()
+ server.wait(timeout=10)

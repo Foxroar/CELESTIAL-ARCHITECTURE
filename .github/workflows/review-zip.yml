@@ -1,0 +1,38 @@
+name: Celestial Architecture review and runnable ZIP
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and run tests
+        env:
+          REVIEW_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$REVIEW_SHA"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          npm test
+      - name: Test saved birth profiles at tablet and phone widths
+        run: |
+          python3 -m pip install playwright==1.62.0
+          python3 -m playwright install --with-deps chromium
+          sudo apt-get install -y poppler-utils
+          python3 tests/birth-profiles-browser.py
+      - name: Package runnable project without private data
+        run: |
+          mkdir -p "$RUNNER_TEMP/celestial-runnable"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/celestial-runnable"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Celestial-Architecture-runnable-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/celestial-runnable/
+          include-hidden-files: true
+          if-no-files-found: error
