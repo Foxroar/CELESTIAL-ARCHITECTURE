@@ -7,11 +7,14 @@
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/instrument.css?v=compass-touch-1">
-  <script type="module" src="/app.js"></script>
+  <!-- Critical startup gate: do not paint a workspace before route initialization. -->
+  <style>.stone-workspace[hidden] { display: none !important; }</style>
+  <script type="module" src="/app.js?v=startup-1"></script>
 </head>
-<body>
+<body class="workspace-app">
+  <noscript>Celestial Architecture requires JavaScript to open the drawing instrument.</noscript>
+  <div class="stone-workspace" hidden>
   <a class="skip" href="#content">Skip to content</a>
-  <div class="stone-workspace">
   <header class="site-header">
     <a class="wordmark" href="#natal-chart">Celestial Architecture</a>
     <nav class="workspace-nav" aria-label="Workspace">
