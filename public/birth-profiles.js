@@ -1,6 +1,7 @@
 // Private, explicitly saved birth inputs only. Never chart results, journal
 // entries, account identifiers, or comparison consent. No network calls.
 export const profileStorageKey = 'celestial-architecture.birth-profiles.v1';
+export const preferredProfileKey = 'celestial-architecture.my-profile.v1';
 const maxProfiles = 100;
 const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
 const validDate = (value) => {
@@ -71,14 +72,26 @@ export function saveProfile(storage,profile,{replaceId,permission}={}) {
   return next;
 }
 
+// A shortcut is explicit, separate from saved birth inputs, and never infers ownership.
+export function readPreferredProfile(storage, records=readProfiles(storage)) {
+  const id=storage.getItem(preferredProfileKey);
+  return records.find(profile=>profile.id===id);
+}
+export function setPreferredProfile(storage,id) {
+  if(id===null){storage.removeItem(preferredProfileKey);return;}
+  if(!readProfiles(storage).some(profile=>profile.id===id))throw new Error('Choose an existing saved profile.');
+  storage.setItem(preferredProfileKey,id);
+}
+
 export function deleteProfile(storage,id) {
   const next=readProfiles(storage).filter(profile=>profile.id!==id);
   if(next.length) storage.setItem(profileStorageKey,JSON.stringify(next));
   else storage.removeItem(profileStorageKey);
+  if(storage.getItem(preferredProfileKey)===id)storage.removeItem(preferredProfileKey);
   return next;
 }
 
-export function deleteAllProfiles(storage) { storage.removeItem(profileStorageKey); }
+export function deleteAllProfiles(storage) { storage.removeItem(profileStorageKey); storage.removeItem(preferredProfileKey); }
 
 export function matchingOccurrence(saved,birth) {
   if(!saved||!birth||saved.timePrecision!=='exact'||birth.timePrecision!=='exact')return undefined;

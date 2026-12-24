@@ -45,6 +45,10 @@ try:
    page.evaluate('(value)=>localStorage.setItem("celestial-architecture/garden/v1", JSON.stringify(value))',garden)
    page.reload()
    expect(page.locator('.stone-workspace')).to_be_visible(timeout=15000)
+   expect(page.locator('#opening-my-profile')).to_be_hidden()
+   expect(page.locator('#opening-saved-profiles')).to_be_visible()
+   expect(page.locator('#opening-profile-note')).to_contain_text('Create a chart')
+   assert len(calls)==0
    page.get_by_role('button',name='Open sample chart').tap()
    expect(page.locator('#natal-title')).to_have_text('Sample natal chart',timeout=15000)
    expect(page.locator('#chronosphere canvas')).to_be_visible()
@@ -65,7 +69,7 @@ try:
    expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
    expect(page.locator('#chart-pattern')).to_contain_text('Grand Cross',ignore_case=True)
    assert sum(x.get('date')==A and not x.get('review') for x in calls)==1
-   def save_current(name, cancel=False):
+   def save_current(name, cancel=False, preferred=False):
     page.locator('#chart-save-birth-profile').tap()
     expect(page.locator('#birth-profile-dialog')).to_be_visible()
     if cancel:
@@ -78,11 +82,21 @@ try:
     page.locator('#birth-profile-add').tap()
     expect(page.locator('#birth-profile-dialog-status')).to_contain_text('permission')
     page.locator('#birth-profile-consent').check()
+    if preferred: page.locator('#birth-profile-preferred').check()
     page.locator('#birth-profile-add').tap()
     expect(page.locator('#birth-profile-dialog')).to_be_hidden()
     expect(page.locator('#chart-profile-status')).to_contain_text('Profile saved')
     expect(page.locator('#natal-title')).to_be_visible()
-   save_current('Synthetic A',cancel=True)
+   save_current('Synthetic A',cancel=True,preferred=True)
+   page.goto(origin)
+   page.reload()
+   expect(page.locator('#opening-my-profile')).to_have_text('My profile · Synthetic A')
+   expect(page.locator('#opening-saved-profiles')).to_have_text('Saved profiles (1)')
+   before_open=len(calls)
+   page.locator('#opening-my-profile').tap()
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   assert len([x for x in calls[before_open:] if not x.get('review')])==1
+   # Loaded chart opens the form in its completed quick-entry state.
    page.get_by_role('link',name='Birth',exact=True).tap()
    page.locator('#birth-clear').tap()
    # A new manual-zone chart with unknown time.
@@ -107,7 +121,9 @@ try:
    # Reload and edit prefilled inputs with no chart request.
    page.goto(origin)
    page.reload()
-   page.get_by_role('button',name='Open saved birth profiles').tap()
+   expect(page.locator('#opening-my-profile')).to_have_text('My profile · Synthetic A')
+   expect(page.locator('#opening-saved-profiles')).to_have_text('Saved profiles (2)')
+   page.locator('#opening-saved-profiles').tap()
    before=len(calls)
    page.get_by_role('button',name='Edit saved profile: Synthetic A').tap()
    expect(page.locator('#birth-date')).to_have_value(A)
@@ -165,9 +181,12 @@ try:
    expect(page.locator('#chart-profile-status')).to_contain_text('Profile updated')
    page.get_by_role('button',name='Saved profiles',exact=True).tap()
    expect(page.locator('#birth-profile-list')).to_contain_text('Renamed A')
+   assert page.locator('#opening-my-profile').text_content()=='My profile · Renamed A'
    page.once('dialog',lambda dialog:dialog.accept())
    page.get_by_role('button',name='Delete profile: Renamed A').tap()
    expect(page.locator('#birth-profile-count')).to_have_text('(1)')
+   assert page.locator('#opening-my-profile').get_attribute('hidden') is not None
+   assert page.evaluate("localStorage.getItem('celestial-architecture.my-profile.v1')") is None
    page.once('dialog',lambda dialog:dialog.accept())
    page.get_by_role('button',name='Delete profile: Synthetic B').tap()
    expect(page.locator('#birth-profile-list')).to_contain_text('No saved profiles')

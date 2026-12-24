@@ -612,3 +612,10 @@ body.workspace-app {
   .chronosphere-frame { width: min(100%, 54cqh); }
 }
 
+
+/* Opening shortcuts use a compact row and never load before a deliberate tap. */
+.opening-profile-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.45rem; width:min(100%,34rem); }
+.opening-profile-actions button { min-height:44px; max-width:100%; overflow-wrap:anywhere; }
+#opening-profile-note { font-size:.8rem; line-height:1.35; color:var(--muted); margin:.35rem 0 0; max-width:29rem; }
+.chronosphere-welcome:has(.opening-profile-actions) #opening-wheel { width:min(100%,46rem,max(10rem,calc(100cqh - 13rem))); }
+.profile-self-badge { display:block; font-size:.78rem; font-weight:600; color:var(--inlay); margin-top:.15rem; }

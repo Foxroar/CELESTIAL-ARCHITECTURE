@@ -6,11 +6,11 @@
   <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/instrument.css?v=integrated-profiles-1">
+  <link rel="stylesheet" href="/instrument.css?v=integrated-profiles-2">
   <link rel="stylesheet" href="/personal-natal-portrait.css?v=2">
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
-  <script type="module" src="/app.js?v=integrated-profiles-1"></script>
+  <script type="module" src="/app.js?v=integrated-profiles-2"></script>
 </head>
 <body class="workspace-app">
   <noscript>Celestial Architecture requires JavaScript to open the drawing instrument.</noscript>
@@ -190,7 +190,11 @@
           <span class="natal-orb" aria-hidden="true">✧</span>
         </a>
         <button class="sample-link" type="button" data-chart-sample>Open sample chart</button>
-        <button class="sample-link" type="button" data-open-birth-library>Open saved birth profiles</button>
+        <div class="opening-profile-actions" aria-label="Saved birth profiles">
+          <button id="opening-my-profile" type="button" class="primary" hidden>My profile</button>
+          <button id="opening-saved-profiles" type="button" data-open-birth-library>Saved profiles</button>
+        </div>
+        <p id="opening-profile-note">Create a chart, then save its birth details to return here later.</p>
         <p class="sample-status" data-sample-status role="status"></p>
       </div>
       <section id="chronosphere" class="chronosphere" aria-labelledby="chronosphere-title" hidden>
@@ -234,6 +238,7 @@
       <label for="birth-profile-name">Nickname<input id="birth-profile-name" type="text" maxlength="80" autocomplete="off" placeholder="e.g. My chart or a nickname"></label>
       <p>Saved only in this browser, not encrypted or synced. Anyone using this browser can open it.</p>
       <label class="birth-checkbox"><input id="birth-profile-consent" type="checkbox"><span>These are my details, or I have permission to save them here.</span></label>
+      <label class="birth-checkbox"><input id="birth-profile-preferred" type="checkbox"><span>Make this my own profile shortcut on the opening screen (optional).</span></label>
       <div class="workspace-actions">
         <button id="birth-profile-add" type="button" class="primary">Save profile</button>
         <button id="birth-profile-update" type="button" hidden>Update saved profile</button>

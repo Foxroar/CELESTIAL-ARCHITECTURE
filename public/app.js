@@ -4,7 +4,7 @@ import { compassInscription, compassStudy } from './compass-study.js';
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
 import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
-import { readProfiles, makeProfile, saveProfile, deleteProfile, deleteAllProfiles, matchingOccurrence } from './birth-profiles.js';
+import { readProfiles, makeProfile, saveProfile, deleteProfile, deleteAllProfiles, matchingOccurrence, readPreferredProfile, setPreferredProfile, profileStorageKey, preferredProfileKey } from './birth-profiles.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { canAutoOpenChart } from './birth-entry-flow.js';
 import { renderPersonalNatalPortrait } from './personal-natal-portrait.js?v=2';
@@ -1370,6 +1370,10 @@ let profileTrigger;
 
 const profileName=$('#birth-profile-name');
 const profileConsent=$('#birth-profile-consent');
+const profilePreferred=$('#birth-profile-preferred');
+const openingMyProfile=$('#opening-my-profile');
+const openingSavedProfiles=$('#opening-saved-profiles');
+const openingProfileNote=$('#opening-profile-note');
 const profileUpdate=$('#birth-profile-update');
 const profileDeleteAll=$('#birth-profile-delete-all');
 function renderBirthProfiles(){
@@ -1385,18 +1389,31 @@ function renderBirthProfiles(){
   try{ records=readProfiles(localStorage); }
   catch {
     $('#birth-profile-count').textContent='';
+    openingMyProfile.hidden=true;
+    openingSavedProfiles.textContent='Saved profiles';
+    openingProfileNote.textContent='Saved profiles unavailable. Open the library to recover.';
     profileDeleteAll.hidden=false;
     save.hidden=true;
     $('#chart-save-birth-profile').hidden=true;
     list.append(element('p','Saved profiles are unavailable or damaged. You can try again later or delete only the birth-profile library.'));
     return;
   }
+  let preferred;
+  try{preferred=readPreferredProfile(localStorage,records);}catch{/* Library remains usable. */}
+  openingMyProfile.hidden=!preferred;
+  openingMyProfile.textContent=preferred?'My profile · '+preferred.name:'My profile';
+  openingSavedProfiles.textContent='Saved profiles'+(records.length?' ('+records.length+')':'');
+  openingProfileNote.textContent=records.length
+    ? (preferred?'Choose your chart or open another saved profile.':'Choose a saved profile. You can designate your own profile in the library.')
+    : 'Create a chart, then save its birth details to return here later.';
   $('#birth-profile-count').textContent=records.length?'('+records.length+')':'';
   profileDeleteAll.hidden=!records.length;
   if(!records.length)list.append(element('p','No saved profiles yet.'));
   for(const profile of records){
     const row=element('div',undefined,{class:'birth-profile-list-item'});
-    row.append(element('strong',profile.name));
+    const name=element('strong',profile.name);
+    if(preferred?.id===profile.id)name.append(element('span','My profile',{class:'profile-self-badge'}));
+    row.append(name);
     const load=element('button',primaryForm?'Use for Person B':'Load & open chart',{type:'button','aria-label':(primaryForm?'Use for Person B: ':'Load and open chart: ')+profile.name});
     load.addEventListener('click',()=>loadBirthProfile(profile.id,{calculate:!primaryForm}));
     const edit=element('button','Edit details',{type:'button','aria-label':'Edit saved profile: '+profile.name});
@@ -1407,7 +1424,18 @@ function renderBirthProfiles(){
       try{deleteProfile(localStorage,profile.id);if(loadedProfile?.id===profile.id)loadedProfile=undefined;renderBirthProfiles();chartProfileStatus.textContent='';profileStatus.textContent='Saved profile deleted. Clear birth details if the chart is currently open.';}
       catch{profileStatus.textContent='Could not delete this profile. Check browser storage permissions.';}
     });
-    row.append(load);if(!primaryForm)row.append(edit);row.append(remove);list.append(row);
+    row.append(load);
+    if(!primaryForm){
+      row.append(edit);
+      const mine=preferred?.id===profile.id;
+      const designate=element('button',mine?'Remove my shortcut':'Set as my profile',{type:'button','aria-label':(mine?'Remove my profile shortcut: ':'Set as my profile: ')+profile.name});
+      designate.addEventListener('click',()=>{
+        try{setPreferredProfile(localStorage,mine?null:profile.id);renderBirthProfiles();profileStatus.textContent=mine?'My profile shortcut removed. Saved details remain.':'My profile shortcut set to '+profile.name+'.';}
+        catch{profileStatus.textContent='Could not update the shortcut. Check browser storage.';}
+      });
+      row.append(designate);
+    }
+    row.append(remove);list.append(row);
   }
   const existing=records.find(p=>p.id===loadedProfile?.id);
   profileUpdate.hidden=!canSave||!existing;
@@ -1470,6 +1498,7 @@ function openBirthProfileSaver(trigger){
   while(records.some(p=>p.name===defaultName))defaultName='Profile '+(++n);
   profileName.value=existing?.name??defaultName;
   profileConsent.checked=false;
+  profilePreferred.checked=false;
   profileDialogStatus.textContent='';
   $('#birth-profile-dialog-details').textContent=primaryInput.date+' · '+(primaryInput.time??'Time unknown')+' · '+(primaryPlaceLabel||primaryInput.timeZone);
   profileTrigger=trigger;
@@ -1486,8 +1515,13 @@ function persistCurrentProfile(replace=false){
     if(replace&&!window.confirm('Update this saved profile with the current chart’s birth details?'))return;
     const records=saveProfile(localStorage,profile,{replaceId,permission:profileConsent.checked});
     loadedProfile=records.find(p=>p.id===(replaceId??profile.id));
-    profileConsent.checked=false;renderBirthProfiles();
-    const message=replace?'Profile updated on this device.':'Profile saved on this device.';
+    let shortcutMessage='';
+    if(profilePreferred.checked){
+      try{setPreferredProfile(localStorage,loadedProfile.id);shortcutMessage=' My profile shortcut set.';}
+      catch{shortcutMessage=' The shortcut could not be set.';}
+    }
+    profileConsent.checked=false;profilePreferred.checked=false;renderBirthProfiles();
+    const message=(replace?'Profile updated on this device.':'Profile saved on this device.')+shortcutMessage;
     profileStatus.textContent=message;
     chartProfileStatus.textContent=message;
     profileDialog.close();
@@ -1495,7 +1529,7 @@ function persistCurrentProfile(replace=false){
 }
 for(const button of document.querySelectorAll('[data-save-birth-profile]'))button.addEventListener('click',()=>openBirthProfileSaver(button));
 $('#birth-profile-cancel').addEventListener('click',()=>profileDialog.close());
-profileDialog.addEventListener('close',()=>{profileConsent.checked=false;profileDialogStatus.textContent='';profileTrigger?.focus({preventScroll:true});});
+profileDialog.addEventListener('close',()=>{profileConsent.checked=false;profilePreferred.checked=false;profileDialogStatus.textContent='';profileTrigger?.focus({preventScroll:true});});
 $('#birth-profile-add').addEventListener('click',()=>persistCurrentProfile());
 profileUpdate.addEventListener('click',()=>persistCurrentProfile(true));
 profileDeleteAll.addEventListener('click',()=>{
@@ -1509,7 +1543,15 @@ for(const button of document.querySelectorAll('[data-open-birth-library]'))butto
   profileLibrary.querySelector('summary').focus({preventScroll:true});
   profileLibrary.scrollIntoView({block:'nearest'});
 });
-window.addEventListener('storage',({key})=>{if(key===null||key==='celestial-architecture.birth-profiles.v1')renderBirthProfiles();});
+openingMyProfile.addEventListener('click',()=>{
+  let preferred;
+  try{preferred=readPreferredProfile(localStorage);}catch{/* Open the library instead. */}
+  navigateWorkspace('#birth-details');
+  profileLibrary.open=true;
+  if(preferred)loadBirthProfile(preferred.id,{calculate:true});
+  else {renderBirthProfiles();profileLibrary.querySelector('summary').focus({preventScroll:true});}
+});
+window.addEventListener('storage',({key})=>{if(key===null||key===profileStorageKey||key===preferredProfileKey)renderBirthProfiles();});
 
 let dragStart;
 let suppressStoneClick = false;
