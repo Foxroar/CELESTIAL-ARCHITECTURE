@@ -570,7 +570,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     if (selection) selection.textContent = inspected ? title : 'Tap a planet, sign or house to explore';
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
-    const article = inspected && result.status === 'ready' && (direct || ['sign', 'placement', 'aspect'].includes(inspected.kind))
+    const article = inspected && result.status === 'ready' && (direct || ['sign', 'placement', 'aspect', 'house', 'pattern'].includes(inspected.kind))
       ? pointReading(inspected, model, sectors, direct) : null;
     nextPlanetReading.hidden = sequence.length < 2;
     if (sequence.length > 1) {
@@ -585,10 +585,13 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       return node;
     }
     if (article) {
-      append(detail, 'p', article.intro);
+      for (const paragraph of article.personal ?? []) append(detail, 'p', paragraph);
+      const explanation = article.personal?.length ? append(detail, 'details', '') : detail;
+      if (explanation !== detail) append(explanation, 'summary', 'Understand this placement · definitions and chart context');
+      append(explanation, 'p', article.intro);
       for (const { title, items, format } of article.sections) {
-        append(detail, 'h5', title);
-        const list = format === 'prose' ? detail : append(detail, 'ul', '');
+        append(explanation, 'h5', title);
+        const list = format === 'prose' ? explanation : append(explanation, 'ul', '');
         for (const [label, text] of items) {
           const item = append(list, format === 'prose' ? 'p' : 'li', '');
           append(item, 'strong', label + '. ');

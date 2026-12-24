@@ -95,3 +95,22 @@ test('source-informed house details require a verified house and preserve sign c
   assert.deepEqual(uncertain.sources, []);
   assert.doesNotMatch(JSON.stringify(uncertain), /ownership into relationship/);
 });
+
+test('personal readings distinguish Scorpio planets and withhold unsupported house context', () => {
+  const sectors = [{ kind: 'house', number: 2, sign: 'Scorpio' }];
+  const read = body => pointReading({ kind: 'placement', body, sign: 'Scorpio', house: 2 }, { placements: [] }, sectors).personal;
+  assert.match(read('Mercury').join(' '), /terms beneath a promise/);
+  assert.match(read('Venus').join(' '), /test of love/);
+  assert.notDeepEqual(read('Sun'), read('Uranus'));
+  const fact = { kind: 'placement', body: 'Mercury', sign: 'Scorpio', house: 2 };
+  assert.doesNotMatch(pointReading(fact, { placements: [] }, []).personal.join(' '), /second house|money/);
+});
+
+test('personal stellium reading names only its actual members', () => {
+  const fact = { kind: 'pattern', sign: 'Scorpio', house: 2, bodies: ['Sun', 'Mercury', 'Venus'] };
+  const model = { placements: fact.bodies.map(body => ({ body, sign: 'Scorpio', house: 2 })) };
+  const article = pointReading(fact, model, [{ kind: 'house', number: 2, sign: 'Scorpio' }]);
+  assert.match(article.personal.join(' '), /Your Scorpio stellium/);
+  assert.match(article.personal.join(' '), /Mercury brings attention/);
+  assert.doesNotMatch(article.personal.join(' '), /Uranus/);
+});

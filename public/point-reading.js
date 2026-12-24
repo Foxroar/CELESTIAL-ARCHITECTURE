@@ -1,3 +1,4 @@
+import { compassNarrative } from './reading-practice.js';
 import { definitionReading } from './placement-definitions.js';
 
 // Short editorial examples for the Western tropical chart. The caller supplies
@@ -104,5 +105,104 @@ function placementExamples(fact, model, sectors, theme) {
 }
 
 export function pointReading(fact, model, sectors, theme) {
-  return definitionReading(fact, model, sectors, placementExamples(fact, model, sectors, theme));
+  const article = definitionReading(fact, model, sectors, placementExamples(fact, model, sectors, theme));
+  return article ? { ...article, personal: personalPointReading(fact, model, sectors) } : article;
+}
+
+// Original editorial prose. These are symbolic possibilities, not assessments.
+const personalSigns = {
+  Aries: ['You may discover what you want by taking the first step. Courage grows through movement, and a fresh challenge can bring you back to yourself.', 'Your speed can leave little room to notice hesitation, including your own.', 'Let initiative open the door, then pause long enough to decide whether you want to keep walking through it.'],
+  Taurus: ['You may value what has proved dependable: a promise kept, a skill built patiently, or something beautiful enough to live with every day.', 'Endurance can become staying simply because you have already invested so much.', 'Keep your gift for building steadily, while allowing a changed need to be a good enough reason to change course.'],
+  Gemini: ['You may come alive when there is something to discover, compare or put into words. Your curiosity can help people see an option they had missed.', 'Keeping every possibility open can scatter attention or delay a decision you are ready to make.', 'Give one promising idea enough time to become useful; choosing it for now does not close your mind.'],
+  Cancer: ['You may notice what makes a person feel welcome before they ask for it. Memory, care and a sense of belonging can give your choices emotional depth.', 'Protecting what matters can become anticipating rejection or holding on to an old version of someone.', 'Let care respond to what is happening now. You can be attentive without taking responsibility for every feeling around you.'],
+  Leo: ['You may want what you do to carry something unmistakably your own. Warmth, play and the courage to be seen can encourage others to participate too.', 'A muted response can feel like a judgment of you, even when it says little about your worth.', 'Keep creating from what moves you. Appreciation is welcome, but it need not decide whether your contribution deserves to exist.'],
+  Virgo: ['You may spot the small adjustment that makes something work. Your attention becomes a gift when it brings order, usefulness or relief to a difficult situation.', 'The search for improvement can make it hard to recognize when enough has already been done.', 'Give precision a purpose and a stopping point. Your care is valuable even when the result remains human and imperfect.'],
+  Libra: ['You may be quick to see another side of a situation and find language that lets people meet. Fairness can matter as much as getting your own way.', 'Understanding everyone else can leave your own preference unnamed, or make an uneasy agreement look more settled than it is.', 'Bring your own view into the conversation early. A real balance has room for your needs as well as another person’s.'],
+  Scorpio: ['You may want to know what is real beneath a reassuring surface. When something matters, you can bring sustained attention, emotional honesty and a willingness to stay with difficult truths.', 'That depth can become exhausting when uncertainty starts to look like proof that something is being withheld. Protecting trust can turn into testing it.', 'Keep your discernment, but let trust grow from what people actually do. You can name a boundary or ask a direct question without having to uncover every hidden motive.'],
+  Sagittarius: ['You may feel most engaged when an experience opens a larger horizon. Your enthusiasm can help you connect a difficult moment with a wider sense of possibility.', 'A compelling explanation can carry you past an inconvenient detail or a promise that needs practical support.', 'Let conviction stay curious. Checking the details can give your vision a stronger chance of becoming something you can live.'],
+  Capricorn: ['You may take satisfaction in making something dependable. Patience and a clear sense of responsibility can help you carry an intention through the less exciting work it requires.', 'Competence can become a role you feel unable to put down, even when you need support or rest.', 'Choose responsibilities that serve your values, and share what can be shared. Being reliable does not require being endlessly available.'],
+  Aquarius: ['You may need room to think independently and question arrangements that others take for granted. That distance can reveal a fairer or more inventive possibility.', 'Thinking clearly about a situation can sometimes take the place of letting yourself feel involved in it.', 'Keep your independence while staying curious about the people affected. An idea becomes more useful when it can respond to a particular person’s experience.'],
+  Pisces: ['You may pick up the mood of a moment and find meaning through images, music, stories or quiet impressions. Imagination can help you understand what literal explanations leave out.', 'An impression can become so vivid that it is difficult to separate what you sensed from what you know.', 'Give your sensitivity a clear boundary and your imagination a form. Checking an impression can protect its value rather than diminish it.'],
+};
+const personalPlanets = {
+  Sun: ['what makes your choices feel like your own', 'Your sense of purpose grows when your commitments express something you actually value.'],
+  Moon: ['what helps you feel safe enough to be yourself', 'Your emotional rhythms deserve attention before you reach the point of having nothing left to give.'],
+  Mercury: ['how you think, learn and put your experience into words', 'The way you ask a question can matter as much as the answer you reach.'],
+  Venus: ['how you give affection and recognize what is worth choosing', 'Pleasure, closeness and your own preferences can all have a place in the same decision.'],
+  Mars: ['how you pursue a desire and defend a boundary', 'Your energy becomes more effective when you know what you are acting for, not only what you are reacting to.'],
+  Jupiter: ['how you build confidence and make room for a larger life', 'Growth can include revising a belief as well as following it with enthusiasm.'],
+  Saturn: ['how you handle responsibility, limits and the work of building confidence', 'A limit can help you focus your effort, but it does not have to become the final definition of your ability.'],
+  Uranus: ['where you question expectations and need freedom to find another way', 'A useful change gives you more room to live, while respecting what still supports you.'],
+  Neptune: ['how you respond to imagination, longing and ideals', 'You can honor an ideal while asking what it requires in practice.'],
+  Pluto: ['how you approach deep attachments and situations where control matters', 'Understanding an attachment can give you choices that trying to control everything cannot.'],
+};
+const personalHouses = [
+  'how you enter a room, take initiative and let others meet you',
+  'your money, possessions and the values that help you decide what is worth keeping',
+  'your everyday conversations, learning and exchanges with the people nearby',
+  'your home, roots and the private space where you can let your guard down',
+  'your creative work, pleasure and willingness to share something personal',
+  'your daily work, routines and the practical care that keeps life sustainable',
+  'your close partnerships and the agreements you make with another person',
+  'shared resources, trust and the terms on which you let others close',
+  'your beliefs, education and encounters with unfamiliar ways of living',
+  'your public responsibilities, ambitions and the work you want to stand behind',
+  'friendships, communities and the future you want to help build',
+  'solitude, private reflection and what needs room away from an audience',
+];
+
+const personalCombinations = {
+  'Sun/Scorpio/2': [
+    'You may feel most yourself when you know what you stand for and can support it with choices of your own. With your Sun in Scorpio in the second house, security can mean more than having enough: it can mean knowing that what you have built reflects your values and cannot easily be used to direct your life.',
+    'Your strength here can be the patience to develop a resource, skill or commitment deeply. The difficult edge appears when a threat to your finances or possessions begins to feel like a threat to who you are. You may hold on harder precisely when a calmer reassessment would give you more freedom.',
+    'A steadier expression lets self-respect guide what you earn and keep without asking those things to prove your worth. You can protect what matters while allowing your priorities to change. The question of value becomes something you actively choose rather than something you must continually defend.',
+  ],
+  'Mercury/Scorpio/2': [
+    'You may want to understand the terms beneath a promise before you commit your time, money or trust. Mercury in Scorpio in the second house can bring a searching mind to questions of value: what something costs, what is left unsaid, and whether an agreement actually serves you.',
+    'That attention can help you catch an inconsistency or ask the question everyone else has skipped. Under pressure, though, careful analysis can become a search for certainty that no amount of checking will satisfy. A possibility can begin to feel like a fact simply because you have examined it so often.',
+    'Give your inquiry a clear purpose. Separate what you know from what you suspect, ask for the missing terms, and decide what information is enough for the choice in front of you. Your mind can protect your interests without having to remain on watch all the time.',
+  ],
+  'Venus/Scorpio/2': [
+    'You may value affection that has substance: loyalty expressed through consistent care, a gift chosen with real attention, or a shared pleasure that feels deeply personal. Venus in Scorpio in the second house brings feeling into what you treasure and whom you allow close.',
+    'Your devotion can make care feel wholehearted. The vulnerable edge is that a possession, gift or financial arrangement can become a test of love. If security feels uncertain, holding tightly to what represents the bond may seem easier than naming what you need from the person.',
+    'Let closeness be supported by clear agreements and freely chosen generosity. You can appreciate what you share without treating ownership as reassurance. Saying what makes you feel valued gives your depth of affection a more trustworthy place to go.',
+  ],
+  'Uranus/Scorpio/2': [
+    'You may question whether the usual definitions of success and security actually fit you. Uranus in Scorpio in the second house can describe a wish to understand the power attached to money and possessions, then find a way of supporting yourself that leaves room for independence.',
+    'Your gift may be seeing an alternative where a familiar arrangement looks fixed. The tension is that escaping a restriction can become more urgent than understanding what the arrangement still provides. A sudden change can create freedom in one area while making another less secure.',
+    'Test the alternative before asking it to carry your whole life. Keep what supports your independence and change the terms that compromise it. Uranus shares its sign with a generation; this house gives that shared symbolism a more particular setting, rather than promising disruption or exceptional ability.',
+  ],
+  'Moon/Aquarius/4': [
+    'You may need both a place to belong and enough space within it to think for yourself. With your Moon in Aquarius in the fourth house, home can feel safest when closeness does not require constant togetherness or agreement.',
+    'Your ability to step back can bring perspective to a charged family moment. Yet explaining a feeling is not always the same as letting someone know you are having it. A pause that helps you settle may look like withdrawal to a person waiting for contact.',
+    'Make your need for space understandable, and give connection a way back in. A simple promise to return to the conversation can protect your independence while reassuring someone you care about. You can build belonging around chosen rhythms rather than an inherited picture of what home must be.',
+  ],
+};
+
+export function personalPointReading(fact, model, sectors) {
+  const house = sectors.find(s => s.kind === 'house' && s.number === (fact.kind === 'house' ? fact.number : fact.house));
+  const combination = personalCombinations[[fact.body, fact.sign, house?.number].join('/')];
+  if (combination && fact.kind === 'placement') return combination;
+  const setting = house ? `This comes into focus through ${personalHouses[house.number - 1]}.` : '';
+  if (fact.kind === 'aspect') {
+    const members = fact.bodies?.map(body => model.placements.find(p => p.body === body));
+    if (members?.length !== 2 || members.some(p => !p || !personalPlanets[p.body] || !personalSigns[p.sign])) return [];
+    const theme = { focusId: fact.id || 'selected', evidenceReferences: [], direction: [] };
+    const paragraphs = compassNarrative(theme, { sourceReferences: [{ ...fact, id: theme.focusId }], scope: 'natal' });
+    return [...paragraphs, ...members.map(p => `${p.body} in ${p.sign} brings this into ${personalPlanets[p.body][0]}. ${personalSigns[p.sign][0]}${sectors.some(s => s.kind === 'house' && s.number === p.house) ? ' Here it touches ' + personalHouses[p.house - 1] + '.' : ''}`)];
+  }
+  const sign = personalSigns[fact.sign];
+  if (!sign) return [];
+  if (fact.kind === 'pattern') {
+    const members = model.placements.filter(p => fact.bodies?.includes(p.body) && p.sign === fact.sign);
+    if (!members.length) return [];
+    return [
+      `Your ${fact.sign} stellium brings several parts of your chart into the same conversation. ${sign[0]} ${setting}`.trim(),
+      members.map(p => `${p.body} brings attention to ${personalPlanets[p.body]?.[0] ?? 'its own part of the chart'}.`).join(' ') + ' Sharing a sign gives these different needs a common style; it does not make them interchangeable or automatically place them in conjunction.',
+      `${sign[1]} With several planets here, it may be useful to notice whether one familiar response is trying to solve every kind of problem. ${sign[2]}`,
+    ];
+  }
+  const planet = personalPlanets[fact.body];
+  return [planet ? `With ${fact.body} in ${fact.sign}, this reading speaks to ${planet[0]}. ${sign[0]}` : sign[0],
+    [setting, planet?.[1]].filter(Boolean).join(' '), sign[1] + ' ' + sign[2]].filter(Boolean);
 }
