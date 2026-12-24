@@ -6,7 +6,7 @@
   <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/instrument.css">
+  <link rel="stylesheet" href="/instrument.css?v=compass-touch-1">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -251,7 +251,7 @@
       <div class="compass">
         <div class="compass-controls">
           <p class="compass-motto">Know thyself</p>
-          <div class="compass-geometry" data-perspective="strength">
+          <div class="compass-geometry" data-perspective="strength" role="group" aria-label="Select a reading directly on the compass">
 <svg class="compass-interactive-art" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 640" fill="none">
 <defs>
  <linearGradient id="compass-brass" x1="120" y1="70" x2="550" y2="570" gradientUnits="userSpaceOnUse"><stop stop-color="#423124"/><stop offset=".18" stop-color="#e2be77"/><stop offset=".34" stop-color="#8d6339"/><stop offset=".51" stop-color="#f5dba2"/><stop offset=".7" stop-color="#795437"/><stop offset=".9" stop-color="#c69d5c"/><stop offset="1" stop-color="#38291e"/></linearGradient>
@@ -550,30 +550,19 @@
 </g>
 <g fill="#e1c48b" text-anchor="middle" font-family="Georgia,serif" font-size="14" letter-spacing="3"><text x="340" y="111">N</text><text x="554" y="325">E</text><text x="340" y="539">S</text><text x="127" y="325">W</text></g>
 </svg>
-            <button type="button" class="compass-hit compass-hit-up" data-compass-select="strength" aria-pressed="true" aria-label="Illuminate the upward arrow: strengths" title="Strengths"></button>
-            <button type="button" class="compass-hit compass-hit-down" data-compass-select="shadow" aria-pressed="false" aria-label="Illuminate the downward arrow: weaknesses and shadow" title="Weaknesses and shadow"></button>
-            <button type="button" class="compass-hit compass-hit-center" data-compass-select="integration" aria-pressed="false" aria-label="Illuminate both arrows: integration" title="Integration"></button>
+            <button type="button" class="compass-hit compass-hit-up" data-compass-select="strength" aria-controls="compass-strength" aria-pressed="true" aria-label="Illuminate the upward arrow: strengths" title="Strengths"></button>
+            <button type="button" class="compass-hit compass-hit-down" data-compass-select="shadow" aria-controls="compass-shadow" aria-pressed="false" aria-label="Illuminate the downward arrow: weaknesses and shadow" title="Weaknesses and shadow"></button>
+            <button type="button" class="compass-hit compass-hit-center" data-compass-select="integration" aria-controls="compass-integration" aria-pressed="false" aria-label="Illuminate both arrows: integration" title="Integration"></button>
           </div>
-          <p class="compass-instrument-note">An instrument for conscious becoming · tap either direction or the center</p>
+          <p class="compass-instrument-note">Tap the upper arrow for Strengths, the lower arrow for Weaknesses, or the center for Integration.</p>
           <div class="compass-inscription" id="compass-inscription" aria-live="polite"></div>
-          <div class="compass-study-nav" role="group" aria-label="Explore this reading">
-            <button type="button" data-compass-jump="strength" aria-pressed="true" aria-controls="compass-strength"><span aria-hidden="true">↑</span>Strengths</button>
-            <button type="button" data-compass-jump="shadow" aria-pressed="false" aria-controls="compass-shadow"><span aria-hidden="true">↓</span>Weaknesses</button>
-            <button type="button" data-compass-jump="integration" aria-pressed="false" aria-controls="compass-integration"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M12 2 L21 18 H3Z M12 22 L3 6 H21Z"/></svg></span>Integration</button>
-          </div>
           <p class="compass-navigation-note" id="compass-state-note" role="status">Strengths · recognize the capacity.</p>
-          <button type="button" class="compass-read-section" id="compass-read-section">Read Strengths ↓</button>
           <p class="compass-purpose">Return to a reading when a choice, relationship or commitment needs perspective. Compare it with what you have lived, and let what you learn guide your next choice.</p>
         </div>
         <div class="panel">
           <div class="compass-preferences" id="compass-preferences" hidden>
             <label for="compass-focus">Reading focus</label>
             <select id="compass-focus"></select>
-            <label for="compass-depth">Reading depth</label>
-            <select id="compass-depth">
-              <option value="focused">Selected perspective</option>
-              <option value="full">All three perspectives</option>
-            </select>
           </div>
           <article id="theme" aria-label="Illustrative interpretation" aria-live="polite">
             <p>Opening the illustration…</p>

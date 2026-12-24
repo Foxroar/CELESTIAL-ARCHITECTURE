@@ -85,7 +85,6 @@ document.body.classList.add('workspace-app');
 const themePanel = $('#theme');
 const compassPreferences = $('#compass-preferences');
 const compassFocus = $('#compass-focus');
-const compassDepth = $('#compass-depth');
 const compassGeometry = $('.compass-geometry');
 const compassStates = ['strength', 'shadow', 'integration'];
 const compassStateCopy = {
@@ -155,7 +154,6 @@ function renderCompass() {
   }
   const theme = reading.themes.find((item) => themeKey(item) === compassFocus.value) ?? reading.themes[0];
   compassPreferences.hidden = false;
-  const full = compassDepth.value === 'full';
   const isSample = natalCompass?.example;
   const inscription = compassInscription(theme, reading);
   $('#compass-inscription').replaceChildren(
@@ -230,36 +228,39 @@ function renderCompass() {
 }
 
 compassFocus.addEventListener('change', renderCompass);
-compassDepth.addEventListener('change', () => setCompassPerspective(perspective));
 
 function setCompassPerspective(value) {
   if (!compassStates.includes(value)) return;
   perspective = value;
   instrument.dataset.perspective = value;
   compassGeometry.dataset.perspective = value;
-  for (const button of document.querySelectorAll('[data-compass-jump], [data-compass-select]')) {
-    button.setAttribute('aria-pressed', String((button.dataset.compassJump ?? button.dataset.compassSelect) === value));
+  for (const button of document.querySelectorAll('[data-compass-select]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.compassSelect === value));
   }
   const [label, meaning] = compassStateCopy[value];
   $('#compass-state-note').textContent = label + ' · ' + meaning + '.';
-  $('#compass-read-section').textContent = 'Read ' + label + ' ↓';
-  const full = compassDepth.value === 'full';
   for (const section of document.querySelectorAll('.compass-study-section')) {
     const selected = section.id === 'compass-' + value;
     section.classList.toggle('compass-section-selected', selected);
-    section.hidden = !full && !selected;
+    section.hidden = !selected;
   }
 }
 
-for (const button of document.querySelectorAll('[data-compass-jump], [data-compass-select]')) {
-  button.addEventListener('click', () => setCompassPerspective(button.dataset.compassJump ?? button.dataset.compassSelect));
+// The engraved touch regions are the only perspective selectors.
+for (const button of document.querySelectorAll('[data-compass-select]')) {
+  button.addEventListener('click', () => {
+    setCompassPerspective(button.dataset.compassSelect);
+    const target = $('#compass-' + perspective + '-title');
+    if (!target) return;
+    // On stacked layouts reveal the selected heading; on wide layouts avoid
+    // disturbing a reading already in view. Keep keyboard focus on the dial.
+    const targetRect = target.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
+    if (targetRect.top < viewportRect.top || targetRect.bottom > viewportRect.bottom) {
+      target.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
+    }
+  });
 }
-$('#compass-read-section').addEventListener('click', () => {
-  const target = $('#compass-' + perspective + '-title');
-  if (!target) return;
-  target.focus({ preventScroll: true });
-  target.scrollIntoView({ behavior: 'auto', block: 'start' });
-});
 function selectCompassFocus(id) {
   if (!natalCompass?.reading.themes.some(({ focusId }) => focusId === id)) return;
   compassFocus.value = id;
@@ -836,7 +837,6 @@ useZone.addEventListener('click', () => {
 function openChartReading(theme, label = theme.title) {
   const link = element('a', label, { href: '#forge' });
   link.addEventListener('click', () => {
-    compassDepth.value = 'focused';
     selectCompassFocus(theme.focusId);
   });
   return link;
