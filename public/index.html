@@ -6,11 +6,11 @@
   <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/instrument.css?v=chart-signatures-1">
+  <link rel="stylesheet" href="/instrument.css?v=integrated-profiles-1">
   <link rel="stylesheet" href="/personal-natal-portrait.css?v=2">
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
-  <script type="module" src="/app.js?v=chart-signatures-1"></script>
+  <script type="module" src="/app.js?v=integrated-profiles-1"></script>
 </head>
 <body class="workspace-app">
   <noscript>Celestial Architecture requires JavaScript to open the drawing instrument.</noscript>
@@ -46,6 +46,15 @@
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
         <h2 id="birth-details-title" tabindex="-1">Your birth details</h2>
         <button id="birth-entry-mode" type="button" hidden>Quick birth entry</button>
+        <details id="birth-profile-library" class="panel birth-profile-library">
+          <summary>Saved birth profiles <span id="birth-profile-count"></span></summary>
+          <p>Saved only in this browser. Not synced or encrypted; anyone using this browser can open them. Clearing site data removes them.</p>
+          <p id="birth-profile-mode"></p>
+          <div id="birth-profile-list"></div>
+          <button id="birth-profile-save" type="button" class="primary" data-save-birth-profile hidden>Save current birth profile</button>
+          <button id="birth-profile-delete-all" type="button" hidden>Delete all saved birth profiles</button>
+          <p id="birth-profile-status" role="status"></p>
+        </details>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
           <p id="comparison-entry-note" hidden>Enter Person B’s details to compare with your chart. <a href="#convergence">Return to The Convergence</a></p>
           <div class="birth-instrument">
@@ -159,15 +168,19 @@
           </div>
           <p id="birth-status" role="status" tabindex="-1"></p>
         </form>
-        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Choosing a birthplace when your date and time are complete sends those details and the selected time zone to this app, which checks the local clock and calculates your chart using matched coordinates when available. We don’t save your birth details or reading.</p>
+        <p id="birth-privacy" hidden>Birthplace search sends your city or postal-code query as you type to <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>, using <a href="https://www.geonames.org/">GeoNames</a> data. Completing the birth details or choosing Load &amp; open chart sends the confirmed date, time and selected time zone to this app to check the local clock and calculate your chart with matched coordinates when available. We do not retain submitted details or readings on the server. An explicitly saved profile stays in this browser only; its nickname is stored locally and never sent with chart requests. Calculated readings and Garden drafts are not saved by the birth-profile library.</p>
         <a href="#forge">Explore the illustration</a>
       </section>
     </section>
     <section id="natal-chart" class="room" data-workspace="natal-chart" aria-labelledby="natal-title">
-      <div class="section-heading">
+      <div class="section-heading chart-top-heading">
         <h2 id="natal-title" tabindex="-1">Chronosphere</h2>
-        <p id="natal-summary"></p>
       </div>
+      <div id="chart-profile-actions" class="workspace-actions" hidden>
+        <button id="chart-save-birth-profile" type="button" class="primary" data-save-birth-profile hidden>Save birth profile</button>
+        <button type="button" data-open-birth-library>Saved profiles</button>
+      </div>
+      <p id="chart-profile-status" role="status"></p>
       <div class="chronosphere-welcome" data-chart-empty>
         <canvas id="opening-wheel" width="1000" height="1000" role="img" aria-label="Chronosphere zodiac wheel awaiting your birth details"></canvas>
         <a class="natal-orb-action" href="#birth-details" aria-labelledby="orb-title" aria-describedby="orb-hint">
@@ -177,24 +190,18 @@
           <span class="natal-orb" aria-hidden="true">✧</span>
         </a>
         <button class="sample-link" type="button" data-chart-sample>Open sample chart</button>
+        <button class="sample-link" type="button" data-open-birth-library>Open saved birth profiles</button>
         <p class="sample-status" data-sample-status role="status"></p>
       </div>
-      <section id="chart-pattern" class="panel" hidden></section>
-      <details id="extra-hour-of-night" class="panel" hidden>
-        <summary>An Extra Hour of Night</summary>
-        <p>The local clocks had already moved back at your confirmed birth time. The chart uses the confirmed instant. This optional reflection takes the clock change as a symbolic prompt.</p>
-        <p>Think of a moment you’ve been able to revisit. What would you do with a little more time there, and is there a small way to make that space now?</p>
-      </details>
       <section id="chronosphere" class="chronosphere" aria-labelledby="chronosphere-title" hidden>
-        <div class="section-heading">
-          <h3 id="chronosphere-title">The Chronosphere</h3>
-          <p>Tap a planet to read its placement. Tap it again to explore its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
-        </div>
+        <h3 id="chronosphere-title" class="chronosphere-title">The Chronosphere</h3>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
             <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
           </figure>
           <div class="chronosphere-options">
+            <p id="natal-summary"></p>
+            <p class="chronosphere-instructions">Tap a planet to read its placement. Tap it again to explore its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
             <label for="chronosphere-point">Explore a chart detail</label>
             <select id="chronosphere-point" data-chronosphere-point></select>
             <button type="button" data-planet-next hidden></button>
@@ -211,10 +218,29 @@
           </div>
         </div>
       </section>
+      <section id="chart-pattern" class="panel" hidden></section>
+      <details id="extra-hour-of-night" class="panel" hidden>
+        <summary>An Extra Hour of Night</summary>
+        <p>The local clocks had already moved back at your confirmed birth time. The chart uses the confirmed instant. This optional reflection takes the clock change as a symbolic prompt.</p>
+        <p>Think of a moment you’ve been able to revisit. What would you do with a little more time there, and is there a small way to make that space now?</p>
+      </details>
       <div class="workspace-actions" id="chart-reading-action" hidden>
         <a class="button primary" href="#natal-reading">Read this chart</a>
       </div>
     </section>
+    <dialog id="birth-profile-dialog" aria-labelledby="birth-profile-dialog-title" class="panel birth-profile-dialog">
+      <h2 id="birth-profile-dialog-title" tabindex="-1">Save birth profile</h2>
+      <p id="birth-profile-dialog-details"></p>
+      <label for="birth-profile-name">Nickname<input id="birth-profile-name" type="text" maxlength="80" autocomplete="off" placeholder="e.g. My chart or a nickname"></label>
+      <p>Saved only in this browser, not encrypted or synced. Anyone using this browser can open it.</p>
+      <label class="birth-checkbox"><input id="birth-profile-consent" type="checkbox"><span>These are my details, or I have permission to save them here.</span></label>
+      <div class="workspace-actions">
+        <button id="birth-profile-add" type="button" class="primary">Save profile</button>
+        <button id="birth-profile-update" type="button" hidden>Update saved profile</button>
+        <button id="birth-profile-cancel" type="button">Cancel</button>
+      </div>
+      <p id="birth-profile-dialog-status" role="status"></p>
+    </dialog>
     <section id="natal-reading" class="room" data-workspace="natal-reading" aria-labelledby="natal-reading-title">
       <div class="section-heading">
         <h2 id="natal-reading-title" tabindex="-1">Your natal reading</h2>

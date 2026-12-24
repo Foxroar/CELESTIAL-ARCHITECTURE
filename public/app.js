@@ -4,6 +4,7 @@ import { compassInscription, compassStudy } from './compass-study.js';
 import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.js';
 import { mountLearning } from './learning.js';
 import { bindBirthDate } from './birth-date.js';
+import { readProfiles, makeProfile, saveProfile, deleteProfile, deleteAllProfiles, matchingOccurrence } from './birth-profiles.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { canAutoOpenChart } from './birth-entry-flow.js';
 import { renderPersonalNatalPortrait } from './personal-natal-portrait.js?v=2';
@@ -43,7 +44,7 @@ function showWorkspace(hash, { focus = true } = {}) {
     route = '#convergence';
     window.history.replaceState(null, '', route);
   }
-  if (activeRoute === '#birth-details' && route !== '#birth-details') cancelBirthRequest();
+  if (['#birth-details','#convergence-birth'].includes(activeRoute) && route !== activeRoute) cancelBirthRequest();
   setSecondProfileMode(route === '#convergence-birth');
   const [workspace, heading] = routes[route];
   if (activeRoute !== route) viewport.scrollTop = 0;
@@ -447,6 +448,7 @@ function setSampleState({ busy = false, message = '' } = {}) {
 function setChartReady(ready) {
   for (const element of document.querySelectorAll('[data-chart-empty]')) element.hidden = ready;
   $('#chart-reading-action').hidden = !ready;
+  $('#chart-profile-actions').hidden = !ready;
   $('#natal-results').hidden = !ready;
 }
 let activeBirthRequest;
@@ -456,6 +458,8 @@ let currentFace = 0;
 let openFace = null;
 let selectedPlace;
 let primaryInput;
+let primaryPlaceLabel='';
+let loadedProfile;
 let primaryForm;
 let pairSampleRequest;
 const pairPermission = $('#convergence-permission');
@@ -495,7 +499,7 @@ function setSecondProfileMode(enabled) {
       date: birthDate.value, hour: birthHour.value, minute: birthMinute.value, period: chosenPeriod(),
       unknown: unknownBirthTime.checked, place: birthPlace.value, selectedPlace, manual: !manualZone.hidden,
       zone: zoneInput.value, currentFace, open: openFace !== null,
-      quickEntry, time: birthTime.value, approximate: approximateBirthTime.checked,
+      quickEntry, time: birthTime.value, approximate: approximateBirthTime.checked, loadedProfile,
       reviewTime: $('#review-time').textContent, reviewZone: $('#review-zone').textContent,
     };
     setQuickEntry(false);
@@ -504,6 +508,8 @@ function setSecondProfileMode(enabled) {
   if (!enabled) {
     const saved = primaryForm;
     primaryForm = undefined;
+    loadedProfile=saved.loadedProfile;
+    $('#birth-profile-name').value=loadedProfile?.name??'';
     birthDate.value = saved.date;
     birthHour.value = saved.hour;
     birthMinute.value = saved.minute;
@@ -532,7 +538,8 @@ function setSecondProfileMode(enabled) {
   calculate.textContent = enabled ? 'Compare the charts' : 'Continue';
   calculate.hidden = !enabled && manualZone.hidden;
   entryMode.hidden = enabled;
-  approximateBirthTime.closest('label').hidden = enabled;
+  approximateBirthTime.closest('label').hidden = false;
+  renderBirthProfiles();
 }
 
 function presentComparison(comparison) {
@@ -712,6 +719,11 @@ function updateBirthReview(input, { timeZone, offset }, occurrences = [], { show
       (value === 'earlier' ? 'First occurrence' : 'Second occurrence') + ' · UTC' + adjustment);
     occurrenceOptions.append(label);
   }
+  const previousOccurrence=matchingOccurrence(loadedProfile?.birth,input);
+  if(previousOccurrence) {
+    const savedChoice=occurrenceOptions.querySelector('input[value="'+previousOccurrence+'"]');
+    if(savedChoice)savedChoice.checked=true;
+  }
   occurrencePanel.hidden = occurrences.length === 0;
   confirmBirth.hidden = false;
   $('#birth-view-chart').hidden = true;
@@ -740,7 +752,12 @@ function cancelBirthRequest() {
 }
 
 function clearChart() {
+  if (profileDialog.open) profileDialog.close();
   primaryInput = undefined;
+  primaryPlaceLabel='';
+  $('#birth-profile-consent').checked=false;
+  $('#chart-profile-status').textContent='';
+  renderBirthProfiles();
   clearComparison();
   sampleRequest?.abort();
   sampleRequest = undefined;
@@ -1180,12 +1197,14 @@ async function submitSecondBirth(birth) {
   if (!canEnterSecondProfile()) return;
   placeSearch.hide();
   const controller = startBirthRequest('Comparing the charts…');
+  const savedOccurrence=matchingOccurrence(loadedProfile?.birth,birth);
   try {
     const response = await postBirth('/api/synastry', {
-      first: primaryInput, second: birth, consent: pairPermission.checked,
+      first: primaryInput, second: savedOccurrence?{...birth,occurrence:savedOccurrence}:birth, consent: pairPermission.checked,
     }, controller.signal);
     if (controller.signal.aborted) return;
     const heading = presentComparison(response);
+    finishBirthRequest(controller);
     navigateWorkspace('#convergence');
     heading.focus({ preventScroll: true });
   } catch (error) {
@@ -1219,20 +1238,23 @@ async function openPrimaryChart(input, occurrence) {
     const review = await postBirth('/api/natal', { ...birthTimeDetails, ...(occurrence ? { occurrence } : {}), review: true }, controller.signal);
     if (controller.signal.aborted) return;
     const response = await postBirth('/api/natal', request, controller.signal);
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted || activeBirthRequest !== controller) return;
     reviewedInput = input;
     updateBirthReview(input, review.review, [], { show: false });
     if (occurrence) $('#review-time').textContent += occurrence === 'earlier' ? ' · first occurrence' : ' · second occurrence';
     primaryInput = request;
+    primaryPlaceLabel = request.coordinates ? selectedPlace?.label ?? '' : '';
     updateConvergenceIntake();
+    renderBirthProfiles();
     showBirthFace(3);
     showCompletedBirthReview();
     birthStatus.textContent = '';
     // Finish the controller before navigating so leaving an intake cancels only pending work.
     finishBirthRequest(controller);
     renderNatal(response);
+    if(loadedProfile)chartProfileStatus.textContent='Opened '+loadedProfile.name+'.';
   } catch (error) {
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted || activeBirthRequest !== controller) return;
     if (error.code === 'repeated-time') {
       reviewedInput = input;
       updateBirthReview(input, { timeZone: input.timeZone }, error.occurrences);
@@ -1315,6 +1337,9 @@ birthForm.addEventListener('change', ({ target }) => {
   if ([birthDate, birthTime, birthHour, birthMinute, unknownBirthTime, approximateBirthTime, ...birthPeriods].includes(target)) maybeAutoOpenChart();
 });
 function clearBirthForm() {
+  loadedProfile=undefined;
+  $('#birth-profile-name').value='';
+  $('#birth-profile-consent').checked=false;
   birthForm.reset();
   birthCalendar.reset();
   resetBirthLookup();
@@ -1324,6 +1349,7 @@ function clearBirthForm() {
   birthPlace.setCustomValidity('');
   syncBirthTime();
   showBirthFace(0, { open: quickEntry });
+  renderBirthProfiles();
 }
 
 $('#birth-clear').addEventListener('click', () => {
@@ -1332,6 +1358,158 @@ $('#birth-clear').addEventListener('click', () => {
   if (quickEntry) focusBirthField(0);
   else relicOpen.focus({ preventScroll: true });
 });
+
+// Saved birth profiles contain inputs only; use a separate key from Garden.
+// Edit saved details fills fields locally. Load & open deliberately calculates once, using Figment's validated automatic flow.
+const profileLibrary=$('#birth-profile-library');
+const profileStatus=$('#birth-profile-status');
+const profileDialog=$('#birth-profile-dialog');
+const profileDialogStatus=$('#birth-profile-dialog-status');
+const chartProfileStatus=$('#chart-profile-status');
+let profileTrigger;
+
+const profileName=$('#birth-profile-name');
+const profileConsent=$('#birth-profile-consent');
+const profileUpdate=$('#birth-profile-update');
+const profileDeleteAll=$('#birth-profile-delete-all');
+function renderBirthProfiles(){
+  const list=$('#birth-profile-list'),save=$('#birth-profile-save');
+  list.replaceChildren();
+  const canSave=Boolean(primaryInput&&!primaryForm);
+  save.hidden=!canSave;
+  $('#chart-save-birth-profile').hidden=!canSave;
+  $('#birth-profile-mode').textContent=primaryForm
+    ? 'Choose a stored profile for Person B. Comparing still requires the separate permission checkbox in The Convergence.'
+    : canSave?'Choose a saved profile, or save the current chart.':'Open a saved profile directly, or edit its details without calculating.';
+  let records;
+  try{ records=readProfiles(localStorage); }
+  catch {
+    $('#birth-profile-count').textContent='';
+    profileDeleteAll.hidden=false;
+    save.hidden=true;
+    $('#chart-save-birth-profile').hidden=true;
+    list.append(element('p','Saved profiles are unavailable or damaged. You can try again later or delete only the birth-profile library.'));
+    return;
+  }
+  $('#birth-profile-count').textContent=records.length?'('+records.length+')':'';
+  profileDeleteAll.hidden=!records.length;
+  if(!records.length)list.append(element('p','No saved profiles yet.'));
+  for(const profile of records){
+    const row=element('div',undefined,{class:'birth-profile-list-item'});
+    row.append(element('strong',profile.name));
+    const load=element('button',primaryForm?'Use for Person B':'Load & open chart',{type:'button','aria-label':(primaryForm?'Use for Person B: ':'Load and open chart: ')+profile.name});
+    load.addEventListener('click',()=>loadBirthProfile(profile.id,{calculate:!primaryForm}));
+    const edit=element('button','Edit details',{type:'button','aria-label':'Edit saved profile: '+profile.name});
+    edit.addEventListener('click',()=>loadBirthProfile(profile.id,{calculate:false}));
+    const remove=element('button','Delete',{type:'button','aria-label':'Delete profile: '+profile.name});
+    remove.addEventListener('click',()=>{
+      if(!window.confirm('Delete this saved birth profile from this browser?'))return;
+      try{deleteProfile(localStorage,profile.id);if(loadedProfile?.id===profile.id)loadedProfile=undefined;renderBirthProfiles();chartProfileStatus.textContent='';profileStatus.textContent='Saved profile deleted. Clear birth details if the chart is currently open.';}
+      catch{profileStatus.textContent='Could not delete this profile. Check browser storage permissions.';}
+    });
+    row.append(load);if(!primaryForm)row.append(edit);row.append(remove);list.append(row);
+  }
+  const existing=records.find(p=>p.id===loadedProfile?.id);
+  profileUpdate.hidden=!canSave||!existing;
+  profileUpdate.textContent=existing?'Update '+existing.name:'Update saved profile';
+  const add=$('#birth-profile-add');
+  add.textContent=existing?'Save as new profile':'Save profile';
+  add.classList.toggle('primary',!existing);
+  profileUpdate.classList.toggle('primary',Boolean(existing));
+  $('#chart-save-birth-profile').textContent=existing?'Manage saved profile':'Save birth profile';
+
+}
+function loadBirthProfile(id,{calculate:shouldCalculate=false}={}){
+  let profile;
+  try{profile=readProfiles(localStorage).find(p=>p.id===id);}
+  catch{profileStatus.textContent='Could not read saved profiles.';return;}
+  if(!profile){renderBirthProfiles();profileStatus.textContent='That profile is no longer available.';return;}
+  if(primaryForm&&!canEnterSecondProfile()){profileStatus.textContent='Confirm permission in The Convergence first.';return;}
+  cancelBirthRequest();
+  clearBirthForm();
+  if(!primaryForm)clearChart();
+  loadedProfile=profile;profileName.value=profile.name;profileConsent.checked=false;
+  const birth=profile.birth;
+  setQuickEntry(!primaryForm);
+  birthDate.value=birth.date;
+  birthTime.value=birth.time??'';
+  const [hour,minute]=(birth.time??'').split(':');
+  birthHour.value=hour?String(Number(hour)%12||12):'';
+  birthMinute.value=minute??'';
+  for(const period of birthPeriods)period.checked=Boolean(hour)&&period.value===(Number(hour)>=12?'PM':'AM');
+  unknownBirthTime.checked=birth.timePrecision==='unknown';
+  approximateBirthTime.checked=birth.timePrecision==='approximate';
+  if(birth.coordinates){
+    selectedPlace={label:profile.placeLabel,timeZone:birth.timeZone,coordinates:{...birth.coordinates}};
+    birthPlace.value=profile.placeLabel;setManualZone(false);
+    $('#birth-place-status').textContent='Loaded saved matched birthplace.';
+  }else{
+    setManualZone(true);zoneInput.value=birth.timeZone;
+  }
+  birthCalendar.reset();syncBirthTime();
+  showBirthFace(primaryForm?2:0);
+  renderBirthProfiles();
+  profileStatus.textContent='Loaded '+profile.name+'. '+(primaryForm?'Review the details before comparing.':shouldCalculate?'Opening chart…':'Edit the details before calculating; nothing was sent by loading.');
+  if(!primaryForm&&shouldCalculate){
+    const input=collectBirthInput();
+    if(input)void openPrimaryChart(input);
+  }else if(!primaryForm){
+    // In the matched-city case, the normal auto-entry button is hidden.
+    // Explicitly allow continuing from the prefilled form without editing.
+    calculate.hidden=false;
+    calculate.textContent='Open chart';
+  }
+}
+function openBirthProfileSaver(trigger){
+  if(!primaryInput||primaryForm)return;
+  let records;
+  try{records=readProfiles(localStorage);}catch{profileStatus.textContent='Saved profiles are unavailable.';chartProfileStatus.textContent='Saved profiles are unavailable.';return;}
+  const existing=records.find(p=>p.id===loadedProfile?.id);
+  let defaultName=records.length?'Profile '+(records.length+1):'My chart';
+  let n=records.length+1;
+  while(records.some(p=>p.name===defaultName))defaultName='Profile '+(++n);
+  profileName.value=existing?.name??defaultName;
+  profileConsent.checked=false;
+  profileDialogStatus.textContent='';
+  $('#birth-profile-dialog-details').textContent=primaryInput.date+' · '+(primaryInput.time??'Time unknown')+' · '+(primaryPlaceLabel||primaryInput.timeZone);
+  profileTrigger=trigger;
+  renderBirthProfiles();
+  profileDialog.showModal();
+  $('#birth-profile-dialog-title').focus({preventScroll:true});
+}
+function persistCurrentProfile(replace=false){
+  if(!primaryInput||primaryForm){profileDialogStatus.textContent='Calculate an individual chart first.';return;}
+  try{
+    const profile=makeProfile({name:profileName.value,birth:primaryInput,placeLabel:primaryPlaceLabel,permission:profileConsent.checked});
+    const replaceId=replace?loadedProfile?.id:undefined;
+    if(replace&&!replaceId)throw Error('Load a saved profile first.');
+    if(replace&&!window.confirm('Update this saved profile with the current chart’s birth details?'))return;
+    const records=saveProfile(localStorage,profile,{replaceId,permission:profileConsent.checked});
+    loadedProfile=records.find(p=>p.id===(replaceId??profile.id));
+    profileConsent.checked=false;renderBirthProfiles();
+    const message=replace?'Profile updated on this device.':'Profile saved on this device.';
+    profileStatus.textContent=message;
+    chartProfileStatus.textContent=message;
+    profileDialog.close();
+  }catch(e){profileDialogStatus.textContent=e.message?.includes('permission')||e.message?.includes('nickname')||e.message?.includes('100 profiles')?e.message:'Could not save the profile. Check browser storage, profile details or available space.';}
+}
+for(const button of document.querySelectorAll('[data-save-birth-profile]'))button.addEventListener('click',()=>openBirthProfileSaver(button));
+$('#birth-profile-cancel').addEventListener('click',()=>profileDialog.close());
+profileDialog.addEventListener('close',()=>{profileConsent.checked=false;profileDialogStatus.textContent='';profileTrigger?.focus({preventScroll:true});});
+$('#birth-profile-add').addEventListener('click',()=>persistCurrentProfile());
+profileUpdate.addEventListener('click',()=>persistCurrentProfile(true));
+profileDeleteAll.addEventListener('click',()=>{
+  if(!window.confirm('Delete every saved birth profile in this browser? This does not delete Garden entries.'))return;
+  try{deleteAllProfiles(localStorage);loadedProfile=undefined;renderBirthProfiles();chartProfileStatus.textContent='';profileStatus.textContent='All saved birth profiles deleted. Clear birth details to close any open chart.';}
+  catch{profileStatus.textContent='Could not delete profiles. Check browser storage permissions.';}
+});
+for(const button of document.querySelectorAll('[data-open-birth-library]'))button.addEventListener('click',()=>{
+  navigateWorkspace('#birth-details');
+  profileLibrary.open=true;renderBirthProfiles();
+  profileLibrary.querySelector('summary').focus({preventScroll:true});
+  profileLibrary.scrollIntoView({block:'nearest'});
+});
+window.addEventListener('storage',({key})=>{if(key===null||key==='celestial-architecture.birth-profiles.v1')renderBirthProfiles();});
 
 let dragStart;
 let suppressStoneClick = false;
@@ -1385,6 +1563,7 @@ entryMode.hidden = false;
 for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
 
 updateConvergenceIntake();
+renderBirthProfiles();
 drawOpeningWheel($('#opening-wheel'));
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();

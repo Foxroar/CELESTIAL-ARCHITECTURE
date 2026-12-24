@@ -13,7 +13,7 @@ npm test
 npm run dev
 ```
 
-Open http://localhost:3000. Use Quick birth entry or the birth stone to enter the birth date, local time, and birthplace. Choose a city or postal-code match, or enter the IANA time zone directly. Review the place, local time zone, and Western chart settings before calculating. A repeated time requires an explicit choice of occurrence. A skipped time requires a correction or an unknown-time choice.
+Open http://localhost:3000. Use Quick birth entry or the birth stone to enter the birth date, local time, and birthplace. Choose a city or postal-code match, or enter the IANA time zone directly. Once date and time are complete, choosing a matched birthplace opens the chart automatically; a valid manually committed time zone does the same. A repeated time requires an explicit choice of occurrence. A skipped time requires a correction or an unknown-time choice.
 
 ## Learn
 
@@ -25,7 +25,7 @@ The natal endpoint calculates tropical geocentric longitudes using Astronomy Eng
 
 The synopsis builds on a curated symbolic catalog and leads with a compound chart pattern when supported. T-squares and grand trines require three calculated aspect edges within five degrees of exact. Sign concentrations require at least three stable placements including a personal planet. An aspect hub is an alternate focus when no other pattern is present. Each interpretation traces its placements, aspects, or house context through the V0.6 source validator and quality-review contract. Live AI synthesis and independent model critique are pending. The app distinguishes the synopsis from the chart data.
 
-Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoNames-based lookup. The chart endpoint reviews the date, time, precision, and time zone. It also receives coordinates from the confirmed birthplace match and the occurrence of a repeated time when supplied for calculation. The app does not retain submissions or chart results, and neither endpoint uses a database. Historical time-zone calculations use the runtime's IANA data.
+Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoNames-based lookup. The chart endpoint reviews the date, time, precision, and time zone. It also receives coordinates from the confirmed birthplace match and the occurrence of a repeated time when supplied for calculation. The server does not retain submissions or chart results, and neither endpoint uses a database. An optional, explicitly saved birth-profile library stores only nickname and calculation inputs in the current browser, not chart results or Garden reflections. Saved profiles are not encrypted, synced, or included in requests; anyone with access to the same browser profile and origin can see them. Save a chart directly from the top of the Chart view using its prefilled nickname and permission confirmation; the chart stays open after saving. Saved profiles are accessible from Chart and Birth. Load & open chart explicitly refills inputs and calculates once. Edit details fills inputs locally without a request; repeated clock times still require a deliberate occurrence choice. Saving others’ details requires permission, and Convergence still requires separate permission to compare. Profiles can be updated, deleted individually, or all deleted without affecting Garden. Clearing browser/site data or changing device/preview domain removes access to those browser-local profiles. Historical time-zone calculations use the runtime's IANA data.
 
 ### Hidden talents and potential
 
@@ -35,7 +35,7 @@ The growth section uses tropical mean lunar nodes calculated with the Meeus poly
 
 ## Chronosphere and Celestial Imprint
 
-Open the Chronosphere with a calculated chart or the sample chart. Its natal and aspect layers use the same facts as the placement table. The instrument holds its orientation while readers inspect the chart. Its layer button highlights the cited aspect when available, reveals the Celestial Imprint, and returns to the natal foundation. Select a detected chart pattern to highlight its supporting geometry and open the matching Compass focus. Tap a planet, house, angle, or displayed aspect, or choose it in the chart detail selector. The finished Imprint can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
+Open the Chronosphere with a calculated chart or the sample chart. The interactive wheel appears before chart-pattern reflections and the optional Extra Hour of Night, including on phone screens. Its natal and aspect layers use the same facts as the placement table. The instrument holds its orientation while readers inspect the chart. Its layer button highlights the cited aspect when available, reveals the Celestial Imprint, and returns to the natal foundation. Select a detected chart pattern to highlight its supporting geometry and open the matching Compass focus. Tap a planet, house, angle, or displayed aspect, or choose it in the chart detail selector. The finished Imprint can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
 
 ## The Convergence
 
@@ -45,6 +45,6 @@ Comparisons are session-only. The endpoint returns calculated comparison data wi
 
 ## Forge and Garden
 
-The Forge offers an editorial illustration before birth entry. With a calculated chart, the Compass offers one focus per supported personal placement and a choice of focused or full reading. The reflection practice, traceable sources, and optional portrait follow the selected focus. The Garden keeps entries in the current browser profile and supports edits, deletion, and JSON export. Exported files contain entries in plain text.
+The Forge offers an editorial illustration before birth entry. With a calculated chart, the Compass offers direct-touch strength, shadow and integration lenses for a selected focus. The Personal Natal Portrait offers readable placement chapters, chart signatures and local print/PDF. The reflection practice, traceable sources, and optional portrait follow the selected focus. The Garden keeps entries in the current browser profile and supports edits, deletion, and JSON export. Exported files contain entries in plain text.
 
 Account-backed journals, shared readings with consent, and the remaining chart layers, artwork, and sharing experiences remain future work or require the earlier application source.
