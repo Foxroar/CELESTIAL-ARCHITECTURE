@@ -411,6 +411,112 @@ const pair = {
  'Use art and reflection to investigate meaning while keeping influence, observation and interpretation distinct.'],
 };
 const areas=['personal identity and initiative','resources and self-defined values','everyday learning and communication','home, roots and private security','creativity, pleasure and play','daily work, service and habits','close partnership and mutual agreement','shared resources, trust and vulnerability','higher learning, belief and exploration','career and public responsibility','friendships, networks and shared aspirations','solitude, inner life and private creative work'];
+// A verified house contributes a specific everyday situation and a tangible
+// way to examine it. These are suggestions, not facts about a person's life.
+const arenaScenes=[
+ ['choose a direction for a personal project','a small decision you can own'],
+ ['decide what a purchase or a project is worth to you','a clear spending or time limit'],
+ ['put an idea into words in an everyday conversation','a sketch, message or example for someone else to consider'],
+ ['make an arrangement at home feel more workable','a conversation about what each person needs at home'],
+ ['give a playful or artistic idea a visible form','a small piece of creative work'],
+ ['change a work routine or a recurring obligation','one task with a realistic stopping point'],
+ ['negotiate an agreement with someone close to you','a boundary or agreement both people can freely revisit'],
+ ['clarify a shared commitment of money, time or trust','a specific responsibility each person accepts'],
+ ['turn a broader belief or course of study into practical understanding','a concrete example that tests the larger idea'],
+ ['decide how to carry out a public or professional responsibility','a clear deliverable and agreed responsibility'],
+ ['give a shared aspiration a direction in a group project','a visible contribution to the group'],
+ ['give a private reflection or unfinished idea some space','a private draft or period of quiet that you can choose to end']
+];
+const arenaFor=h=>h?arenaScenes[h-1]:null;
+const symbolicFunctions={
+ Sun:'your chosen direction',Moon:'your need for emotional continuity',
+ Mercury:'your effort to understand and communicate',Venus:'what you value and find meaningful',
+ Mars:'the impulse to act',Jupiter:'the wish to explore a wider possibility',
+ Saturn:'responsibility and workable limits',Uranus:'the need for independence or a different method',
+ Neptune:'an imaginative or compassionate ideal',Pluto:'the impulse to investigate and transform entrenched conditions'
+};
+// Use both verified arenas if different, one if shared or partially known.
+// A missing endpoint supplies neither a house-specific scene nor a house claim.
+function situatedAspect(kind,h1,h2,row,key){
+ const x=arenaFor(h1),y=arenaFor(h2),single=x||y;
+ const two=x&&y&&h1!==h2;
+ const a=single?.[0],b=two?y[0]:null;
+ const [bodyA,bodyB]=key.split(' ');
+ const roleA=symbolicFunctions[bodyA],roleB=symbolicFunctions[bodyB];
+ const example=single?.[1];
+ const second=two?y[1]:null;
+ const concrete=single?(two?{
+  conjunction:`As you try to ${a}, ${roleA} may become intertwined with ${roleB} as you try to ${b}. One choice can carry both motives before you have separated them.`,
+  sextile:`An opening might be to ${a} with attention to ${roleA}, then deliberately make room for ${roleB} as you try to ${b}. The connection requires a choice rather than happening on its own.`,
+  square:`As you try to ${a}, ${roleA} may compete with ${roleB} when you also need to ${b}. The friction can expose a real constraint that neither impulse resolves alone.`,
+  trine:`When you try to ${a}, ${roleA} may support ${roleB} as you ${b}. What begins in one setting can become useful in the other without having to force a connection.`,
+  opposition:`You might give greater weight to ${roleA} as you try to ${a}, then recognize that ${roleB} also deserves attention when you ${b}.`
+ }[kind]:{
+  conjunction:`When you try to ${a}, you may find ${roleA} intertwined with ${roleB} before you have separated their motives.`,
+  sextile:`When you want to ${a}, a modest first step can reveal how ${roleA} could make room for ${roleB}.`,
+  square:`Trying to ${a} can bring the tension between ${roleA} and ${roleB} into focus.`,
+  trine:`When you try to ${a}, ${roleA} and ${roleB} may reinforce each other so readily that their contribution is easy to overlook.`,
+  opposition:`When you try to ${a}, attention may alternate between ${roleA} and ${roleB}; neither needs to erase the other.`
+ }[kind]):{
+  conjunction:'When those impulses arrive together, the difficulty may be recognizing which one is directing the choice.',
+  sextile:'A small intentional opening may be enough to discover what the two functions can contribute to each other.',
+  square:'A situation that requires both functions can expose the cost of trying to express one at the expense of the other.',
+  trine:'The ease of the interaction may become visible when a familiar response gives another capacity room to develop.',
+  opposition:'The contrast may become clearest when you consider the need that a one-sided choice leaves out.'
+ }[kind];
+ const next=single?{
+  conjunction:`Before committing, use ${example} to distinguish the two motives and decide what their shared effort should serve.`,
+  sextile:`Begin with ${example}; ${second?'then see whether '+second+' opens a useful connection.':'notice whether the small opening is worth developing.'}`,
+  square:`Let ${example} make one demand concrete${second?', and use '+second+' to identify the other':''}; revise the approach rather than trying to overpower the conflict.`,
+  trine:`Make the ease intentional through ${example}${second?' and '+second:''}, and check what actually improved rather than assuming the connection worked.`,
+  opposition:`Give each legitimate need a place in the decision${second?' through '+example+' and '+second:' through '+example}; make room to revisit an agreement.`
+ }[kind]:{
+  conjunction:'Name the two motives separately before deciding what their combined energy should serve.',
+  sextile:'Choose one modest opening and see whether it produces a useful result before expanding the commitment.',
+  square:'Separate the competing demands, then test one adjustment instead of forcing the original approach.',
+  trine:'Use the ease deliberately and check whether it produces the intended result.',
+  opposition:'Give each perspective a legitimate place in the decision and negotiate the terms rather than choosing a permanent winner.'
+ }[kind];
+ const angleRisk={
+  conjunction:'When both impulses feel like one, it can be difficult to notice when either has become excessive.',
+  sextile:'A possibility can remain only a possibility if no deliberate step is taken.',
+  square:'Forcing one side to prevail may intensify the very tension you are trying to resolve.',
+  trine:'What comes easily can become habitual even when the result no longer serves its purpose.',
+  opposition:'Swinging from one need to the other can leave both incompletely addressed.'
+ }[kind];
+ // The broad pair-specific teaching examples remain available when houses
+ // are unknown. In a verified arena, prefer one concise pair lens plus the
+ // situated interaction, rather than reciting every possible domain.
+ const pairExample=row[5].match(/^.*?[.!](?= |$)/)?.[0]||row[5];
+ const tailored=key==='Mars Neptune'?{
+  conjunction:['A compelling artistic image or cause may mobilize you before you can tell whether the impulse is desire, inspiration or obligation.','The intensity of the vision can disguise what is actually motivating the effort.','Name what the fused impulse is serving before you make a promise or put your energy behind it.'],
+  sextile:['An expressive experiment or small act of care could give an ideal a real opening without requiring a dramatic commitment.','An attractive possibility may remain imagined, or enthusiasm may carry you past the modest opportunity actually available.','Try one manageable gesture and let its real effect determine whether to continue.'],
+  square:['A vivid ideal can be difficult to translate into action. You may alternate between pressing for a practical result and retreating into imagination when the result falls short of the vision.','Pushing harder at an unclear goal may create frustration rather than clarity.','Give the idea a small tangible form, ask whether it conveys what you intended, and refine the goal before committing more effort.'],
+  trine:['An expressive or compassionate approach can help translate an idea others struggle to articulate into a form they can experience. Dance, music or sculpture can be satisfying examples of that movement from imagination to action.','Ease can conceal an assumption that your version of a shared vision is everybody else’s, or lead to carrying responsibilities others have not asked you to take on.','Listen before committing; check whether the people involved welcome your contribution and whether it has the intended effect.'],
+  opposition:['The desire to act can encounter a wish to protect an ideal or leave room for feeling. The tension may become clearer when a compassionate intention is separated from a commitment you actually choose.','An impulse to rescue or to withdraw can crowd out a direct statement of what you can freely offer.','Name the two needs and agree on what is wanted, rather than treating either self-assertion or compassion as the enemy.']
+ }[kind]:null;
+ // A few authored contrasts for the original editorial review cases make
+ // the bridge between these particular actors and arenas explicit. Other
+ // cases use the same verified scene contract rather than fabricated detail.
+ const authored=key==='Mars Neptune'?({
+  'trine:11:3':{
+   expression:'In a group project, someone might struggle to articulate a shared vision. You could translate it into a sketch, a musical phrase or a simple demonstration that gives the conversation direction. Physical art such as dance or sculpture can take the same movement from imagination to expression into a collaborative setting.',
+   integration:'Listen to the people involved before deciding what the vision needs. Offer a small creative contribution and check whether it communicates what the group actually wants.'
+  },
+  'square:12:3':{
+   expression:'A privately held ideal may feel vivid, yet become difficult to communicate when someone asks for a practical explanation. You might push for an outcome or retreat into imagination instead of finding out where the explanation breaks down.',
+   integration:'Give the idea a small tangible form in private, then ask someone whether your explanation conveys what you intended. Refine the goal before committing more effort.'
+  },
+  'trine:5:9':{
+   expression:'In a creative project, improvisation might help you explore a philosophical idea that is difficult to explain abstractly. A drawing, a composition or a playful experiment could give the idea a form you can study and revise.',
+   integration:'Choose one artistic experiment that gives the larger idea a tangible form. Observe what the result reveals about the idea instead of taking the ease of creation as proof of the belief.'
+  }
+ }[`${kind}:${h1}:${h2}`]):null;
+ const expression=authored?.expression||((tailored?.[0]||(single?pairExample:row[5]))+' '+concrete);
+ const shadow=tailored?.[1]||angleRisk+' '+row[6];
+ const integration=authored?.integration||((tailored?.[2]||row[7])+' '+next);
+ return {expression,shadow,integration};
+}
 const allowedPair=(key,kind)=>!['Sun Mercury','Sun Venus'].includes(key)?(key!=='Mercury Venus'||['conjunction','sextile'].includes(kind)):kind==='conjunction';
 const outer=new Set(['Uranus','Neptune','Pluto']);
 export const aspectConventionSource={id:'traditional-aspects',label:'Traditional major aspect symbolism',description:'Aspect geometry comes from the calculated chart; the reading is original symbolic interpretation of the planetary pair, not an observed event, diagnosis or prediction.',url:'https://www.astro.com/astrology/in_aspect_e.htm'};
@@ -441,8 +547,9 @@ export function buildAspectNarrative(fact,members,sectors=[]){
   opposition:'A decision may highlight the contrast between wanting to '+actionA+' and needing to '+actionB+'. Both perspectives can remain legitimate.'
  };
  const context=[a.body+' in '+a.sign+' and '+b.body+' in '+b.sign+' give this relationship its particular style.',scope,bridges[kind],outer.has(a.body)&&outer.has(b.body)?'Both planets move slowly; people born around the same period may share this aspect. The verified chart context provides a more individual lens.':''].filter(Boolean).join(' ');
- const final=row[6]+' '+row[7];
- return {paragraphs:[first,row[5],context,final],intro:first+' '+a.body+' in '+a.sign+' and '+b.body+' in '+b.sign+' provide the placement context.',expression:row[5],context,shadow:row[6],integration:row[7],evidence:{aspect:fact.label||a.body+' '+kind+' '+b.body,orb:aspectOrbText(fact.orb),placements:ordered.map((p,i)=>({id:p.id||'placement-'+p.body.toLowerCase(),body:p.body,sign:p.sign,house:[h1,h2][i]})),houseIds:[...new Set([h1,h2].filter(Boolean).map(h=>'house-'+h))],summary:join(a.body+' in '+a.sign,b.body+' in '+b.sign)+' · measured '+kind+' · '+aspectOrbText(fact.orb)+' orb'+(h1||h2?' · verified house context where shown':'')+'. Original symbolic reading; examples illustrate possibilities, not observed events.'}};
+ const {expression,shadow,integration}=situatedAspect(kind,h1,h2,row,key);
+ const final=shadow+' '+integration;
+ return {paragraphs:[first,expression,context,final],intro:first+' '+a.body+' in '+a.sign+' and '+b.body+' in '+b.sign+' provide the placement context.',expression,context,shadow,integration,evidence:{aspect:fact.label||a.body+' '+kind+' '+b.body,orb:aspectOrbText(fact.orb),placements:ordered.map((p,i)=>({id:p.id||'placement-'+p.body.toLowerCase(),body:p.body,sign:p.sign,house:[h1,h2][i]})),houseIds:[...new Set([h1,h2].filter(Boolean).map(h=>'house-'+h))],summary:join(a.body+' in '+a.sign,b.body+' in '+b.sign)+' · measured '+kind+' · '+aspectOrbText(fact.orb)+' orb'+(h1||h2?' · verified house context where shown':'')+'. Original symbolic reading; examples illustrate possibilities, not observed events.'}};
 }
 export const supportedAspectNarratives=Object.freeze(Object.fromEntries(Object.entries(pair).map(([key,row])=>[key,kinds.filter((k,i)=>!!row[i]&&allowedPair(key,k))])));
 
