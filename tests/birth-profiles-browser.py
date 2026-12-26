@@ -23,7 +23,7 @@ try:
   assert b'buildConnectedNarrative' in response.read()
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'))
-  for w,h in [(834,1194),(390,844)]:
+  for w,h in [(834,1194),(390,844),(1194,834)]:
    page=browser.new_page(viewport={'width':w,'height':h},has_touch=True,is_mobile=True)
    errors=[];calls=[];held=[];hold_b=False
    page.on('pageerror',lambda e:errors.append(str(e)))
@@ -98,10 +98,65 @@ try:
    page.locator('#birth-date').fill(A)
    page.locator('#birth-time').fill('12:00')
    page.locator('#birth-place').fill('32962')
-   page.get_by_role('option',name='Synthetic city').tap(timeout=10000)
+   with page.expect_response(lambda res: res.url.endswith('/api/natal') and res.request.method=='POST' and res.request.post_data_json.get('date')==A and not res.request.post_data_json.get('review')) as natal_response:
+    page.get_by_role('option',name='Synthetic city').tap(timeout=10000)
+   payload=natal_response.value.json()
    expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
    expect(page.locator('#chart-pattern')).to_contain_text('Grand Cross',ignore_case=True)
    assert sum(x.get('date')==A and not x.get('review') for x in calls)==1
+   signatures=page.locator('#chart-pattern .signature-card')
+   expect(signatures.first).to_contain_text('Potential strength')
+   expect(signatures.first).to_contain_text('When overextended')
+   expect(signatures.first).to_contain_text('How it may express itself')
+   assert '?' not in ' '.join(signatures.first.locator('.signature-reading').all_inner_texts())
+   canvas=page.locator('#chronosphere canvas')
+   marker=page.evaluate("""async payload=>{
+     const {planChronosphere,getPlanetMarkers}=await import('/chronosphere.js');
+     const {model,phases}=planChronosphere(payload.chart,payload.result);
+     return getPlanetMarkers(model.points,phases[0].view).find(m=>m.item.body==='Mars');
+   }""",payload)
+   mars=marker['item']
+   canvas.scroll_into_view_if_needed()
+   box=canvas.bounding_box()
+   position={'x':marker['badge']['x']*box['width']/600,'y':marker['badge']['y']*box['height']/600}
+   detail=page.locator('[data-chronosphere-detail]')
+   heading=page.locator('[data-chronosphere-phase]')
+   # Tapping the wheel updates the selection and live plaque, never the scroll position.
+   for _ in range(2):
+    canvas.scroll_into_view_if_needed()
+    before=page.evaluate("()=>[document.querySelector('#content').scrollTop,window.scrollY,document.querySelector('#chronosphere canvas').getBoundingClientRect().top]")
+    canvas.tap(position=position)
+    expect(page.locator('#chronosphere-point')).to_have_value(mars['id'])
+    expect(page.locator('[data-chronosphere-selection]')).to_contain_text(mars['label'])
+    expect(heading).to_contain_text(mars['label'])
+    expect(heading).to_contain_text('House '+str(mars['house']))
+    expect(detail).to_contain_text('Mars in '+mars['sign'])
+    after=page.evaluate("()=>[document.querySelector('#content').scrollTop,window.scrollY,document.querySelector('#chronosphere canvas').getBoundingClientRect().top]")
+    assert all(abs(a-b)<=2 for a,b in zip(before,after)),(before,after,w,h)
+   expect(page.locator('[data-chronosphere-open-detail]')).to_be_visible()
+   page.locator('[data-chronosphere-open-detail]').tap()
+   page.wait_for_function("""() => {
+      const h=document.querySelector('[data-chronosphere-phase]').getBoundingClientRect();
+      const p=document.querySelector('[data-chronosphere-detail] p:nth-child(2)').getBoundingClientRect();
+      const c=document.querySelector('#content').getBoundingClientRect();
+      return h.top>=Math.max(0,c.top) && h.bottom<=Math.min(innerHeight,c.bottom) && p.top<Math.min(innerHeight,c.bottom);
+    }""")
+   expect(page.locator('[data-planet-next]')).to_contain_text('Explore Mars')
+   page.locator('[data-planet-next]').tap()
+   assert page.locator('#chronosphere-point').input_value()!=mars['id']
+   expect(page.locator('[data-planet-return]')).to_contain_text('Return to Mars placement')
+   page.locator('[data-planet-return]').tap()
+   expect(page.locator('#chronosphere-point')).to_have_value(mars['id'])
+   page.locator('[data-chronosphere-back-wheel]').tap()
+   page.wait_for_function("""() => {
+    const r=document.querySelector('[data-chronosphere-open-detail]').getBoundingClientRect(),c=document.querySelector('#content').getBoundingClientRect();
+    return r.top>=Math.max(c.top,0)-2 && r.bottom<=Math.min(c.bottom,innerHeight)+2;
+   }""")
+   expect(page.locator('[data-chronosphere-selection]')).to_contain_text(mars['label'])
+   page.locator('#chronosphere-point').select_option('placement-moon')
+   expect(heading).to_contain_text('Moon')
+   expect(detail).to_contain_text('Moon in')
+
    def save_current(name, cancel=False, preferred=False):
     page.locator('#chart-save-birth-profile').tap()
     expect(page.locator('#birth-profile-dialog')).to_be_visible()
@@ -142,6 +197,10 @@ try:
    page.locator('#birth-zone').press('Tab')
    expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
    expect(page.locator('#natal-summary')).to_contain_text('Birth time is unknown')
+   stable=page.locator('#chronosphere-point optgroup[label="Planets"] option').first.get_attribute('value')
+   page.locator('#chronosphere-point').select_option(stable)
+   expect(page.locator('[data-chronosphere-detail]')).to_contain_text('exact degree and house unavailable')
+   expect(page.locator('[data-planet-next]')).to_be_hidden()
    save_current('Synthetic B')
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Your birth time is uncertain')

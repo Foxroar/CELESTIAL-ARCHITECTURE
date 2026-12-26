@@ -430,12 +430,17 @@ function segmentDistance(point, a, b) {
 export function chartPointAt(point, model, sectors, view) {
   const offset = -view.separation * .31;
   const markers = getPlanetMarkers(model.points, view);
-  for (const { item, badge } of markers) {
-    if (Math.hypot(point.x - badge.x, point.y - badge.y) <= 18) return item;
+  // In a crowded chart, select the nearest visible badge, not the first one in catalog order.
+  function nearestMarker(key, limit) {
+    let closest, distance = limit;
+    for (const marker of markers) {
+      const gap = Math.hypot(point.x - marker[key].x, point.y - marker[key].y);
+      if (gap <= limit && (!closest || gap < distance)) { closest = marker; distance = gap; }
+    }
+    return closest?.item;
   }
-  for (const { item, anchor } of markers) {
-    if (Math.hypot(point.x - anchor.x, point.y - anchor.y) <= 8) return item;
-  }
+  const planet = nearestMarker('badge', 18) ?? nearestMarker('anchor', 8);
+  if (planet) return planet;
   for (const item of sectors.filter(({ kind }) => kind === 'angle')) {
     const marker = projectLongitude(item.longitude, 255, view, offset);
     if (Math.hypot(point.x - marker.x, point.y - marker.y) <= 12) return item;
@@ -544,6 +549,10 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   let sequence = [];
   let sequenceIndex = 0;
   const nextPlanetReading = root.querySelector('[data-planet-next]');
+  const returnPlanetReading = root.querySelector('[data-planet-return]');
+  const selectionLabel = root.querySelector('[data-chronosphere-selection]');
+  const openDetail = root.querySelector('[data-chronosphere-open-detail]');
+  const backToWheel = root.querySelector('[data-chronosphere-back-wheel]');
   let inspected;
   let displayedView;
   let compassFocus;
@@ -576,14 +585,24 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       ? inspected.label + ' · House ' + inspected.house : inspected?.label ?? phase.title;
     const description = inspected ? describeChartPoint(inspected, model) : phase.detail;
     if (heading.textContent !== title) heading.textContent = title;
+    // The plaque occupies a stable space beside the wheel. Selection never moves
+    // focus or scrolls the instrument; only the explicit reading action does.
+    if (selectionLabel.textContent !== title) selectionLabel.textContent = title;
+    openDetail.setAttribute('aria-label', 'Read detail: ' + title);
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
-    const article = inspected && result.status === 'ready' && (direct || inspected.kind === 'sign')
+    const placementSelected = inspected?.kind === 'placement';
+    const article = inspected && (placementSelected || (result.status === 'ready' && (direct || inspected.kind === 'sign')))
       ? pointReading(inspected, model, sectors, direct) : null;
-    nextPlanetReading.hidden = sequence.length < 2;
-    if (sequence.length > 1) {
-      nextPlanetReading.textContent = sequence[0].body + ' · ' + (sequenceIndex + 1) + ' of ' + sequence.length +
-        ' · Next: ' + sequence[(sequenceIndex + 1) % sequence.length].label;
+    const hasConnections = sequence.length > 1;
+    nextPlanetReading.hidden = !hasConnections || sequenceIndex === sequence.length - 1;
+    returnPlanetReading.hidden = !hasConnections || sequenceIndex === 0;
+    if (hasConnections) {
+      const body = sequence[0].body;
+      nextPlanetReading.textContent = sequenceIndex === 0
+        ? 'Explore ' + body + '’s connections (' + (sequence.length - 1) + ')'
+        : 'Next connection · ' + (sequenceIndex + 1) + ' of ' + (sequence.length - 1);
+      returnPlanetReading.textContent = 'Return to ' + body + ' placement';
     }
     detail.replaceChildren();
     function append(parent, tag, text) {
@@ -593,6 +612,12 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       return node;
     }
     if (article) {
+      if (placementSelected) {
+        const measured = inspected.degree === undefined
+          ? 'Stable sign · exact degree and house unavailable without a confirmed birth time'
+          : degrees(inspected.degree) + ' in ' + inspected.sign + (inspected.house ? ' · House ' + inspected.house : ' · House unavailable');
+        append(detail, 'p', measured).className = 'eyebrow';
+      }
       append(detail, 'p', article.intro);
       for (const { title, items } of article.sections) {
         append(detail, 'h5', title);
@@ -644,18 +669,28 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     render();
     updatePlay();
   }
+  function scrollBehavior() {
+    return win.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  }
+  function revealDetail() {
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+  }
+  listen(openDetail, 'click', revealDetail);
+  listen(backToWheel, 'click', () => {
+    openDetail.focus({ preventScroll: true });
+    openDetail.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+  });
   listen(pointControl, 'change', () => inspect(byId.get(pointControl.value)));
   listen(nextPlanetReading, 'click', () => inspect(sequence[0], true));
+  listen(returnPlanetReading, 'click', () => inspect(sequence[0]));
   listen(canvas, 'click', (event) => {
     if (!displayedView) return;
     const { width, height, left, top } = canvas.getBoundingClientRect();
     if (!width || !height) return;
     const fact = chartPointAt({ x: (event.clientX - left) * size / width, y: (event.clientY - top) * size / height },
       model, sectors, displayedView);
-    if (fact) {
-      inspect(fact, true);
-      if (fact.kind !== 'placement' && win.matchMedia('(max-width: 52rem)').matches) heading.scrollIntoView({ block: 'nearest' });
-    }
+    if (fact) inspect(fact);
   });
   listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });
   listen(play, 'click', () => {
@@ -690,6 +725,8 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     abort.abort();
     root.hidden = true;
     heading.textContent = '';
+    selectionLabel.textContent = '';
+    openDetail.removeAttribute('aria-label');
     detail.textContent = '';
     readingLink.hidden = true;
     pointControl.replaceChildren();

@@ -31,7 +31,7 @@ export function renderChartSignatures({root,chart,result,openChartReading,traceC
   root.hidden=false;
   root.classList.add('chart-signatures');
   const title=el('h3','Chart Signatures');
-  root.append(title,el('p','Calculated configurations worth exploring. A signature is a chart structure, not proof of rarity, personality or destiny.','signature-context'));
+  root.append(title);
   if(!chart.birthTimeKnown)root.append(el('p','Birth time is uncertain. Only concentrations among stable signs can be highlighted; houses, exact angular patterns and degrees are withheld.'));
   if(!cards.length){
     root.append(el('p','No signature meets the stated criteria in the available chart facts. Individual placements still offer a complete starting point.'));
@@ -50,12 +50,26 @@ export function renderChartSignatures({root,chart,result,openChartReading,traceC
       for(const aspect of card.aspects)edges.append(el('li',aspect));
       details.append(edges);article.append(details);
     }
-    if(card.theme)article.append(el('p',card.theme.revelation));
+    if(card.theme){
+      article.append(el('p',card.theme.revelation,'signature-revelation'));
+      // Keep the reading informative; exercises, reflections and questions stay in
+      // the optional Garden/Compass rather than inside the chart cards.
+      for(const [label,copy] of [
+        ['Potential strength',card.theme.gift],
+        ['When overextended',card.theme.shadow],
+        ['How it may express itself',card.theme.alchemy],
+      ]){
+        if(!copy)continue;
+        const paragraph=el('p',null,'signature-reading');
+        const heading=el('strong',label+' · ');
+        paragraph.append(heading,doc.createTextNode(copy));article.append(paragraph);
+      }
+    }else article.append(el('p','A fuller symbolic reading is unavailable for this signature. The measured facts above remain available.'));
     const actions=el('div',null,'workspace-actions');
     if(traceChartFact)actions.append(traceChartFact(card.id));
     if(card.theme&&openChartReading)actions.append(openChartReading(card.theme,'Explore in the Compass'));
     article.append(actions);list.append(article);
   }
-  root.append(list);
+  root.append(list,el('p','Measured configurations and traditional symbolic readings; not proof of rarity, personality or destiny.','signature-context'));
   return cards;
 }

@@ -134,3 +134,22 @@ test('planet exploration includes only its calculated connections, closest aspec
   assert.deepEqual(planetSequence(pluto, [wide, other, tight], [pattern]), [pluto, tight, wide, pattern]);
   assert.deepEqual(planetSequence(pluto, [other], []), [pluto]);
 });
+
+test('a tap in overlapping badge hit areas chooses the nearer planet, not the first listed', () => {
+ const view={rotation:0,tilt:0,separation:0,aspects:1};
+ const points=['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'].map(body=>({body,longitude:120}));
+ const markers=getPlanetMarkers(points,view);
+ let checked=false;
+ for(let i=0;i<markers.length;i++) for(let j=i+1;j<markers.length;j++){
+   const a=markers[i].badge,b=markers[j].badge,dist=Math.hypot(a.x-b.x,a.y-b.y);
+   if(dist<35.2 && dist>0){
+    const fraction=0.51;
+    const hit={x:a.x+(b.x-a.x)*fraction,y:a.y+(b.y-a.y)*fraction};
+    if(Math.hypot(hit.x-a.x,hit.y-a.y)<=18 && Math.hypot(hit.x-b.x,hit.y-b.y)<=18){
+      assert.equal(chartPointAt(hit,{points,signs:[],aspects:[]},[],view),markers[j].item);
+      checked=true;
+    }
+   }
+ }
+ assert.ok(checked,'fixture must have overlapping badge hit areas');
+});
