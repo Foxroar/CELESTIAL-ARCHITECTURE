@@ -625,8 +625,9 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
           : degrees(inspected.degree) + ' in ' + inspected.sign + (inspected.house ? ' · House ' + inspected.house : ' · House unavailable');
         append(detail, 'p', measured).className = 'eyebrow';
       }
-      if(placementSelected&&article.narrative){
-        for(const paragraph of article.narrative) append(detail,'p',paragraph).className='placement-narrative';
+      if(inspected.kind==='aspect'&&article.narrativeEvidence)append(detail,'p','Measured '+inspected.type+' · '+article.narrativeEvidence.orb+' orb').className='eyebrow';
+      if((placementSelected||inspected.kind==='aspect')&&article.narrative){
+        for(const paragraph of article.narrative) append(detail,'p',paragraph).className=inspected.kind==='aspect'?'aspect-narrative':'placement-narrative';
       }else{
         append(detail,'p',article.intro);
         for (const { title, items } of article.sections) {
@@ -642,11 +643,11 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       const evidence = append(detail, 'details', '');
       append(evidence, 'summary', 'From your chart');
       append(evidence, 'p', description);
-      if(placementSelected&&article.narrativeEvidence){
+      if((placementSelected||inspected.kind==='aspect')&&article.narrativeEvidence){
         append(evidence,'p',article.narrativeEvidence.summary);
-        append(evidence,'p',article.narrativeEvidence.convention);
+        if(article.narrativeEvidence.convention)append(evidence,'p',article.narrativeEvidence.convention);
       }
-      if(placementSelected&&article.conventionSource){
+      if((placementSelected||inspected.kind==='aspect')&&article.conventionSource){
         const source=append(evidence,'p','');
         const link=append(source,'a',article.conventionSource.label);
         link.href=article.conventionSource.url;
@@ -654,7 +655,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
         link.rel='noopener noreferrer';
         source.append(' — '+article.conventionSource.description);
       }
-      if(inspected.kind==='aspect')evidence.open=true;
+      if(inspected.kind==='aspect'&&!article.narrative)evidence.open=true;
     } else {
       append(detail, 'p', description);
       if (inspected && direct) {

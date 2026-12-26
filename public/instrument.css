@@ -700,6 +700,8 @@ body.workspace-app {
 .chronosphere-secondary[open] > summary { border-bottom: 1px solid #ad95664d; margin-bottom: .7rem; }
 
 /* A single continuous placement narrative, with a comfortable reading rhythm. */
-.chronosphere-chapter .placement-narrative { line-height:1.65; }
+.chronosphere-chapter .placement-narrative, .chronosphere-chapter .aspect-narrative { line-height:1.65; }
 .chronosphere-chapter .eyebrow + .placement-narrative,
-.chronosphere-chapter .placement-narrative + .placement-narrative { margin-block-start:.85rem; }
+.chronosphere-chapter .placement-narrative + .placement-narrative,
+.chronosphere-chapter .eyebrow + .aspect-narrative,
+.chronosphere-chapter .aspect-narrative + .aspect-narrative { margin-block-start:.85rem; }

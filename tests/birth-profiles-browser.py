@@ -24,6 +24,8 @@ try:
  with urlopen(origin+'placement-narrative.js',timeout=5) as response:
   assert response.status==200 and 'text/javascript' in response.headers['Content-Type']
   assert b'buildPlacementNarrative' in response.read()
+ with urlopen(origin+'aspect-narrative.js',timeout=5) as response:
+  assert response.status==200 and 'text/javascript' in response.headers['Content-Type'] and b'buildAspectNarrative' in response.read()
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'))
   for w,h in [(834,1194),(390,844),(1194,834)]:
@@ -86,6 +88,7 @@ try:
     doc=Path(report.value.path()).read_text()
     assert '<!doctype html>' in doc and 'Personal Natal Portrait' in doc and 'Chart Signatures' in doc and 'North Node' in doc
     assert doc.count('class="placement-narrative"')==30 and 'Christian Astrology (1647)' in doc
+    assert 'class="aspect-narrative"' in doc
     assert '<script' not in doc and 'Download report (HTML)' not in doc
     # Use the actual print-button handler; replace the OS print dialog only in this test.
     page.evaluate("window.print=()=>{}")
@@ -159,6 +162,9 @@ try:
     elif fact['kind']=='aspect':
      assert canvas.evaluate('(c)=>c.toDataURL()')!=isolated
      expect(detail).to_contain_text(f"{fact['orb']:.2f}°")
+     expect(detail.locator(".aspect-narrative")).to_have_count(4)
+     assert detail.locator("h5").count()==0
+     assert not detail.locator("details").evaluate("(el)=>el.open")
     after=page.evaluate("()=>[document.querySelector('#content').scrollTop,window.scrollY,document.querySelector('#chronosphere canvas').getBoundingClientRect().top]")
     assert all(abs(a-b)<=2 for a,b in zip(before,after)),(before,after,w,h)
    # Explicit evidence navigation is separate from a wheel tap; clicking the detail may scroll.
