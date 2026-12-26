@@ -121,16 +121,25 @@ try:
    position={'x':marker['badge']['x']*box['width']/600,'y':marker['badge']['y']*box['height']/600}
    detail=page.locator('[data-chronosphere-detail]')
    heading=page.locator('[data-chronosphere-phase]')
+   # Tapping the wheel updates the selection and live plaque, never the scroll position.
    for _ in range(2):
+    canvas.scroll_into_view_if_needed()
+    before=page.evaluate("()=>[document.querySelector('#content').scrollTop,window.scrollY,document.querySelector('#chronosphere canvas').getBoundingClientRect().top]")
     canvas.tap(position=position)
     expect(page.locator('#chronosphere-point')).to_have_value(mars['id'])
+    expect(page.locator('[data-chronosphere-selection]')).to_contain_text(mars['label'])
     expect(heading).to_contain_text(mars['label'])
     expect(heading).to_contain_text('House '+str(mars['house']))
     expect(detail).to_contain_text('Mars in '+mars['sign'])
-    page.wait_for_function("""() => {
+    after=page.evaluate("()=>[document.querySelector('#content').scrollTop,window.scrollY,document.querySelector('#chronosphere canvas').getBoundingClientRect().top]")
+    assert all(abs(a-b)<=2 for a,b in zip(before,after)),(before,after,w,h)
+   expect(page.locator('[data-chronosphere-open-detail]')).to_be_visible()
+   page.locator('[data-chronosphere-open-detail]').tap()
+   page.wait_for_function("""() => {
       const h=document.querySelector('[data-chronosphere-phase]').getBoundingClientRect();
       const p=document.querySelector('[data-chronosphere-detail] p:nth-child(2)').getBoundingClientRect();
-      return h.top>=0 && h.bottom<=innerHeight && p.top<innerHeight;
+      const c=document.querySelector('#content').getBoundingClientRect();
+      return h.top>=Math.max(0,c.top) && h.bottom<=Math.min(innerHeight,c.bottom) && p.top<Math.min(innerHeight,c.bottom);
     }""")
    expect(page.locator('[data-planet-next]')).to_contain_text('Explore Mars')
    page.locator('[data-planet-next]').tap()
@@ -138,6 +147,12 @@ try:
    expect(page.locator('[data-planet-return]')).to_contain_text('Return to Mars placement')
    page.locator('[data-planet-return]').tap()
    expect(page.locator('#chronosphere-point')).to_have_value(mars['id'])
+   page.locator('[data-chronosphere-back-wheel]').tap()
+   page.wait_for_function("""() => {
+    const r=document.querySelector('[data-chronosphere-open-detail]').getBoundingClientRect(),c=document.querySelector('#content').getBoundingClientRect();
+    return r.top>=Math.max(c.top,0)-2 && r.bottom<=Math.min(c.bottom,innerHeight)+2;
+   }""")
+   expect(page.locator('[data-chronosphere-selection]')).to_contain_text(mars['label'])
    page.locator('#chronosphere-point').select_option('placement-moon')
    expect(heading).to_contain_text('Moon')
    expect(detail).to_contain_text('Moon in')
