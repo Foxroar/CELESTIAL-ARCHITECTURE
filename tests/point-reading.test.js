@@ -50,6 +50,9 @@ test('changing one coordinate changes the everyday interpretation, and only meas
   const aspect = { id: 'aspect-example', kind: 'aspect', label: 'Mars sextile Pluto', bodies: ['Mars', 'Pluto'], type: 'sextile', orb: 0.42 };
   const known = pointReading(mars, { placements: [mars, pluto], aspects: [aspect] }, [], theme);
   assert.match(JSON.stringify(known.sections.at(-1)), /0.42° orb.*balance of power/);
+  const isolated=pointReading(mars,{placements:[mars,pluto],aspects:[aspect]},[],theme,{includeConnections:false});
+  assert.doesNotMatch(JSON.stringify(isolated),/Closest major aspect|Mars sextile Pluto|0\.42° orb/);
+  assert.match(isolated.intro,/Mars in Taurus/);
   assert.ok(!reading(venus).sections.some(s => s.title === 'Closest major aspect'));
 });
 
