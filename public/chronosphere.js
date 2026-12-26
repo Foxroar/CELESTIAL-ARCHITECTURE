@@ -550,6 +550,9 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   let sequenceIndex = 0;
   const nextPlanetReading = root.querySelector('[data-planet-next]');
   const returnPlanetReading = root.querySelector('[data-planet-return]');
+  const selectionLabel = root.querySelector('[data-chronosphere-selection]');
+  const openDetail = root.querySelector('[data-chronosphere-open-detail]');
+  const backToWheel = root.querySelector('[data-chronosphere-back-wheel]');
   let inspected;
   let displayedView;
   let compassFocus;
@@ -582,6 +585,10 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       ? inspected.label + ' · House ' + inspected.house : inspected?.label ?? phase.title;
     const description = inspected ? describeChartPoint(inspected, model) : phase.detail;
     if (heading.textContent !== title) heading.textContent = title;
+    // The plaque occupies a stable space beside the wheel. Selection never moves
+    // focus or scrolls the instrument; only the explicit reading action does.
+    if (selectionLabel.textContent !== title) selectionLabel.textContent = title;
+    openDetail.setAttribute('aria-label', 'Read detail: ' + title);
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
     const placementSelected = inspected?.kind === 'placement';
@@ -662,24 +669,28 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     render();
     updatePlay();
   }
-  // Reveal the existing detail itself, including its introductory paragraph, at any device width.
+  function scrollBehavior() {
+    return win.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  }
   function revealDetail() {
     heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+    heading.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
   }
-  listen(pointControl, 'change', () => { inspect(byId.get(pointControl.value)); revealDetail(); });
-  listen(nextPlanetReading, 'click', () => { inspect(sequence[0], true); revealDetail(); });
-  listen(returnPlanetReading, 'click', () => { inspect(sequence[0]); revealDetail(); });
+  listen(openDetail, 'click', revealDetail);
+  listen(backToWheel, 'click', () => {
+    openDetail.focus({ preventScroll: true });
+    openDetail.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+  });
+  listen(pointControl, 'change', () => inspect(byId.get(pointControl.value)));
+  listen(nextPlanetReading, 'click', () => inspect(sequence[0], true));
+  listen(returnPlanetReading, 'click', () => inspect(sequence[0]));
   listen(canvas, 'click', (event) => {
     if (!displayedView) return;
     const { width, height, left, top } = canvas.getBoundingClientRect();
     if (!width || !height) return;
     const fact = chartPointAt({ x: (event.clientX - left) * size / width, y: (event.clientY - top) * size / height },
       model, sectors, displayedView);
-    if (fact) {
-      inspect(fact);
-      revealDetail();
-    }
+    if (fact) inspect(fact);
   });
   listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });
   listen(play, 'click', () => {
@@ -714,6 +725,8 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     abort.abort();
     root.hidden = true;
     heading.textContent = '';
+    selectionLabel.textContent = '';
+    openDetail.removeAttribute('aria-label');
     detail.textContent = '';
     readingLink.hidden = true;
     pointControl.replaceChildren();
