@@ -227,6 +227,11 @@ try:
     assert page.locator(f'#compass-{state}').count()==1
    # Pending B may not leave A displayed or replace the newer A response.
    page.get_by_role('link',name='Chart',exact=True).tap()
+   # Earlier trace intentionally left a different aspect selected. Compare the
+   # same leading chart pattern on both profile loads, not two focus states.
+   leading_id=page.locator('#chronosphere-point optgroup[label="Chart patterns"] option').first.get_attribute('value')
+   page.locator('#chronosphere-point').select_option(leading_id)
+   expect(page.locator('#chronosphere-point')).to_have_value(leading_id)
    original_wheel=page.locator('#chronosphere canvas').evaluate('(c)=>c.toDataURL()')
    page.get_by_role('button',name='Saved profiles',exact=True).tap()
    hold_b=True
@@ -251,6 +256,7 @@ try:
     except Exception: pass # aborted client request
    hold_b=False
    expect(page.locator('#chart-pattern')).to_contain_text('Grand Cross',ignore_case=True)
+   expect(page.locator('#chronosphere-point')).to_have_value(leading_id)
    page.wait_for_function('(expected)=>document.querySelector("#chronosphere canvas").toDataURL()===expected',arg=original_wheel,timeout=10000)
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text(A)
