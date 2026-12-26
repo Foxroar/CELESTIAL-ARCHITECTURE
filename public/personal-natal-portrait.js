@@ -128,16 +128,14 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   if (!example && birth?.date) {
     copy.append(el('p',`${birth.date} · ${birth.time ?? 'Time unknown'} · ${chart.timeZone}`,'portrait-report-meta'));
   }
-  copy.append(el('p',report.exact
-    ? 'The measured placements are the chart facts; the descriptions are symbolic possibilities, not a personality verdict or a prediction.'
-    : 'Your birth time is uncertain. This portrait includes only stable signs; exact degrees, houses, angles and time-dependent aspects are omitted.'));
+  if(!report.exact)copy.append(el('p','Your birth time is uncertain. This portrait includes only stable signs; exact degrees, houses, angles and time-dependent aspects are omitted.'));
   copy.append(el('p','A planet describes a symbolic function; its sign suggests a style, its calculated house an area of life, and measured aspects connect two positions.'));
   const actions=el('div',null,'portrait-report-actions');
   const chartLink=el('a','Explore the interactive chart');chartLink.href='#natal-chart';
   const print=el('button','Print / Save PDF','primary');print.type='button';
   print.addEventListener('click',()=>{
     const win=doc.defaultView;doc.body.dataset.printNatalPortrait='true';
-    const opened=[...root.querySelectorAll('.chart-signatures details:not([open]), .portrait-optional-reflection:not([open])')];
+    const opened=[...root.querySelectorAll('.chart-signatures details:not([open]), .portrait-optional-reflection:not([open]), .portrait-about-reading:not([open])')];
     for (const details of opened) details.open=true;
     win.addEventListener('afterprint',()=>{
       delete doc.body.dataset.printNatalPortrait;
@@ -215,4 +213,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   for(const chapter of report.chapters)appendPractice(chapter.name,chapter.approach,chapter.reflection,chapter.aspect?.practice);
   const garden=el('a','Continue in the Garden');garden.href='#garden';reflection.append(garden);
   root.append(reflection);
+  const about=el('details',null,'portrait-evidence portrait-about-reading');
+  about.append(el('summary','About this reading'),el('p','The measured placements are chart facts. The descriptions are traditional symbolic possibilities, not a personality verdict or prediction. Astrology is not scientifically validated for determining personality or predicting events; keep what helps you understand your experience.'));
+  root.append(about);
 }

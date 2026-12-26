@@ -70,7 +70,8 @@ function aspectSynopsis(aspect, members) {
     if (aspect.bodies.includes('Mars')) return 'Mars supplies the impulse to act, while Pluto points to the underlying balance of power. Their sextile can describe knowing where a small, deliberate intervention will have more effect than a show of force. Persistence can become its own pressure when the original goal has already been met.';
     if (aspect.bodies.includes('Neptune')) return 'Neptune gives an ideal imaginative force, while Pluto brings attention to the power an ideal can acquire. Their sextile can describe a vision that gathers enough commitment to change an established arrangement. Both bodies move slowly, so this pairing can be shared across many births. The signs and reliable house positions give it more individual context.';
   }
-  return 'In this ' + aspect.type + ', ' + roles + ' ' + aspectDynamics[aspect.type] + '.';
+  const styles=[left,right].map(p=>p.body+' in '+p.sign+' ('+signStyles[p.sign][0]+')');
+  return styles.join(' and ')+' connect '+roles+'. These concerns '+aspectDynamics[aspect.type]+'.';
 }
 
 export function pointReading(fact, model, sectors, theme) {
