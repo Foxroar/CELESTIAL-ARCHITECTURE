@@ -354,7 +354,7 @@ const aspectThemes = {
 };
 const degrees = (value) => (Math.floor(value * 10) / 10).toFixed(1) + '°';
 
-export function describeChartPoint(fact, model) {
+export function describeChartPoint(fact, model, { includeConnections = true } = {}) {
   if (fact.kind === 'sign') {
     const members = model.placements.filter((item) => item.sign === fact.sign);
     return members.length ? 'Placements in ' + fact.sign + ' · ' + members.map((item) => item.body).join(', ') +
@@ -370,7 +370,7 @@ export function describeChartPoint(fact, model) {
       ? 'Sign stayed stable across the local birth date. Exact degree is unavailable.'
       : degrees(fact.degree) + ' within ' + fact.sign + (fact.house ? ' · House ' + fact.house : '') + '.';
     const house = fact.house ? ' In this chart, House ' + fact.house + ' offers a lens on ' + houseThemes[fact.house - 1] + '.' : '';
-    const related = model.aspects.filter(({ bodies }) => bodies.includes(fact.body));
+    const related = includeConnections ? model.aspects.filter(({ bodies }) => bodies.includes(fact.body)) : [];
     const aspects = related.length ? '\n\nMajor aspects: ' +
       related.map((item) => item.label + ' (' + item.orb.toFixed(1) + '° orb)').join(' · ') + '.' : '';
     return measured + '\n\nTraditional symbolism associates ' + fact.body + ' with ' + planetThemes[fact.body] + '.' + house + aspects;
@@ -516,6 +516,12 @@ export function planetSequence(placement, aspects, patterns) {
   return [placement, ...connections, ...patterns.filter(includesPlanet)];
 }
 
+// A standalone placement is the planet itself: no aspect lines or artistic
+// connection geometry until the user advances to an actual chart relationship.
+export function inspectionView(view, inspected) {
+  return inspected?.kind === 'placement' ? { ...view, aspects: 0, imprint: 0 } : view;
+}
+
 export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) {
   const { model, phases } = planChronosphere(chart, result);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
@@ -579,21 +585,22 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   function render() {
     const phase = phases[still];
     const selected = inspected ?? phase.selected;
-    displayedView = phase.view;
+    displayedView = inspectionView(phase.view, inspected);
     if (ctx) paint(canvas, ctx, displayedView, selected);
     const title = inspected?.kind === 'placement' && inspected.house
       ? inspected.label + ' · House ' + inspected.house : inspected?.label ?? phase.title;
-    const description = inspected ? describeChartPoint(inspected, model) : phase.detail;
+    const placementSelected = inspected?.kind === 'placement';
+    const description = inspected ? describeChartPoint(inspected, model, { includeConnections: !placementSelected }) : phase.detail;
     if (heading.textContent !== title) heading.textContent = title;
     // The plaque occupies a stable space beside the wheel. Selection never moves
     // focus or scrolls the instrument; only the explicit reading action does.
-    if (selectionLabel.textContent !== title) selectionLabel.textContent = title;
+    const plaque = sequence.length > 1 ? title + ' · ' + (sequenceIndex + 1) + '/' + sequence.length : title;
+    if (selectionLabel.textContent !== plaque) selectionLabel.textContent = plaque;
     openDetail.setAttribute('aria-label', 'Read detail: ' + title);
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
-    const placementSelected = inspected?.kind === 'placement';
     const article = inspected && (placementSelected || (result.status === 'ready' && (direct || inspected.kind === 'sign')))
-      ? pointReading(inspected, model, sectors, direct) : null;
+      ? pointReading(inspected, model, sectors, direct, { includeConnections: !placementSelected }) : null;
     const hasConnections = sequence.length > 1;
     nextPlanetReading.hidden = !hasConnections || sequenceIndex === sequence.length - 1;
     returnPlanetReading.hidden = !hasConnections || sequenceIndex === 0;
@@ -690,7 +697,9 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     if (!width || !height) return;
     const fact = chartPointAt({ x: (event.clientX - left) * size / width, y: (event.clientY - top) * size / height },
       model, sectors, displayedView);
-    if (fact) inspect(fact);
+    // Each different planet starts at its standalone placement; repeated taps on
+    // the originating planet advance through its ordered, calculated connections.
+    if (fact) inspect(fact, fact.kind === 'placement');
   });
   listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });
   listen(play, 'click', () => {

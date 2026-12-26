@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { natalSynopsis } from '../lib/natal-reading.js';
 import { calculateNatalChart } from '../lib/natal-chart.js';
 import { placementChapter } from '../lib/natal-study.js';
-import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, planetSequence, chartPointAt, describeChartPoint } from '../public/chronosphere.js';
+import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, planetSequence, chartPointAt, describeChartPoint, inspectionView } from '../public/chronosphere.js';
 
 test('Chronosphere draws placements and joins only calculated aspect endpoints', () => {
   const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC' });
@@ -152,4 +152,18 @@ test('a tap in overlapping badge hit areas chooses the nearer planet, not the fi
    }
  }
  assert.ok(checked,'fixture must have overlapping badge hit areas');
+});
+
+test('standalone placement view isolates the planet and restores the original relationship view',()=>{
+ const view={rotation:25,tilt:12,separation:2,aspects:1,imprint:1};
+ const mars={id:'placement-mars',kind:'placement',body:'Mars',sign:'Scorpio',degree:12,house:8};
+ const edge={id:'aspect-mars-venus',kind:'aspect',bodies:['Mars','Venus'],label:'Mars trine Venus',type:'trine',orb:0.5};
+ const model={placements:[mars],aspects:[edge]};
+ assert.deepEqual(inspectionView(view,mars),{...view,aspects:0,imprint:0});
+ assert.equal(inspectionView(view,edge),view);
+ assert.equal(view.aspects,1);
+ const standalone=describeChartPoint(mars,model,{includeConnections:false});
+ assert.match(standalone,/Scorpio.*House 8/s);
+ assert.doesNotMatch(standalone,/Major aspects|Mars trine Venus/);
+ assert.match(describeChartPoint(mars,model),/Mars trine Venus/);
 });

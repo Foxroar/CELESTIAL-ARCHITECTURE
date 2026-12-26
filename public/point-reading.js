@@ -74,7 +74,7 @@ function aspectSynopsis(aspect, members) {
   return styles.join(' and ')+' connect '+roles+'. These concerns '+aspectDynamics[aspect.type]+'.';
 }
 
-export function pointReading(fact, model, sectors, theme) {
+export function pointReading(fact, model, sectors, theme, { includeConnections = true } = {}) {
   const section = (title, ...items) => ({ title, items });
   if (fact.kind === 'aspect') {
     if (!theme) return;
@@ -129,7 +129,7 @@ export function pointReading(fact, model, sectors, theme) {
     sections[0].items[1] = ['Trust and obligations', 'A gift with unclear expectations might feel less comfortable than a smaller gift with clear terms. Its emotional cost may depend on whether either person expects something in return.'];
     sections[1].items[1] = ['What is yours to define', 'An object can matter because it marks a hard-won choice. Its significance may lie as much in the freedom it represents as in its practical use.'];
   }
-  if (body && model.aspects?.length) {
+  if (body && includeConnections && model.aspects?.length) {
     const closest = model.aspects.filter(a => a.bodies.includes(fact.body))
       .sort((a, b) => a.orb - b.orb || a.id.localeCompare(b.id))[0];
     if (closest) {

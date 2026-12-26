@@ -121,18 +121,40 @@ try:
    position={'x':marker['badge']['x']*box['width']/600,'y':marker['badge']['y']*box['height']/600}
    detail=page.locator('[data-chronosphere-detail]')
    heading=page.locator('[data-chronosphere-phase]')
-   # Tapping the wheel updates the selection and live plaque, never the scroll position.
-   for _ in range(2):
+   # The first tap isolates Mars; repeated taps visit every measured Mars
+   # relationship in order and wrap back to the isolated placement, with no scrolling.
+   related=sorted([f for f in payload['chart']['facts'] if f['kind']=='aspect' and 'Mars' in f['bodies']],key=lambda f:(f['orb'],f['id']))
+   patterns=[f for f in payload['chart']['facts'] if f['kind']=='pattern' and 'Mars' in f['bodies']]
+   cycle=[mars]+related+patterns
+   assert len(cycle)>2
+   for index,fact in enumerate(cycle+[mars]):
     canvas.scroll_into_view_if_needed()
     before=page.evaluate("()=>[document.querySelector('#content').scrollTop,window.scrollY,document.querySelector('#chronosphere canvas').getBoundingClientRect().top]")
     canvas.tap(position=position)
-    expect(page.locator('#chronosphere-point')).to_have_value(mars['id'])
-    expect(page.locator('[data-chronosphere-selection]')).to_contain_text(mars['label'])
-    expect(heading).to_contain_text(mars['label'])
-    expect(heading).to_contain_text('House '+str(mars['house']))
-    expect(detail).to_contain_text('Mars in '+mars['sign'])
+    expect(page.locator('#chronosphere-point')).to_have_value(fact['id'])
+    expect(page.locator('[data-chronosphere-selection]')).to_contain_text(fact['label'])
+    expect(heading).to_contain_text(fact['label'])
+    expect(page.locator('[data-chronosphere-selection]')).to_contain_text(str(index%len(cycle)+1)+'/'+str(len(cycle)))
+    if fact['id']==mars['id']:
+     expect(heading).to_contain_text('House '+str(mars['house']))
+     expect(detail).to_contain_text('Mars in '+mars['sign'])
+     assert 'Closest major aspect' not in detail.inner_text() and 'Major aspects:' not in detail.text_content()
+     isolated=canvas.evaluate('(c)=>c.toDataURL()')
+    elif fact['kind']=='aspect':
+     assert canvas.evaluate('(c)=>c.toDataURL()')!=isolated
+     expect(detail).to_contain_text(f"{fact['orb']:.2f}°")
     after=page.evaluate("()=>[document.querySelector('#content').scrollTop,window.scrollY,document.querySelector('#chronosphere canvas').getBoundingClientRect().top]")
     assert all(abs(a-b)<=2 for a,b in zip(before,after)),(before,after,w,h)
+   # Switching to another planet resets its sequence; returning to Mars starts at placement.
+   moonmarker=page.evaluate("""async payload=>{
+     const {planChronosphere,getPlanetMarkers}=await import('/chronosphere.js');
+     const {model,phases}=planChronosphere(payload.chart,payload.result);
+     return getPlanetMarkers(model.points,phases[0].view).find(m=>m.item.body==='Moon');
+   }""",payload)
+   canvas.tap(position={'x':moonmarker['badge']['x']*box['width']/600,'y':moonmarker['badge']['y']*box['height']/600})
+   expect(page.locator('#chronosphere-point')).to_have_value('placement-moon')
+   canvas.tap(position=position)
+   expect(page.locator('#chronosphere-point')).to_have_value(mars['id'])
    expect(page.locator('[data-chronosphere-open-detail]')).to_be_visible()
    page.locator('[data-chronosphere-open-detail]').tap()
    page.wait_for_function("""() => {
