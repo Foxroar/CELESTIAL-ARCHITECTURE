@@ -1,26 +1,36 @@
 // Presentation-only: signatures originate in the calculated engine, never in prose.
+const orbText = orb => orb>0&&orb<.01 ? '<0.01°' : orb.toFixed(2)+'°';
 const measured = fact => {
   const minutes=Number.isFinite(fact.degree) ? Math.floor(fact.degree*60) : null;
   return fact.label + (minutes===null?'':` · ${Math.floor(minutes/60)}°${String(minutes%60).padStart(2,'0')}′`) +
-    (fact.house ? ' · House '+fact.house : '') + (Number.isFinite(fact.orb)?' · '+fact.orb.toFixed(2)+'° orb':'');
+    (fact.house ? ' · House '+fact.house : '') + (Number.isFinite(fact.orb)?' · '+orbText(fact.orb)+' orb':'');
 };
 
 export function chartSignatureCards(chart,result) {
   const exact=chart.birthTimeKnown===true;
   const byId=new Map(chart.facts.map(f=>[f.id,f]));
   const themes=result?.status==='ready'?result.reading.themes:[];
-  return chart.facts.filter(f=>f.kind==='pattern' && (exact || (!f.requiresBirthTime && !f.house && !f.aspectIds?.length)))
+  const signatures=chart.facts.filter(f=>f.kind==='pattern' && (exact || (!f.requiresBirthTime && !f.house && !f.aspectIds?.length)))
     .flatMap(f=>{
       const references=(f.evidenceIds??[]).map(id=>byId.get(id));
       if(!references.length || references.some(item=>!item))return [];
       const points=references.filter(item=>item.kind==='placement').map(item=>({
         ...item, ...(!exact?{degree:undefined,house:undefined}:{}),
       }));
+      const edges=exact?references.filter(item=>item.kind==='aspect'&&Number.isFinite(item.orb)&&item.orb>=0):[];
+      const orbs=edges.map(e=>e.orb),tight=orbs.length?Math.min(...orbs):null,wide=orbs.length?Math.max(...orbs):null;
+      const geometry=tight===null?null:(edges.length===1?'Measured orb '+orbText(tight):'Tightest orb '+orbText(tight)+' · widest '+orbText(wide))+
+        (orbs.some(o=>o<=1)?' · Very close (≤1°) marks an individual measured edge under the app’s convention, not the significance of the person.':'');
       return [{id:f.id,type:f.type,title:f.label,criteria:f.criteria??'',members:points.map(measured),
-        aspects:exact?references.filter(item=>item.kind==='aspect').map(measured):[],
+        aspects:edges.map(measured),geometry,memberIds:points.map(p=>p.id),edgeIds:edges.map(e=>e.id),
         house:exact?references.find(item=>item.kind==='house')?.label:null,
         theme:themes.find(t=>t.focusId===f.id)}];
     });
+  return signatures.map((card,i)=>({...card,overlap:signatures.slice(0,i).flatMap(other=>{
+    const members=card.memberIds.filter(id=>other.memberIds.includes(id));
+    const edges=card.edgeIds.filter(id=>other.edgeIds.includes(id));
+    return members.length?[{title:other.title,members:members.length,edges:edges.length}]:[];
+  })}));
 }
 
 export function renderChartSignatures({root,chart,result,openChartReading,traceChartFact}) {
@@ -46,9 +56,15 @@ export function renderChartSignatures({root,chart,result,openChartReading,traceC
     if(card.criteria)article.append(el('p',card.criteria,'signature-criteria'));
     if(card.aspects.length){
       const details=el('details');details.append(el('summary',`Measured aspects (${card.aspects.length})`));
+      if(card.geometry)details.append(el('p',card.geometry,'signature-facts'));
       const edges=el('ul');
       for(const aspect of card.aspects)edges.append(el('li',aspect));
       details.append(edges);article.append(details);
+    }
+    if(card.overlap.length){
+      const shared=el('details');shared.append(el('summary','Shared chart evidence'));
+      for(const match of card.overlap)shared.append(el('p',match.title+' · '+match.members+' shared placement'+(match.members===1?'':'s')+' · '+match.edges+' shared measured edge'+(match.edges===1?'':'s')+'. These are overlapping lenses, not independent evidence.'));
+      article.append(shared);
     }
     if(card.theme){
       article.append(el('p',card.theme.revelation,'signature-revelation'));
