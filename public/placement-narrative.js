@@ -620,7 +620,7 @@ const actorArena = {
   ],
   [
    "can make study and exploration deeply meaningful",
-   "let one unfamiliar account challenge the boundaries of a satisfying worldview"
+   "share what you have learned as an invitation to grow rather than a promise to carry everyone with you"
   ],
   [
    "can connect professional direction with the search for growth and meaning",
@@ -877,7 +877,7 @@ const signCounterweight = {
   "Testing the details beneath a broad explanation",
   "Giving a seemingly impractical question a fair hearing",
   "Applying ordinary scrutiny to an original idea",
-  "Testing what a metaphor actually conveys"
+  "Checking how a metaphor is understood"
  ],
  "Venus": [
   "Allowing affection to develop at a different pace",
@@ -979,6 +979,21 @@ const signCounterweight = {
  ]
 };
 
+const marsGroupManifestation=[
+ "A group may welcome the initial momentum, yet need time to decide whether it shares the direction.",
+ "You may sustain a collaboration after the initial enthusiasm fades; its pace must still accommodate a change in circumstances.",
+ "An alternate proposal can break a group deadlock, provided others have time to respond rather than defend their first position.",
+ "A friendship can become a reason to defend a shared cause; it matters whether the cause actually represents the needs of everyone involved.",
+ "Your confidence may energize a collective ambition and bring people together around a vision; leaving others visible makes that leadership generous rather than competitive.",
+ "Recognizing the detail that obstructs a shared project can make your effort especially valuable, when correction does not feel like a verdict on the group.",
+ "A clear agreement on responsibilities may turn a hesitant alliance into an active one, without requiring everyone to adopt the same preference.",
+ "A collective undertaking may benefit from your willingness to confront a difficult problem and hold your effort until it can be used effectively.",
+ "A friendship organized around a larger principle can give your effort direction, while leaving room for collaborators who interpret it differently.",
+ "You may help a group move from an ambitious idea to an undertaking with a durable structure, provided the workload remains sustainable.",
+ "A group’s existing rules may become a point of creative resistance: demonstrating a better way can invite collaborators into the change.",
+ "An ideal may inspire service to a friendship or shared cause; a clearly named objective can help the group turn that inspiration into action."
+];
+
 // Chart evidence stays separate from narrative; references describe which verified
 // factors support a symbolic passage, not observed personality facts.
 export function placementNarrativeEvidence(fact,{verifiedHouse=false}={}){
@@ -1017,6 +1032,6 @@ export function buildPlacementNarrative(fact,{verifiedHouse=false}={}){
  // The sign supplies the actor's manner; the house gives that very action an arena.
  // Avoid appending a generic sign definition or a house-wide concluding aphorism.
  const opening=body+' in '+sign+' in your '+house[0]+' house '+hook+'. '+scene+' you may '+expression+'.';
- const manifestation=houseExpression[body][fact.house-1];
+ const manifestation=body==='Mars'&&fact.house===11?marsGroupManifestation[index]:houseExpression[body][fact.house-1];
  return [opening,manifestation,tension+' '+signCounterweight[body][index]+' can help you '+resolve+'.'];
 }

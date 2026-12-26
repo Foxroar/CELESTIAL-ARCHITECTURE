@@ -6,7 +6,7 @@
 
 Mars in Aquarius in your eleventh house can make friendships, alliances and shared goals an arena for decisive initiative. As a collective goal takes shape, you may challenge a restriction by demonstrating a workable alternative.
 
-A common cause gives individual effort direction but can also concentrate disagreement about tactics.
+A group’s existing rules may become a point of creative resistance: demonstrating a better way can invite collaborators into the change.
 
 A campaign for change can become resistance to every familiar structure. Identifying which restriction actually prevents progress can help you give a shared cause momentum through a concrete proposal, letting collaborators shape the outcome and share recognition.
 
@@ -70,7 +70,7 @@ Loyalty to a principle can harden into inflexibility about how others understand
 
 Mars in Leo in your eleventh house can make friendships, alliances and shared goals an arena for decisive initiative. As a collective goal takes shape, you may commit energy when there is room for a distinct personal contribution.
 
-A common cause gives individual effort direction but can also concentrate disagreement about tactics.
+Your confidence may energize a collective ambition and bring people together around a vision; leaving others visible makes that leadership generous rather than competitive.
 
 Pride can turn a disagreement into a contest over recognition rather than the goal itself. Keeping the purpose of the effort distinct from the credit you receive can help you give a shared cause momentum through a concrete proposal, letting collaborators shape the outcome and share recognition.
 
@@ -96,7 +96,7 @@ Mercury in Pisces in your third house can give everyday language and learning pa
 
 Everyday explanations become a testing ground for distinctions that seem obvious only in hindsight.
 
-An image can illuminate a connection without establishing the facts behind it. Testing what a metaphor actually conveys can help you test a useful distinction by explaining it in a second way.
+An image can illuminate a connection without establishing the facts behind it. Checking how a metaphor is understood can help you test a useful distinction by explaining it in a second way.
 
 ## Sample 13
 
@@ -120,7 +120,7 @@ Jupiter in Cancer in your ninth house can make study and exploration deeply mean
 
 A new frame of reference may reorganize what you thought you already understood.
 
-Protective generosity can become overextension when caring means promising more than you can sustain. Distinguishing generosity from an unsustainable promise can help you let one unfamiliar account challenge the boundaries of a satisfying worldview.
+Protective generosity can become overextension when caring means promising more than you can sustain. Distinguishing generosity from an unsustainable promise can help you share what you have learned as an invitation to grow rather than a promise to carry everyone with you.
 
 ## Sample 16
 

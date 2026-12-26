@@ -76,6 +76,14 @@ test('controlled editorial contrasts alter all house paragraphs, body-specific r
  assert.match(can[2],/hurt or need beneath a defensive impulse/);
  assert.equal((cap.join(' ').match(/sequence of steps/g)||[]).length,1);
  const leo=sample('Mars','Leo',11);
- assert.notEqual(leo[0],a[0]);assert.notEqual(leo[2],a[2]);assert.equal(leo[1],a[1]);
+ assert.notEqual(leo[0],a[0]);assert.notEqual(leo[2],a[2]);assert.notEqual(leo[1],a[1]);
  assert.match(leo[2],/credit you receive/);
+});
+
+test('Mars eleventh-house manifestations distinguish every sign without changing measured evidence',()=>{
+ const examples=signs.map(sign=>buildPlacementNarrative({body:'Mars',sign,house:11},{verifiedHouse:true})[1]);
+ assert.equal(new Set(examples).size,12);
+ assert.match(examples[4],/confidence.*collective ambition/);
+ assert.match(examples[10],/existing rules/);
+ assert.match(buildPlacementNarrative({body:'Jupiter',sign:'Cancer',house:9},{verifiedHouse:true})[2],/invitation to grow/);
 });
