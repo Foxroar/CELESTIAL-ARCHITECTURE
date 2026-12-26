@@ -1,4 +1,5 @@
 import { houseExpression, placementExpression } from './placement-expression.js';
+import { buildPlacementNarrative, placementConventionSource } from './placement-narrative.js';
 
 // Short editorial examples for the Western tropical chart. The caller supplies
 // calculated facts separately so a scene never supplies a missing placement.
@@ -138,5 +139,8 @@ export function pointReading(fact, model, sectors, theme, { includeConnections =
         aspectSynopsis(closest, members)]));
     }
   }
-  return { intro, sections };
+  // Individual placements have one original integrated reading; the existing
+  // educational sections remain available to other callers and aspect reading.
+  const narrative=body?buildPlacementNarrative(fact,{verifiedHouse:!!house}):null;
+  return { intro, sections, ...(narrative?{narrative,conventionSource:placementConventionSource}:{}) };
 }
