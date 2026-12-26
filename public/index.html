@@ -6,7 +6,7 @@
   <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/instrument.css?v=integrated-exports-1">
+  <link rel="stylesheet" href="/instrument.css?v=wheel-reading-1">
   <link rel="stylesheet" href="/personal-natal-portrait.css?v=4">
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
@@ -204,6 +204,10 @@
         <h3 id="chronosphere-title" class="chronosphere-title">The Chronosphere</h3>
         <div class="chronosphere-layout">
           <figure class="chronosphere-frame">
+            <figcaption class="chronosphere-selection-plaque">
+              <span data-chronosphere-selection aria-live="polite"></span>
+              <button type="button" data-chronosphere-open-detail>Read detail</button>
+            </figcaption>
             <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
           </figure>
           <div class="workspace-actions chronosphere-export-bar" id="chart-reading-action" hidden>
@@ -212,12 +216,13 @@
           </div>
           <div class="chronosphere-options">
             <p id="natal-summary"></p>
-            <p class="chronosphere-instructions">Tap any planet to read its individual placement. Choose Explore connections to follow its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
+            <p class="chronosphere-instructions">Tap any planet to select its placement without leaving the wheel. Choose Read detail to open its reading, then Explore connections for its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
             <label for="chronosphere-point">Explore a chart detail</label>
             <select id="chronosphere-point" data-chronosphere-point></select>
             <button type="button" data-planet-next hidden></button>
             <button type="button" data-planet-return hidden></button>
             <button type="button" id="return-to-chart-reading" hidden>Return to this reading</button>
+            <button type="button" data-chronosphere-back-wheel>Back to wheel</button>
             <div class="chronosphere-chapter" aria-live="polite" aria-atomic="true">
               <h4 data-chronosphere-phase tabindex="-1"></h4>
               <div data-chronosphere-detail></div>
