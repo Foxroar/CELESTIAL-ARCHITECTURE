@@ -212,13 +212,14 @@
           </div>
           <div class="chronosphere-options">
             <p id="natal-summary"></p>
-            <p class="chronosphere-instructions">Tap a planet to read its placement. Tap it again to explore its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
+            <p class="chronosphere-instructions">Tap any planet to read its individual placement. Choose Explore connections to follow its aspects and patterns. You can also select a house, sign, angle, or aspect directly.</p>
             <label for="chronosphere-point">Explore a chart detail</label>
             <select id="chronosphere-point" data-chronosphere-point></select>
             <button type="button" data-planet-next hidden></button>
+            <button type="button" data-planet-return hidden></button>
             <button type="button" id="return-to-chart-reading" hidden>Return to this reading</button>
             <div class="chronosphere-chapter" aria-live="polite" aria-atomic="true">
-              <h4 data-chronosphere-phase></h4>
+              <h4 data-chronosphere-phase tabindex="-1"></h4>
               <div data-chronosphere-detail></div>
             </div>
             <a href="#forge" data-chronosphere-reading hidden>Read in the Alchemical Compass</a>
