@@ -183,11 +183,22 @@ try:
    expect(page.locator('#personal-natal-portrait')).to_contain_text(A)
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Grand Cross',ignore_case=True)
    expect(page.locator('.connected-narrative')).to_contain_text('Mars trine Pluto')
-   expect(page.locator('.connected-narrative')).to_contain_text('One reversible experiment')
+   expect(page.locator('.connected-narrative')).not_to_contain_text('One reversible experiment')
+   expect(page.locator('.portrait-optional-reflection')).to_contain_text('One reversible experiment')
+   assert page.locator('.portrait-optional-reflection').get_attribute('open') is None
+   assert page.locator('.portrait-chapter .portrait-reflection').count()==0
+   aspect_trace=page.get_by_role('link',name='Trace the measured aspect in the Chronosphere')
+   aspect_trace.tap()
+   expect(page.locator('#chronosphere-point')).to_have_value('aspect-mars-pluto')
+   expect(page.locator('#return-to-chart-reading')).to_be_visible()
+   expect(page.locator('[data-chronosphere-detail]')).to_contain_text('0.20°')
+   page.get_by_role('button',name='Return to this reading').tap()
+   expect(aspect_trace).to_be_focused()
+   expect(page.locator('.connected-narrative')).to_be_visible()
    if w==834:
     story=page.locator('.connected-narrative p').all_text_contents()
     lived=next(x for x in story if x.startswith('Consider '))
-    exercise=next(x for x in story if x.startswith('Try to '))
+    exercise=next(x for x in page.locator('.portrait-optional-reflection p').all_text_contents() if x.startswith('Try to '))
     with page.expect_download() as known_report:
      page.get_by_role('button',name='Download report (HTML)').tap()
     known_doc=Path(known_report.value.path()).read_text()
@@ -202,6 +213,12 @@ try:
      assert 'Mars trine Pluto' in known_text and '0.20° orb' in known_text
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
 
+   compass_trace=page.locator('.connected-narrative').get_by_role('link',name='Explore this aspect in the Compass')
+   compass_trace.tap()
+   expect(page.locator('#compass-focus')).to_have_value('aspect-mars-pluto')
+   expect(page.locator('#compass-return-reading')).to_be_visible()
+   page.locator('#compass-return-reading').tap()
+   expect(compass_trace).to_be_focused()
    page.get_by_role('link',name='Compass',exact=True).tap()
    assert page.locator('#compass-focus option[value="ascendant"]').count()==1
    for state in ['strength','shadow','integration']:
@@ -210,6 +227,11 @@ try:
     assert page.locator(f'#compass-{state}').count()==1
    # Pending B may not leave A displayed or replace the newer A response.
    page.get_by_role('link',name='Chart',exact=True).tap()
+   # Earlier trace intentionally left a different aspect selected. Compare the
+   # same leading chart pattern on both profile loads, not two focus states.
+   leading_id=page.locator('#chronosphere-point optgroup[label="Chart patterns"] option').first.get_attribute('value')
+   page.locator('#chronosphere-point').select_option(leading_id)
+   expect(page.locator('#chronosphere-point')).to_have_value(leading_id)
    original_wheel=page.locator('#chronosphere canvas').evaluate('(c)=>c.toDataURL()')
    page.get_by_role('button',name='Saved profiles',exact=True).tap()
    hold_b=True
@@ -220,6 +242,7 @@ try:
     page.wait_for_timeout(50)
    assert held,'B calculation did not reach delay fixture'
    expect(page.locator('#chronosphere')).to_be_hidden()
+   expect(page.locator('#return-to-chart-reading')).to_be_hidden()
    expect(page.locator('#personal-natal-portrait')).to_be_hidden()
    expect(page.locator('#chart-pattern')).to_be_hidden()
    assert page.locator('#personal-natal-portrait').inner_text()==''
@@ -233,10 +256,17 @@ try:
     except Exception: pass # aborted client request
    hold_b=False
    expect(page.locator('#chart-pattern')).to_contain_text('Grand Cross',ignore_case=True)
+   expect(page.locator('#chronosphere-point')).to_have_value(leading_id)
    page.wait_for_function('(expected)=>document.querySelector("#chronosphere canvas").toDataURL()===expected',arg=original_wheel,timeout=10000)
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text(A)
    expect(page.locator('#personal-natal-portrait')).not_to_contain_text(B)
+   compass_trace=page.locator('.connected-narrative').get_by_role('link',name='Explore this aspect in the Compass')
+   compass_trace.tap()
+   expect(page.locator('#compass-focus')).to_have_value('aspect-mars-pluto')
+   expect(page.locator('#compass-return-reading')).to_be_visible()
+   page.locator('#compass-return-reading').tap()
+   expect(compass_trace).to_be_focused()
    page.get_by_role('link',name='Compass',exact=True).tap()
    assert page.locator('#compass-focus option[value="ascendant"]').count()==1
    page.get_by_role('link',name='Chart',exact=True).tap()

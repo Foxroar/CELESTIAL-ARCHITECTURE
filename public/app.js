@@ -7,7 +7,7 @@ import { bindBirthDate } from './birth-date.js';
 import { readProfiles, makeProfile, saveProfile, deleteProfile, deleteAllProfiles, matchingOccurrence, readPreferredProfile, setPreferredProfile, profileStorageKey, preferredProfileKey } from './birth-profiles.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { canAutoOpenChart } from './birth-entry-flow.js';
-import { renderPersonalNatalPortrait } from './personal-natal-portrait.js?v=3';
+import { renderPersonalNatalPortrait } from './personal-natal-portrait.js?v=4';
 import { drawOpeningWheel, mountChronosphere } from './chronosphere.js';
 import { renderConvergence } from './convergence.js';
 
@@ -37,6 +37,20 @@ const routes = {
   '#convergence-birth': ['entrance', '#birth-details-title'],
 };
 let activeRoute;
+let readingOrigin;
+function clearReadingOrigin(){ readingOrigin=undefined; $('#return-to-chart-reading').hidden=true; $('#compass-return-reading')?.remove(); }
+function rememberReadingOrigin(link){
+  if(!['#natal-reading','#natal-placements'].includes(activeRoute))return;
+  readingOrigin=link; $('#return-to-chart-reading').hidden=false;
+}
+function returnToReading(){
+  const origin=readingOrigin;
+  clearReadingOrigin();
+  if(!origin?.isConnected)return;
+  navigateWorkspace('#natal-reading');
+  origin.scrollIntoView({block:'center'}); origin.focus({preventScroll:true});
+}
+$('#return-to-chart-reading').addEventListener('click',returnToReading);
 
 function showWorkspace(hash, { focus = true } = {}) {
   let route = Object.hasOwn(routes, hash) ? hash : '#natal-chart';
@@ -182,7 +196,6 @@ function renderCompass() {
     for (const item of group.items) {
       if (item.text !== group.lead && item.text !== group.narrative) section.append(element('h5', item.title), element('p', item.text));
     }
-    if (group.id === 'integration' && theme.reflection) section.append(element('h5', 'Reflection for your own experience'), element('p', theme.reflection));
     return section;
   });
   const foundations = element('details', undefined, { class: 'compass-foundations' });
@@ -214,14 +227,16 @@ function renderCompass() {
     navigateWorkspace('#garden');
     input.focus();
   });
+  const optionalPractice=element('details',undefined,{class:'compass-optional-practice'});
+  optionalPractice.append(element('summary','Optional reflection and practices'),element('p',theme.reflection),element('label','Choose an optional practice',{for:practiceChoice.id}),practiceChoice,takeAction);
   themePanel.replaceChildren(
     element('p', natalCompass ? (isSample ? 'Sample natal reading' : 'Your natal reading') : 'Illustrative reading', { class: 'eyebrow' }),
     element('h3', theme.title), element('p', theme.revelation, { class: 'compass-chart-detail' }),
     element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.', { class: 'compass-symbolic-note' }),
     ...sections, ...(study.foundations.length ? [foundations] : []),
-    element('h4', 'Optional next step'), element('p', theme.reflection),
-    element('label', 'Choose an optional practice', { for: practiceChoice.id }), practiceChoice, takeAction, details,
+    optionalPractice, details,
   );
+  if(readingOrigin?.isConnected){const back=element('button','Return to this reading',{type:'button',id:'compass-return-reading'});back.addEventListener('click',returnToReading);themePanel.prepend(back);}
   setCompassPerspective(perspective);
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
@@ -752,6 +767,8 @@ function cancelBirthRequest() {
 }
 
 function clearChart() {
+  clearReadingOrigin();
+  $('#chart-reflection-tools').hidden=true; $('#chart-reflection-tools').open=false; $('#chart-reflection-content').replaceChildren();
   if (profileDialog.open) profileDialog.close();
   primaryInput = undefined;
   primaryPlaceLabel='';
@@ -872,6 +889,7 @@ useZone.addEventListener('click', () => {
 function openChartReading(theme, label = theme.title) {
   const link = element('a', label, { href: '#forge' });
   link.addEventListener('click', () => {
+    rememberReadingOrigin(link);
     selectCompassFocus(theme.focusId);
   });
   return link;
@@ -883,9 +901,9 @@ function inspectChartFact(id) {
   control.dispatchEvent(new window.Event('change', { bubbles: true }));
 }
 
-function traceChartFact(id) {
-  const link = element('a', 'Trace in the Chronosphere', { href: '#chronosphere' });
-  link.addEventListener('click', () => inspectChartFact(id));
+function traceChartFact(id,label='Trace in the Chronosphere') {
+  const link = element('a', label, { href: '#chronosphere' });
+  link.addEventListener('click', () => {rememberReadingOrigin(link);inspectChartFact(id);});
   return link;
 }
 
@@ -975,6 +993,9 @@ function buildTalentStudy(talents, growth, facts) {
 }
 
 function renderNatal({ chart, result }, { example = false } = {}) {
+  clearReadingOrigin();
+  const reflectionTools=$('#chart-reflection-tools'), reflectionContent=$('#chart-reflection-content');
+  reflectionTools.hidden=true;reflectionTools.open=false;reflectionContent.replaceChildren();
   $('#natal-title').textContent = example ? 'Sample natal chart' : 'Your natal chart';
   $('#natal-reading-title').textContent = example ? 'Sample natal reading' : 'Your natal reading';
   const placements = chart.facts.filter(({ kind }) => kind === 'placement');
@@ -1080,7 +1101,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     const foundation = element('section');
     const coreFactId = core.focusId.startsWith('synthesis-') ? core.evidenceReferences.find((id) => id.startsWith('placement-')) : core.focusId;
     const coreFacts = chart.facts.filter(({ id }) => core.evidenceReferences.includes(id));
-    foundation.append(element('h4', 'Core signature'));
+    foundation.append(element('h4', 'One possible symbolic thread'));
     if (coreFacts.length) foundation.append(element('p', 'From your chart · ' + coreFacts.map(({ label }) => label).join(' · ')));
     foundation.append(element('p', core.revelation), element('h4', 'A possible talent'), element('p', core.gift),
       element('h4', 'Where it can get difficult'), element('p', core.shadow),
@@ -1099,9 +1120,9 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     for (const { title, text } of developmentSections(integration, 'integration')) {
       practice.append(element('h4', title), element('p', text));
     }
-    pathPanel.append(practice);
+    reflectionTools.hidden=false;reflectionContent.append(practice);
+    if (talentThemes.length) reflectionContent.append(buildTalentStudy(talentThemes, growth, chart.facts));
     synopsis.append(pathPanel);
-    if (talentThemes.length) synopsis.append(buildTalentStudy(talentThemes, growth, chart.facts));
 
     for (const [label, entries] of chapters) {
       if (entries.length) synopsis.append(readingChapter(label, entries, {
@@ -1111,11 +1132,10 @@ function renderNatal({ chart, result }, { example = false } = {}) {
 
     const practiceThemes = [...lifeThemes, ...patternThemes, ...placementThemes].slice(0, 5);
     const takeaways = element('details');
-    takeaways.append(element('summary', 'Strengths, challenges, and questions'));
+    takeaways.append(element('summary', 'Strengths and challenges'));
     for (const [title, key, entries] of [
       ['Strengths to build on', 'gift', practiceThemes],
       ['Challenges to work on', 'shadow', practiceThemes],
-      ['Questions to reflect on', 'reflection', practiceThemes.slice(0, 3)],
     ]) {
       const list = element('ul');
       for (const theme of entries) {
@@ -1125,8 +1145,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
       }
       takeaways.append(element('h4', title), list);
     }
-    takeaways.append(element('h4', 'A practice for this week'), element('p', integration.direction[0]));
-    synopsis.append(takeaways);
+    synopsis.append(takeaways,element('a','Optional practices in the Garden',{href:'#garden'}));
   } else {
     synopsis.append(element('p', result.message));
   }

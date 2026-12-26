@@ -7,10 +7,10 @@
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/instrument.css?v=integrated-exports-1">
-  <link rel="stylesheet" href="/personal-natal-portrait.css?v=3">
+  <link rel="stylesheet" href="/personal-natal-portrait.css?v=4">
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
-  <script type="module" src="/app.js?v=integrated-exports-1"></script>
+  <script type="module" src="/app.js?v=understand-first-1"></script>
 </head>
 <body class="workspace-app">
   <noscript>Celestial Architecture requires JavaScript to open the drawing instrument.</noscript>
@@ -216,6 +216,7 @@
             <label for="chronosphere-point">Explore a chart detail</label>
             <select id="chronosphere-point" data-chronosphere-point></select>
             <button type="button" data-planet-next hidden></button>
+            <button type="button" id="return-to-chart-reading" hidden>Return to this reading</button>
             <div class="chronosphere-chapter" aria-live="polite" aria-atomic="true">
               <h4 data-chronosphere-phase></h4>
               <div data-chronosphere-detail></div>
@@ -640,6 +641,7 @@
         <p>Choose a practice, return to an insight, or keep a private reflection in this browser.</p>
       </div>
       <p class="notice">Your entries stay in this browser. Anyone with access to this browser profile can open them. Export a copy before clearing browser data.</p>
+      <details id="chart-reflection-tools" class="panel" hidden><summary>Optional chart reflection and talent practice</summary><div id="chart-reflection-content"></div></details>
       <div class="garden-tools">
         <form class="panel" id="practice">
           <h3>Choose a practice</h3>

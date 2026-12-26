@@ -87,7 +87,7 @@ test('planet badges and house sectors select detailed chart facts without changi
 });
 
 
-test('the guided view follows the reviewed reading from its central pattern to evidence and practice', async () => {
+test('the guided view follows reviewed evidence without inserting reflective questions into the wheel', async () => {
   const input = { date: '2000-01-01', timeZone: 'UTC' };
   for (const time of ['12:00', null]) {
     const chart = calculateNatalChart({ ...input, time });
@@ -99,7 +99,8 @@ test('the guided view follows the reviewed reading from its central pattern to e
     const { phases } = planChronosphere(chart, result);
     assert.equal(phases[0].compassFocusId, core.focusId);
     assert.equal(phases.at(-1).compassFocusId, integration.focusId);
-    assert.ok(phases.at(-1).detail.includes(integration.reflection));
+    assert.ok(!phases.at(-1).detail.includes(integration.reflection));
+    assert.match(phases.at(-1).detail,/artistic pattern derived from this chart/);
     if (time === null) {
       assert.equal(path.connectionId, null);
       assert.equal(phases.length, 2);

@@ -226,7 +226,7 @@ function drawAspects(ctx, model, view, selected) {
     const color = selected?.kind === 'pattern' && active ? '#ffe0a1' : aspectColors[aspect.type] ?? '#b5d6ca';
     const endpoints = aspect.bodies.map((body) => points.get(body));
     line(ctx, endpoints, color + (active ? '3f' : '17'), active ? 8 : 3);
-    line(ctx, endpoints, color + (active ? 'fa' : selected?.kind === 'pattern' ? '35' : '8b'), active ? 2.7 : 1.15);
+    line(ctx, endpoints, color + (active ? 'fa' : ['pattern','aspect'].includes(selected?.kind) ? '35' : '8b'), active ? 2.7 : 1.15);
     if (active) {
       for (const point of endpoints) {
         dot(ctx, point, 7, color + '30');
@@ -378,7 +378,7 @@ export function describeChartPoint(fact, model) {
   if (fact.kind === 'aspect') {
     const members = fact.bodies.map((body) => model.placements.find((placement) => placement.body === body));
     const positions = members.map((placement) => placement.label + ' ' + degrees(placement.degree));
-    return positions.join(' · ') + '\n' + fact.orb.toFixed(1) + '° from an exact ' + fact.type +
+    return positions.join(' · ') + '\n' + fact.orb.toFixed(2) + '° from an exact ' + fact.type +
       '.\n\nTraditional symbolism reads this as ' + aspectThemes[fact.type] + ', here linking ' +
       fact.bodies.map((body) => planetThemes[body]).join(' with ') + '.';
   }
@@ -498,8 +498,7 @@ export function planChronosphere(chart, result) {
   }
   phases.push({
     title: 'Celestial Imprint',
-    detail: 'The inner engraving is an artistic pattern derived from this chart.' +
-      (integration ? '\n\n' + integration.reflection : ''),
+    detail: 'The inner engraving is an artistic pattern derived from this chart.',
     compassFocusId: integration?.focusId,
     view: { ...view, imprint: 1 },
   });
@@ -607,6 +606,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       const evidence = append(detail, 'details', '');
       append(evidence, 'summary', 'From your chart');
       append(evidence, 'p', description);
+      if(inspected.kind==='aspect')evidence.open=true;
     } else {
       append(detail, 'p', description);
       if (inspected && direct) {

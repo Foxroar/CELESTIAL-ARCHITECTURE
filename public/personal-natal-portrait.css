@@ -47,3 +47,5 @@
 
 .portrait-section-label{font-family:inherit;font-size:1rem;color:#efcf91;font-weight:600;margin:1rem 0 .22rem;line-height:1.4}
 .portrait-section-label+p{margin-top:.2rem}
+
+.portrait-optional-reflection{margin-top:1.4rem;padding:1rem 0;border-top:1px solid #ac94684a}.portrait-optional-reflection>summary{color:#e1c993;font-weight:600;cursor:pointer}.portrait-optional-reflection h5{margin-top:1rem}.portrait-optional-reflection>a{display:inline-block;margin-top:.65rem}
