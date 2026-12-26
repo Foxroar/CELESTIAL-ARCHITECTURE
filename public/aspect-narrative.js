@@ -445,3 +445,14 @@ export function buildAspectNarrative(fact,members,sectors=[]){
  return {paragraphs:[first,row[5],context,final],intro:first+' '+a.body+' in '+a.sign+' and '+b.body+' in '+b.sign+' provide the placement context.',expression:row[5],context,shadow:row[6],integration:row[7],evidence:{aspect:fact.label||a.body+' '+kind+' '+b.body,orb:aspectOrbText(fact.orb),placements:ordered.map((p,i)=>({id:p.id||'placement-'+p.body.toLowerCase(),body:p.body,sign:p.sign,house:[h1,h2][i]})),houseIds:[...new Set([h1,h2].filter(Boolean).map(h=>'house-'+h))],summary:join(a.body+' in '+a.sign,b.body+' in '+b.sign)+' · measured '+kind+' · '+aspectOrbText(fact.orb)+' orb'+(h1||h2?' · verified house context where shown':'')+'. Original symbolic reading; examples illustrate possibilities, not observed events.'}};
 }
 export const supportedAspectNarratives=Object.freeze(Object.fromEntries(Object.entries(pair).map(([key,row])=>[key,kinds.filter((k,i)=>!!row[i]&&allowedPair(key,k))])));
+
+// Compass works from the validated reading model, not an independently
+// reconstructed chart. All cited endpoints must be calculated source facts.
+export function measuredAspectNarrativeFromReading(theme,reading){
+ if(reading?.scope==='illustrative'||!theme||!Array.isArray(reading?.sourceReferences))return null;
+ const facts=reading.sourceReferences.filter(f=>f.kind==='calculated');
+ const edge=facts.find(f=>f.id===theme.focusId&&f.bodies?.length===2&&!f.id.startsWith('pattern-'));
+ if(!edge||!theme.evidenceReferences?.includes(edge.id))return null;
+ const members=edge.bodies.map(body=>facts.find(f=>f.body===body&&theme.evidenceReferences.includes(f.id)));
+ return buildAspectNarrative(edge,members,facts.filter(f=>f.number&&f.id==='house-'+f.number&&theme.evidenceReferences.includes(f.id)));
+}

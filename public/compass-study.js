@@ -1,3 +1,4 @@
+import { measuredAspectNarrativeFromReading, aspectConventionSource, aspectOrbText } from './aspect-narrative.js';
 import { compassNarrative } from './reading-practice.js';
 import { definitionReading, signDefinitions, houseDefinitions } from './placement-definitions.js';
 
@@ -9,7 +10,7 @@ const minutes = (degree) => {
 const factLine = (fact) => [fact.label,
   Number.isFinite(fact.degree) && fact.degree >= 0 && fact.degree < 30 ? minutes(fact.degree) : null,
   Number.isInteger(fact.house) ? `House ${fact.house}` : null,
-  Number.isFinite(fact.orb) ? `Orb ${fact.orb.toFixed(2)}°` : null,
+  Number.isFinite(fact.orb) ? `Orb ${aspectOrbText(fact.orb)}` : null,
 ].filter(Boolean).join(' · ');
 
 // Only calculated facts enter the instrument's numerical inscription.
@@ -51,6 +52,11 @@ export function compassStudy(theme, reading) {
     { id: 'shadow', title: 'Weaknesses · Shadow', subtitle: 'Understand the possible cost', narrative: narrative[1], items: [] },
     { id: 'integration', title: 'Integration', subtitle: 'Give the capacity a conscious direction', narrative: narrative[2], items: [] },
   ];
+  const aspect=measuredAspectNarrativeFromReading(theme,reading);
+  // Measured aspect: the same substantive reading in the three existing
+  // perspectives. Foundations stay available in Learn; do not reintroduce
+  // generic per-planet definition blocks into a personal aspect reading.
+  if(aspect)return {groups,foundations:[],sources:[aspectConventionSource],evidence};
   const add = (index, title, text) => {
     if (text && !groups[index].narrative.includes(text) && !groups[index].items.some((item) => item.text === text)) {
       groups[index].items.push({ title, text });
