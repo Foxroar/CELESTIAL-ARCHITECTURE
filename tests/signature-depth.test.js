@@ -112,3 +112,54 @@ test('card remains source-based, unavailability transparent and no exercises in 
   assert.match(js,/fuller symbolic reading is unavailable/);
   assert.doesNotMatch(js,/card\.theme\.(?:direction|reflection)/);
 });
+
+test('a third or fourth stellar member changes active contributions and constructive interaction, not merely labels',()=>{
+ const base=[place('Sun','Scorpio',8,1),place('Moon','Scorpio',8,14),home(8,'Scorpio')];
+ const trio=read([...base,place('Mercury','Scorpio',8,26)])[0];
+ const changed=read([...base,place('Saturn','Scorpio',8,26)])[0];
+ const quartet=read([...base,place('Mercury','Scorpio',8,23),place('Saturn','Scorpio',8,29)])[0];
+ assert.notEqual(trio.gift,changed.gift);
+ assert.notEqual(trio.alchemy,changed.alchemy);
+ assert.notEqual(trio.alchemy,quartet.alchemy);
+ for(const member of ['Sun','Moon','Mercury','Saturn']){
+  assert.ok(quartet.gift.includes('('+member+')'));
+  assert.ok(quartet.alchemy.includes(placementExpression[member].Scorpio));
+ }
+ assert.doesNotMatch(trio.alchemy,/Saturn/);
+ assert.match(changed.alchemy,/Saturn/);
+});
+test('same sign concentration distinguishes measured internal conjunctions and never invents a missing edge',()=>{
+ const facts=[place('Sun','Scorpio',8,2),place('Moon','Scorpio',8,2.005),place('Mercury','Scorpio',8,22),home(8,'Scorpio')];
+ const conjunction=edge('Sun','Moon','conjunction',.005);
+ const measured=read([...facts,conjunction])[0],unmeasured=read(facts)[0];
+ assert.match(measured.revelation,/Sun–Moon \(<0\.01° orb\)/);
+ assert.ok(measured.evidenceReferences.includes(conjunction.id));
+ assert.doesNotMatch(measured.revelation,/Mercury–/);
+ assert.match(unmeasured.revelation,/not a claim that the planets form a close conjunction/);
+ const unknown=read([...facts,conjunction],false)[0];
+ assert.doesNotMatch(copy(unknown),/°|verified House \d/);
+ assert.ok(!unknown.evidenceReferences.includes(conjunction.id));
+});
+test('cross and trine narratives reflect every participant and change when one member changes',()=>{
+ const make=(last)=>{
+  const facts=[place('Sun','Aries'),place('Moon','Cancer'),place('Mars','Libra'),place(last,'Capricorn')];
+  return read([...facts,edge('Sun','Moon','square'),edge('Moon','Mars','square'),edge('Sun','Mars','opposition'),edge('Sun',last,'square'),edge(last,'Mars','square'),edge('Moon',last,'opposition')])[0];
+ };
+ const venus=make('Venus'),saturn=make('Saturn');
+ assert.notEqual(venus.alchemy,saturn.alchemy);
+ for(const member of ['Sun','Moon','Mars','Saturn'])assert.ok(saturn.alchemy.includes('('+member+')'));
+ assert.doesNotMatch(saturn.alchemy,/Venus/);
+});
+
+test('a situated Grand Cross connects two verified house axes and cites the house facts it uses',()=>{
+ const base=[place('Sun','Aries',1),place('Moon','Cancer',4),place('Mars','Libra',7),place('Saturn','Capricorn',10),home(1,'Aries'),home(4,'Cancer'),home(7,'Libra'),home(10,'Capricorn')];
+ const edges=[edge('Sun','Mars','opposition'),edge('Moon','Saturn','opposition'),edge('Sun','Moon','square'),edge('Moon','Mars','square'),edge('Sun','Saturn','square'),edge('Saturn','Mars','square')];
+ const t=read([...base,...edges])[0];
+ assert.match(t.alchemy,/public responsibility.*home and family/);
+ assert.match(t.alchemy,/close partnership/);
+ for(const n of [1,4,7,10])assert.ok(t.evidenceReferences.includes('house-'+n));
+ assert.doesNotMatch(t.alchemy,/Sun may .*your|Mars may .*your/);
+ const noHouses=read([...base.filter(f=>f.kind!=='house'),...edges])[0];
+ assert.doesNotMatch(noHouses.alchemy,/public responsibility.*home and family/);
+ assert.ok(!noHouses.evidenceReferences.some(id=>id.startsWith('house-')));
+});
