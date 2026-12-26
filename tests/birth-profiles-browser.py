@@ -21,6 +21,9 @@ try:
  with urlopen(origin+'connected-narrative.js',timeout=5) as response:
   assert response.status==200 and 'text/javascript' in response.headers['Content-Type']
   assert b'buildConnectedNarrative' in response.read()
+ with urlopen(origin+'placement-narrative.js',timeout=5) as response:
+  assert response.status==200 and 'text/javascript' in response.headers['Content-Type']
+  assert b'buildPlacementNarrative' in response.read()
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'))
   for w,h in [(834,1194),(390,844),(1194,834)]:
