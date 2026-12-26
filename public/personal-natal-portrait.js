@@ -5,6 +5,7 @@ import { buildConnectedNarrative } from './connected-narrative.js';
 import { placementExpression, houseExpression } from './placement-expression.js';
 import { signDefinitions } from './placement-definitions.js';
 import { pointReading } from './point-reading.js';
+import { buildPlacementNarrative, placementNarrativeEvidence, placementConventionSource } from './placement-narrative.js';
 
 const bodies = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
 const glyphs = { Ascendant:'↑', Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇', 'North Node':'☊' };
@@ -62,19 +63,22 @@ export function buildPersonalNatalPortrait(chart, result) {
       .sort((a,b) => a.orb-b.orb)[0] : null;
     const aspectTheme = related && findTheme(related.id);
     const house=exact && chart.houseSystem && point.house ? point.house : null;
-    const plainAspect=related && aspectTheme ? pointReading(related,model,[],aspectTheme)?.intro : null;
+    const verifiedHouse=!!house&&facts.some(h=>h.kind==='house'&&h.id==='house-'+house);
+    const narrative=bodies.includes(name)?buildPlacementNarrative({...point,house},{verifiedHouse}):null;
+    const narrativeEvidence=narrative?placementNarrativeEvidence({...point,house},{verifiedHouse}):null;
+    const plainAspect=related&&aspectTheme?pointReading(related,model,facts.filter(f=>f.kind==='house'),aspectTheme):null;
     const sourceIds = [...new Set([...theme.evidenceReferences, ...(aspectTheme?.evidenceReferences ?? [])])];
     return [{
       id:fact.id, name, glyph:glyphs[name], subtitle:headings[name], sign:point.sign, signGlyph:signGlyphs[point.sign],
       degree:exact ? fmtDegree(point.degree) : '', house,
-      overview:explainSign(name,point,theme), houseText:explainHouse(name,house),
+      overview:explainSign(name,point,theme), houseText:explainHouse(name,house), narrative, narrativeEvidence,
       opportunity:combine(theme.gift, theme.shadow),
-      aspect:related ? {id:related.id, label:related.label, orb:related.orb.toFixed(2)+'°', text:plainAspect ?? aspectTheme.revelation, practice:aspectTheme.alchemy} : null,
+      aspect:related ? {id:related.id, label:related.label, orb:related.orb.toFixed(2)+'°', text:plainAspect?.intro??aspectTheme.revelation,narrative:plainAspect?.narrative??null,evidence:plainAspect?.narrativeEvidence??null,practice:aspectTheme.alchemy} : null,
       approach:combine(theme.alchemy, theme.direction?.[0]), reflection:theme.reflection,
-      evidence:sourceIds.flatMap(id => {
+      evidence:[...sourceIds.flatMap(id => {
         const source=sourceMap.get(id);
         return source ? [{id,label:factMap.get(id)?.label ?? source.label,description:source.kind==='symbolism'?source.description:'',url:source.url}] : [];
-      }),
+      }),...(narrative?[placementConventionSource]:[])],
       theme,
     }];
   });
@@ -171,6 +175,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   const signatures=el('section',null,'portrait-signature');
   renderChartSignatures({root:signatures,chart,result,openChartReading,traceChartFact});
   root.append(signatures,el('h4','The placements','portrait-report-section-title'));
+  const renderedAspects=new Set();
   for(const chapter of report.chapters){
     const section=el('section',null,'portrait-chapter');
     const head=el('header',null,'portrait-chapter-heading');
@@ -178,11 +183,21 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     title.append(glyph,doc.createTextNode(chapter.name));label.append(title,el('p',chapter.subtitle,'portrait-chapter-subtitle'));
     const position=el('p',combine(chapter.signGlyph,chapter.sign,chapter.degree,chapter.house?'· House '+chapter.house:''),'portrait-position');
     head.append(label,position);section.append(head);
-    section.append(el('h6',chapter.name+' in '+chapter.sign,'portrait-section-label'),el('p',chapter.overview));
-    if(chapter.houseText) section.append(el('h6',chapter.name+' in House '+chapter.house,'portrait-section-label'),el('p',chapter.houseText));
-    section.append(el('h6','Potential strength and challenge','portrait-section-label'),el('p',chapter.opportunity));
+    if(chapter.narrative){
+      section.append(...chapter.narrative.map(paragraph=>el('p',paragraph,'placement-narrative')));
+    }else{
+      section.append(el('h6',chapter.name+' in '+chapter.sign,'portrait-section-label'),el('p',chapter.overview));
+      if(chapter.houseText) section.append(el('h6',chapter.name+' in House '+chapter.house,'portrait-section-label'),el('p',chapter.houseText));
+      section.append(el('h6','Potential strength and challenge','portrait-section-label'),el('p',chapter.opportunity));
+    }
     if(chapter.aspect){
-      const cross=el('aside',null,'portrait-aspect');cross.append(el('p',chapter.aspect.label+' · '+chapter.aspect.orb+' orb','portrait-aspect-label'),el('p',chapter.aspect.text));
+      const cross=el('aside',null,'portrait-aspect');cross.append(el('p',chapter.aspect.label+' · '+chapter.aspect.orb+' orb','portrait-aspect-label'));
+      if(chapter.aspect.narrative&&!renderedAspects.has(chapter.aspect.id)){
+        cross.append(...chapter.aspect.narrative.map(text=>el('p',text,'aspect-narrative')));
+        renderedAspects.add(chapter.aspect.id);
+      }else if(renderedAspects.has(chapter.aspect.id)){
+        cross.append(el('p','This measured aspect is already interpreted in an earlier placement chapter.'));
+      }else cross.append(el('p',chapter.aspect.text));
       if(traceChartFact)cross.append(traceChartFact(chapter.aspect.id,'Trace this measured aspect in the Chronosphere'));
       section.append(cross);
     }
@@ -193,6 +208,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
       if(source.url){const a=el('a',source.label);a.href=source.url;li.append(a);}else li.append(doc.createTextNode(source.label));
       if(source.description)li.append(doc.createTextNode(' — '+source.description));list.append(li);
     }
+    if(chapter.narrativeEvidence)details.append(el('p',chapter.narrativeEvidence.summary),el('p',chapter.narrativeEvidence.convention));
     details.append(list);
     if(traceChartFact&&chapter.name!=='North Node')details.append(traceChartFact(chapter.id,'Trace this placement in the Chronosphere'));
     if(openChartReading)details.append(openChartReading(chapter.theme,'Explore this placement in the Compass'));

@@ -1,4 +1,6 @@
+import { buildAspectNarrative, aspectConventionSource } from './aspect-narrative.js';
 import { houseExpression, placementExpression } from './placement-expression.js';
+import { buildPlacementNarrative, placementNarrativeEvidence, placementConventionSource } from './placement-narrative.js';
 
 // Short editorial examples for the Western tropical chart. The caller supplies
 // calculated facts separately so a scene never supplies a missing placement.
@@ -80,12 +82,9 @@ export function pointReading(fact, model, sectors, theme, { includeConnections =
     if (!theme) return;
     const members = fact.bodies.map(body => model.placements.find(p => p.body === body));
     if (members.some(p => !p)) return;
-    return { intro: aspectSynopsis(fact, members), sections: [
-      ...members.map(p => section(bodyTopics[p.body][0],
-        [p.label, 'With this placement you may ' + placementExpression[p.body][p.sign] + '.'],
-        ['In daily life', bodyTopics[p.body][2]])),
-      section('How the two can interact', ['A possibility', theme.gift], ['A tension', theme.shadow]),
-    ] };
+    const reading=buildAspectNarrative(fact,members,sectors);
+    if(!reading)return;
+    return {intro:reading.intro,sections:[],narrative:reading.paragraphs,narrativeEvidence:reading.evidence,conventionSource:aspectConventionSource};
   }
   if (!['placement', 'house', 'sign'].includes(fact.kind)) return;
   const house = fact.kind === 'house' ? fact : sectors.find(s => s.kind === 'house' &&
@@ -135,8 +134,11 @@ export function pointReading(fact, model, sectors, theme, { includeConnections =
     if (closest) {
       const members = closest.bodies.map(name => model.placements.find(p => p.body === name));
       sections.push(section('Closest major aspect', [closest.label + ' · ' + closest.orb.toFixed(2) + '° orb',
-        aspectSynopsis(closest, members)]));
+        buildAspectNarrative(closest,members,sectors)?.intro??aspectSynopsis(closest,members)]));
     }
   }
-  return { intro, sections };
+  // Individual placements have one original integrated reading; the existing
+  // educational sections remain available to other callers and aspect reading.
+  const narrative=body?buildPlacementNarrative(fact,{verifiedHouse:!!house}):null;
+  return { intro, sections, ...(narrative?{narrative,narrativeEvidence:placementNarrativeEvidence(fact,{verifiedHouse:!!house}),conventionSource:placementConventionSource}:{}) };
 }

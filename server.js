@@ -24,6 +24,8 @@ const assets = {
   '/house-insights.js': ['house-insights.js', 'text/javascript'],
   '/placement-definitions.js': ['placement-definitions.js', 'text/javascript'],
   '/placement-expression.js': ['placement-expression.js', 'text/javascript'],
+  '/aspect-narrative.js': ['aspect-narrative.js', 'text/javascript'],
+ '/placement-narrative.js': ['placement-narrative.js', 'text/javascript'],
   '/point-reading.js': ['point-reading.js', 'text/javascript'],
   '/compass-study.js': ['compass-study.js', 'text/javascript'],
   '/alchemical-compass.svg': ['alchemical-compass.svg', 'image/svg+xml'],
