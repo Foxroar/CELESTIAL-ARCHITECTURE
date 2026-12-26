@@ -34,3 +34,16 @@ test('download creates standalone HTML from report DOM, opens evidence, removes 
  downloadPortraitReport(root);assert.ok(clicked);assert.equal(link.download,'celestial-architecture-natal-portrait.html');
  assert.equal(saved.type,'text/html;charset=utf-8');assert.equal(await saved.text(),serialized);assert.equal(revoked,'blob:local');
 });
+
+test('chart detail directly follows the wheel, while exports and help remain below in a collapsed drawer',()=>{
+ const html=read('index.html');
+ const section=html.slice(html.indexOf('<section id="chronosphere"'),html.indexOf('<section id="chart-pattern"'));
+ assert.match(section,/<\/figure>\s*<div class="chronosphere-options">\s*<label for="chronosphere-point">Explore a chart detail<\/label>/);
+ const drawer=section.indexOf('<details class="chronosphere-secondary" id="chronosphere-secondary">');
+ assert.ok(drawer>section.indexOf('data-chronosphere-detail')&&drawer>section.indexOf('data-chronosphere-controls'));
+ const secondary=section.slice(drawer);
+ assert.match(secondary,/id="chart-reading-action"/);
+ assert.match(secondary,/id="natal-summary"/);
+ assert.match(secondary,/chronosphere-instructions/);
+ assert.equal((section.match(/id="natal-summary"/g)||[]).length,1);
+});
