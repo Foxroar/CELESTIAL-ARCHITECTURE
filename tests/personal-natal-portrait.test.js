@@ -35,3 +35,19 @@ test('two different charts cannot silently share the same report facts', async (
   assert.notEqual(a.chapters.find(x=>x.name==='Sun').overview,b.chapters.find(x=>x.name==='Sun').overview);
   assert.equal(buildPersonalNatalPortrait(chartA,{status:'limited'}),null);
 });
+
+test('individual planet readings use identical narrative in Chronosphere and portrait; angles and nodes stay distinct',async()=>{
+ const {pointReading}=await import('../public/point-reading.js');
+ const chart=calculateNatalChart(input),report=buildPersonalNatalPortrait(chart,await natalSynopsis(chart));
+ const model={placements:chart.facts.filter(f=>f.kind==='placement'),aspects:chart.facts.filter(f=>f.kind==='aspect')};
+ for(const chapter of report.chapters){
+   if(['Ascendant','North Node'].includes(chapter.name)){assert.equal(chapter.narrative,null);continue;}
+   const actual=chart.facts.find(f=>f.id===chapter.id);
+   const article=pointReading(actual,model,chart.facts.filter(f=>f.kind==='house'),chapter.theme,{includeConnections:false});
+   assert.deepEqual(chapter.narrative,article.narrative);
+   assert.ok(chapter.evidence.some(e=>e.id==='traditional-western-rulership'));
+ }
+ const unknown=calculateNatalChart({...input,time:null,timePrecision:'unknown'});
+ const limited=buildPersonalNatalPortrait(unknown,await natalSynopsis(unknown));
+ assert.ok(limited.chapters.every(ch=>!ch.narrative[0].includes('in your ')&&!ch.house));
+});
