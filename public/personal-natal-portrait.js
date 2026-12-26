@@ -23,15 +23,15 @@ function explainSign(name, point, theme) {
   const expression=placementExpression[name]?.[point.sign];
   if(expression) return `${name} symbolizes ${plainRoles[name]}. In ${point.sign}, you may ${expression}.`;
   const style=signDefinitions[point.sign]?.[1];
-  if(name==='Ascendant' && style) return `Your Ascendant (Rising Sign) symbolizes how you meet the world and approach a new situation. In ${point.sign}, it invites reflection on ${style}.`;
-  if(name==='North Node' && style) return `The mean North Node is traditionally a symbolic direction for growth, not a prediction. In ${point.sign}, it invites you to explore ${style}.`;
+  if(name==='Ascendant' && style) return `Your Ascendant (Rising Sign) symbolizes how you meet the world and approach a new situation. In ${point.sign}, the symbolic emphasis is on ${style}.`;
+  if(name==='North Node' && style) return `The mean North Node is traditionally a symbolic direction for growth, not a prediction. In ${point.sign}, the symbolic emphasis is on ${style}.`;
   return theme.revelation;
 }
 
 function explainHouse(name, house) {
   if(!house || !houseAreas[house-1]) return null;
   const context=houseExpression[name]?.[house-1];
-  return combine(`House ${house} concerns ${houseAreas[house-1]}.`, context ?? 'Consider how this symbolic theme might arise in that area of your life.');
+  return combine(`House ${house} concerns ${houseAreas[house-1]}.`, context ?? 'This symbolic theme is interpreted in the context of that area of life.');
 }
 
 export function buildPersonalNatalPortrait(chart, result) {
@@ -69,7 +69,7 @@ export function buildPersonalNatalPortrait(chart, result) {
       degree:exact ? fmtDegree(point.degree) : '', house,
       overview:explainSign(name,point,theme), houseText:explainHouse(name,house),
       opportunity:combine(theme.gift, theme.shadow),
-      aspect:related ? {label:related.label, orb:related.orb.toFixed(2)+'°', text:combine(plainAspect ?? aspectTheme.revelation, aspectTheme.alchemy)} : null,
+      aspect:related ? {id:related.id, label:related.label, orb:related.orb.toFixed(2)+'°', text:plainAspect ?? aspectTheme.revelation, practice:aspectTheme.alchemy} : null,
       approach:combine(theme.alchemy, theme.direction?.[0]), reflection:theme.reflection,
       evidence:sourceIds.flatMap(id => {
         const source=sourceMap.get(id);
@@ -123,20 +123,21 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   const el=(tag,text,className) => {const node=doc.createElement(tag); if(text)node.textContent=text;if(className)node.className=className;return node;};
   const intro=el('header',null,'portrait-report-intro');
   const copy=el('div');
-  copy.append(el('p',example?'Sample chart · symbolic reflection':'Your chart · symbolic reflection','portrait-report-kicker'),
+  copy.append(el('p',example?'Sample chart · symbolic interpretation':'Your chart · symbolic interpretation','portrait-report-kicker'),
     el('h3',report.title),el('p',report.settings,'portrait-report-meta'));
   if (!example && birth?.date) {
     copy.append(el('p',`${birth.date} · ${birth.time ?? 'Time unknown'} · ${chart.timeZone}`,'portrait-report-meta'));
   }
   copy.append(el('p',report.exact
-    ? 'Read the measured placements below as a symbolic invitation to reflection, not a personality verdict or a prediction.'
+    ? 'The measured placements are the chart facts; the descriptions are symbolic possibilities, not a personality verdict or a prediction.'
     : 'Your birth time is uncertain. This portrait includes only stable signs; exact degrees, houses, angles and time-dependent aspects are omitted.'));
+  copy.append(el('p','A planet describes a symbolic function; its sign suggests a style, its calculated house an area of life, and measured aspects connect two positions.'));
   const actions=el('div',null,'portrait-report-actions');
   const chartLink=el('a','Explore the interactive chart');chartLink.href='#natal-chart';
   const print=el('button','Print / Save PDF','primary');print.type='button';
   print.addEventListener('click',()=>{
     const win=doc.defaultView;doc.body.dataset.printNatalPortrait='true';
-    const opened=[...root.querySelectorAll('.chart-signatures details:not([open])')];
+    const opened=[...root.querySelectorAll('.chart-signatures details:not([open]), .portrait-optional-reflection:not([open])')];
     for (const details of opened) details.open=true;
     win.addEventListener('afterprint',()=>{
       delete doc.body.dataset.printNatalPortrait;
@@ -146,7 +147,8 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   });
   const download=el('button','Download report (HTML)');download.type='button';
   download.addEventListener('click',()=>downloadPortraitReport(root));
-  actions.append(print,download,chartLink);copy.append(actions);
+  const learn=el('a','Learn chart foundations');learn.href='#learn';
+  actions.append(print,download,chartLink,learn);copy.append(actions);
   copy.append(el('p','Print / Save PDF opens your browser’s print options. The HTML download is a standalone copy of this report, including any birth details shown above, saved on your device.','portrait-export-note'));
   if(wheel){try{
     const img=el('img');img.alt='Calculated natal chart wheel';img.src=wheel.toDataURL('image/png');img.width=320;img.height=320;intro.append(img);
@@ -155,18 +157,17 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   if(report.connectedNarrative){
     const n=report.connectedNarrative;
     const story=el('section',null,'portrait-signature connected-narrative');
-    story.append(el('p','Symbolic reflection · measured chart evidence','portrait-report-kicker'),
+    story.append(el('p','Symbolic interpretation · measured chart evidence','portrait-report-kicker'),
       el('h4','One connected thread in your chart'),el('p',n.patternTitle,'portrait-position'),
       el('p',n.kind+' · '+n.aspectTitle+' · '+n.anchor+' ↔ '+n.partner,'portrait-aspect-label'),
-      el('p',n.why),el('p',n.livedExample),el('h5','One reversible experiment'),el('p',n.integration));
+      el('p',n.why),el('h5','How these qualities might coexist'),el('p',n.livedExample));
     const links=el('div',null,'workspace-actions');
-    if(traceChartFact)links.append(traceChartFact(n.patternId),traceChartFact(n.aspectId));
+    if(traceChartFact)links.append(traceChartFact(n.patternId,'Trace the pattern in the Chronosphere'),traceChartFact(n.aspectId,'Trace the measured aspect in the Chronosphere'));
     if(openChartReading)links.append(openChartReading(n.bridgeTheme,'Explore this aspect in the Compass'));
     story.append(links);root.append(story);
   } else if(report.signature){
     const essence=el('section',null,'portrait-signature');
-    essence.append(el('p','Your chart’s central thread','portrait-report-kicker'),el('h4',report.signature.title),el('p',report.signature.text));
-    if(report.signature.second)essence.append(el('p',report.signature.second));
+    essence.append(el('p','One possible symbolic thread','portrait-report-kicker'),el('h4',report.signature.title),el('p',report.signature.text));
     root.append(essence);
   }
   const signatures=el('section',null,'portrait-signature');
@@ -183,17 +184,35 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     if(chapter.houseText) section.append(el('h6',chapter.name+' in House '+chapter.house,'portrait-section-label'),el('p',chapter.houseText));
     section.append(el('h6','Potential strength and challenge','portrait-section-label'),el('p',chapter.opportunity));
     if(chapter.aspect){
-      const cross=el('aside',null,'portrait-aspect');cross.append(el('p',chapter.aspect.label+' · '+chapter.aspect.orb+' orb','portrait-aspect-label'),el('p',chapter.aspect.text));section.append(cross);
+      const cross=el('aside',null,'portrait-aspect');cross.append(el('p',chapter.aspect.label+' · '+chapter.aspect.orb+' orb','portrait-aspect-label'),el('p',chapter.aspect.text));
+      if(traceChartFact)cross.append(traceChartFact(chapter.aspect.id,'Trace this measured aspect in the Chronosphere'));
+      section.append(cross);
     }
-    section.append(el('h6','Putting it into practice','portrait-section-label'),el('p',chapter.approach,'portrait-approach'),el('p',chapter.reflection,'portrait-reflection'));
-    const details=el('details',null,'portrait-evidence');details.append(el('summary','Chart evidence and deeper reflection'));
+    const details=el('details',null,'portrait-evidence');details.append(el('summary','Chart evidence and deeper explanation'));
     const list=el('ul');
     for(const source of chapter.evidence){
       const li=el('li');
       if(source.url){const a=el('a',source.label);a.href=source.url;li.append(a);}else li.append(doc.createTextNode(source.label));
       if(source.description)li.append(doc.createTextNode(' — '+source.description));list.append(li);
     }
-    details.append(list,openChartReading(chapter.theme,'Explore this placement in the Compass'));
+    details.append(list);
+    if(traceChartFact&&chapter.name!=='North Node')details.append(traceChartFact(chapter.id,'Trace this placement in the Chronosphere'));
+    if(openChartReading)details.append(openChartReading(chapter.theme,'Explore this placement in the Compass'));
     section.append(details);root.append(section);
   }
+  // Keep the reading informative. These existing practices are optional and
+  // separate from every placement and connected example; no journal data here.
+  const reflection=el('details',null,'portrait-optional-reflection');
+  reflection.append(el('summary','Optional reflection and practices'),el('p','The reading above explains your chart. If you choose, these symbolic practices and questions offer a way to explore it further.'));
+  const seen=new Set();
+  const appendPractice=(label,...values)=>{
+    const unique=values.filter(value=>value&&!seen.has(value)&&seen.add(value));
+    if(!unique.length)return;
+    reflection.append(el('h5',label),...unique.map(value=>el('p',value)));
+  };
+  if(report.connectedNarrative)appendPractice('One reversible experiment',report.connectedNarrative.integration);
+  else appendPractice('One possible thread',report.signature?.second);
+  for(const chapter of report.chapters)appendPractice(chapter.name,chapter.approach,chapter.reflection,chapter.aspect?.practice);
+  const garden=el('a','Continue in the Garden');garden.href='#garden';reflection.append(garden);
+  root.append(reflection);
 }
