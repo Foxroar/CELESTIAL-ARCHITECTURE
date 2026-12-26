@@ -642,6 +642,10 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       const evidence = append(detail, 'details', '');
       append(evidence, 'summary', 'From your chart');
       append(evidence, 'p', description);
+      if(placementSelected&&article.narrativeEvidence){
+        append(evidence,'p',article.narrativeEvidence.summary);
+        append(evidence,'p',article.narrativeEvidence.convention);
+      }
       if(placementSelected&&article.conventionSource){
         const source=append(evidence,'p','');
         const link=append(source,'a',article.conventionSource.label);

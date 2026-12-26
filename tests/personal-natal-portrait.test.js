@@ -45,6 +45,7 @@ test('individual planet readings use identical narrative in Chronosphere and por
    const actual=chart.facts.find(f=>f.id===chapter.id);
    const article=pointReading(actual,model,chart.facts.filter(f=>f.kind==='house'),chapter.theme,{includeConnections:false});
    assert.deepEqual(chapter.narrative,article.narrative);
+   assert.deepEqual(chapter.narrativeEvidence,article.narrativeEvidence);
    assert.ok(chapter.evidence.some(e=>e.id==='traditional-western-rulership'));
  }
  const unknown=calculateNatalChart({...input,time:null,timePrecision:'unknown'});

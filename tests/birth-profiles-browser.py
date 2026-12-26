@@ -85,7 +85,7 @@ try:
      page.get_by_role('button',name='Download report (HTML)').tap()
     doc=Path(report.value.path()).read_text()
     assert '<!doctype html>' in doc and 'Personal Natal Portrait' in doc and 'Chart Signatures' in doc and 'North Node' in doc
-    assert doc.count('class="placement-narrative"')==40 and 'Christian Astrology (1647)' in doc
+    assert doc.count('class="placement-narrative"')==30 and 'Christian Astrology (1647)' in doc
     assert '<script' not in doc and 'Download report (HTML)' not in doc
     # Use the actual print-button handler; replace the OS print dialog only in this test.
     page.evaluate("window.print=()=>{}")
@@ -151,8 +151,12 @@ try:
     if fact['id']==mars['id']:
      expect(heading).to_contain_text('House '+str(mars['house']))
      expect(detail).to_contain_text('Mars in '+mars['sign'])
-     expect(detail.locator('.placement-narrative')).to_have_count(4)
+     expect(detail.locator('.placement-narrative')).to_have_count(3)
+     assert 'traditionally ruled by' not in detail.inner_text()
+     detail.get_by_text('From your chart',exact=True).click()
      assert 'traditionally ruled by' in detail.inner_text()
+     assert 'original symbolic interpretation' in detail.inner_text()
+     detail.get_by_text('From your chart',exact=True).click()
      assert detail.locator('h5').count()==0
      assert 'Closest major aspect' not in detail.inner_text() and 'Major aspects:' not in detail.text_content()
      isolated=canvas.evaluate('(c)=>c.toDataURL()')

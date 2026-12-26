@@ -161,7 +161,7 @@ const planetSignVoice={
     "Patterns and principles may be more memorable than isolated facts, creating a broad, exploratory intelligence. An attractive theory can tempt you to skip qualifications.",
     "You may prefer ideas that survive practical scrutiny and lend themselves to a clear plan. An insistence on usefulness can crowd out questions whose value is not immediate.",
     "Unexpected connections and an ability to question received assumptions may make your thinking original. An unconventional premise still needs the same scrutiny as a familiar one.",
-    "Images, associations and stories may reveal meanings that linear explanation misses. A vivid intuition becomes more dependable when checked against what is actually known."
+    "Images, associations and stories may reveal meanings that linear explanation misses. An image can illuminate a connection without establishing the facts behind it."
   ],
   "Venus": [
     "Affection and aesthetic preference may emerge through spontaneity, honesty and the excitement of a new beginning. Impatience can make an ordinary slower rhythm seem like indifference.",
@@ -245,7 +245,7 @@ const planetSignVoice={
     "An ideal of discovery, faith or a wider horizon may make unfamiliar experience feel meaningful. A wonderful explanation can become tempting before it has earned your confidence.",
     "You may imagine a more meaningful way to use authority, responsibility or the structures people rely on. A vision of what should be built needs the practical conditions that could actually sustain it.",
     "Imagination may be nourished by visions of a freer or more humane collective future. An inspiring possibility can obscure the complexity of the people whose lives would be changed.",
-    "Artistic receptivity, compassion and rich symbolic association may give inner life a vivid texture. An impression can carry great meaning while still requiring careful distinction from an established fact."
+    "Artistic receptivity, compassion and rich symbolic association may give inner life a vivid texture. A deeply felt impression can be compelling even when its origins are unclear."
   ],
   "Pluto": [
     "A challenge may bring issues of agency, control and renewal into sharp focus. A determination to reclaim your own authority can make every disagreement feel more consequential than it is.",
@@ -254,7 +254,7 @@ const planetSignVoice={
     "Family patterns, belonging and private commitments may hold especially significant questions about power and renewal. Protecting a vulnerable bond can become an attempt to manage what other people feel.",
     "Creativity, authority and personal expression may become powerful ways to reclaim a sense of purpose. Recognition can become entangled with control if a creative difference feels like a challenge to identity.",
     "A desire to understand what keeps a system working may lead to significant change through practical details. Scrutiny can become a compulsion to control every imperfect process.",
-    "Relationships and negotiated agreements may bring questions about influence, reciprocity and personal authority into focus. A need for balance can become an insistence on managing the terms of every exchange.",
+    "Relationships and negotiated agreements may bring questions about influence, reciprocity and personal authority into focus. A wish for reciprocity can harden into a need to manage the outcome of every negotiation.",
     "The willingness to confront what is concealed or difficult may give renewal a particular depth. Intensity can become a need to penetrate every ambiguity when some uncertainty is unavoidable.",
     "A shift in conviction or perspective may change what you regard as authoritative and meaningful. Passion for an explanation can turn a belief into something that is itself hard to question.",
     "You may become particularly attentive to the structures of power beneath roles, institutions and tangible achievement. A wish to reshape a system can become preoccupation with controlling its outcome.",
@@ -286,20 +286,6 @@ const rulership={
  Pisces:['Jupiter','imagination, generosity and an openness to larger possibilities'],
 };
 const exaltation={Sun:'Aries',Moon:'Taurus',Mercury:'Virgo',Venus:'Pisces',Mars:'Capricorn',Jupiter:'Cancer',Saturn:'Libra'};
-const houseScenes=[
- 'When you step into an unfamiliar situation,',
- 'When you decide what deserves an investment of time or money,',
- 'As a conversation or a practical learning experience develops,',
- 'When a choice affects your home or private life,',
- 'When you give a creative idea room to take shape,',
- 'When an ordinary responsibility needs a more workable routine,',
- 'When a close relationship calls for a decision you must make together,',
- 'When another person entrusts you with something valuable,',
- 'When an unfamiliar perspective challenges your assumptions,',
- 'When you take on a visible responsibility or pursue a professional aim,',
- 'When a friendship or collaboration begins to turn into a real undertaking,',
- 'When you have time to work or reflect away from public expectations,',
-];
 const constructive={
  Sun:'Purpose becomes more durable when your identity can guide a choice without depending on every outcome to confirm it.',
  Moon:'Emotional security becomes more flexible when there is room for feeling and deliberate choice.',
@@ -347,23 +333,690 @@ function rulingParagraph(body,sign){
  else if(rule.fall)text+=' This is the planet’s traditional fall, a symbolic invitation to find a different way of expressing its familiar strengths.';
  return text;
 }
-export function buildPlacementNarrative(fact,{ verifiedHouse=false }={}){
-  const {body,sign}=fact??{};
-  const planet=planetThemes[body],index=signs.indexOf(sign),voice=planetSignVoice[body]?.[index];
-  if(!planet||!voice) return null;
-  const house=verifiedHouse&&Number.isInteger(fact.house)?houseThemes[fact.house-1]:null;
-  const expression=placementExpression[body]?.[sign];
-  const contextual=house?houseExpression[body]?.[fact.house-1]:null;
-  // Split the two authored sentences without inventing an aspect or house.
-  const boundary=voice.indexOf('. ');
-  const strength=boundary<0?voice:voice.slice(0,boundary+1);
-  const tension=boundary<0?'':voice.slice(boundary+2);
-  const opening=house
-    ? `${body} in ${sign} in your ${house[0]} house brings ${planet[0]} into ${house[1]}. ${strength}`
-    : `${body} in ${sign} expresses ${planet[1]}. ${strength}`;
-  const context=house
-    ? `${houseScenes[fact.house-1]} ${expression?'you may '+expression+'. ':''}${contextual??''}`.trim()
-    : (expression?`In everyday experience, you may ${expression}.`:'');
-  const integration=(tension+' '+constructive[body]+' '+(house?house[3]:'')).trim();
-  return [opening,context,rulingParagraph(body,sign),integration].filter(Boolean);
+// Each actor/arena pair contributes a distinct mechanism and integration.
+const actorArena = {
+ "Sun": [
+  [
+   "may bring personal purpose to the fore in unfamiliar situations",
+   "show your convictions through action without setting everyone else’s pace"
+  ],
+  [
+   "can give your resources and priorities a personal significance",
+   "reserve your investment for commitments that express your own values"
+  ],
+  [
+   "can bring purpose into the way you learn and exchange ideas",
+   "let a conversation sharpen your point of view rather than become a performance"
+  ],
+  [
+   "can make the character of your private life central to your identity",
+   "choose which inherited customs still express the person you are becoming"
+  ],
+  [
+   "can give creative pleasure an unusually personal importance",
+   "make room for work that carries your signature even without applause"
+  ],
+  [
+   "can turn daily responsibilities into a visible expression of your priorities",
+   "choose a standard of work that expresses purpose without demanding perfection"
+  ],
+  [
+   "can illuminate what you want to stand for within a partnership",
+   "make commitments that honor the bond without surrendering your own direction"
+  ],
+  [
+   "can bring personal principles into decisions about trust and shared stakes",
+   "state the principle behind a shared decision rather than use influence to prove your worth"
+  ],
+  [
+   "can give learning and convictions the force of a personal calling",
+   "put a cherished principle into practice while remaining open to a better account"
+  ],
+  [
+   "can make public responsibility a meaningful expression of your aims",
+   "define the work you want to represent instead of measuring identity by status"
+  ],
+  [
+   "can give friendships and shared ambitions a strong sense of personal purpose",
+   "contribute a distinctive direction to a collective project without needing to represent everyone"
+  ],
+  [
+   "can make solitude a place to discover what matters without an audience",
+   "protect a private creative commitment that needs no witness to matter"
+  ]
+ ],
+ "Moon": [
+  [
+   "can make an emotional response part of how you enter a situation",
+   "recognize the need behind an immediate reaction before it sets the tone"
+  ],
+  [
+   "can give familiar resources an emotional meaning beyond their price",
+   "distinguish a genuinely sustaining possession or habit from the comfort of keeping it"
+  ],
+  [
+   "can give conversations and ordinary encounters lasting emotional weight",
+   "name the present feeling rather than let an old phrase speak for it"
+  ],
+  [
+   "can make private rhythms and family bonds especially meaningful",
+   "create a home routine that offers reassurance without requiring everyone to feel alike"
+  ],
+  [
+   "can give play and self-expression an intimate emotional importance",
+   "allow creative pleasure to carry a feeling without needing an approving response"
+  ],
+  [
+   "can make the rhythm of daily work inseparable from emotional wellbeing",
+   "build pauses and manageable routines that leave emotional room for the rest of life"
+  ],
+  [
+   "can bring the need for reassurance into close agreements",
+   "make the need for care explicit rather than rely on a partner to infer it"
+  ],
+  [
+   "can make trust and shared vulnerability emotionally consequential",
+   "ask for the conditions that would make accepting help feel secure"
+  ],
+  [
+   "can connect emotional belonging with encounters outside the familiar",
+   "retain what nurtures you while allowing unfamiliar customs to become meaningful"
+  ],
+  [
+   "can bring sensitivity and care into the part you play publicly",
+   "separate the care you offer through work from the reassurance you need yourself"
+  ],
+  [
+   "can make friendship and community important sources of emotional continuity",
+   "seek bonds in which belonging survives a difference of feeling or a period apart"
+  ],
+  [
+   "can make solitude an important setting for recognizing your feelings",
+   "give a private feeling space to become clear before deciding whether to share it"
+  ]
+ ],
+ "Mercury": [
+  [
+   "can make the way you speak and think central to a first impression",
+   "ask a genuine follow-up before letting your first interpretation define the encounter"
+  ],
+  [
+   "can make words and judgments consequential in questions of value",
+   "compare the reasons behind a price or purchase before deciding what it is worth"
+  ],
+  [
+   "can give everyday language and learning particular vitality",
+   "test a useful distinction by explaining it in a second way"
+  ],
+  [
+   "can give family stories and private conversations particular intellectual importance",
+   "separate a familiar family explanation from what you can establish now"
+  ],
+  [
+   "can make inventive thinking especially rewarding in creative work",
+   "leave an unfinished experiment open to an alternative explanation"
+  ],
+  [
+   "can give analysis and communication practical force in ordinary work",
+   "test one correction to a recurring task instead of endlessly rethinking the method"
+  ],
+  [
+   "can make the wording of agreements especially consequential",
+   "verify that both people mean the same thing rather than win the wording"
+  ],
+  [
+   "can direct inquiry into the unspoken terms of trust and shared responsibilities",
+   "make the terms of consent concrete before drawing conclusions about another person's intentions"
+  ],
+  [
+   "can bring an exploratory intelligence into study and belief",
+   "test a broad principle against a concrete counterexample"
+  ],
+  [
+   "can give explanation and judgment a visible role in public work",
+   "communicate the assumptions behind a decision so others can act on it"
+  ],
+  [
+   "can make the circulation of ideas within a group particularly important",
+   "invite another member to test the proposed idea rather than make fluency stand in for consensus"
+  ],
+  [
+   "can give private thought room to develop outside immediate conversation",
+   "translate an inward insight into a clear claim before asking someone else to act on it"
+  ]
+ ],
+ "Venus": [
+  [
+   "can make taste and affection part of the way you meet the world",
+   "express a preference warmly without requiring a new acquaintance to share it"
+  ],
+  [
+   "can give money and possessions an aesthetic and emotional significance",
+   "choose what you genuinely enjoy and can sustain rather than what demonstrates your worth"
+  ],
+  [
+   "can make everyday exchanges a setting for warmth and aesthetic discovery",
+   "give someone a personal gesture that leaves room for their different taste"
+  ],
+  [
+   "can give beauty and care a tangible place in private life",
+   "make a shared space reflect both your taste and the people living in it"
+  ],
+  [
+   "can give creative work the intimate quality of something chosen for love",
+   "make a creative choice for its own pleasure rather than for the response it earns"
+  ],
+  [
+   "can make small courtesies and practical care meaningful in daily work",
+   "offer a gesture of care without silently turning it into an obligation"
+  ],
+  [
+   "can give affection and reciprocity a central place in close bonds",
+   "express the preference behind an agreement instead of sacrificing it for harmony"
+  ],
+  [
+   "can make affection inseparable from trust and the terms of sharing",
+   "clarify the expectations attached to a gift before treating acceptance as intimacy"
+  ],
+  [
+   "can bring aesthetic curiosity into encounters with unfamiliar cultures or ideas",
+   "let a new taste broaden affection without devaluing what is already dear to you"
+  ],
+  [
+   "can give taste and values a visible place in public work",
+   "make the way credit and reward are shared express the values behind the work"
+  ],
+  [
+   "can make friendship a fruitful arena for affection and shared taste",
+   "let affinity develop into collaboration without treating a different preference as disloyalty"
+  ],
+  [
+   "can make private attachments and imagined beauty deeply meaningful",
+   "give an inward affection a form without assuming another person experiences it the same way"
+  ]
+ ],
+ "Mars": [
+  [
+   "can make initiative a defining part of how you enter unfamiliar situations",
+   "set the pace of your own action while allowing others to choose their response"
+  ],
+  [
+   "can direct determination toward resources, earning and the defense of personal values",
+   "make the practical boundary or cost explicit before competing over a possession"
+  ],
+  [
+   "can give argument and everyday learning an active, challenging quality",
+   "turn an objection into a proposal the other person can actually evaluate"
+  ],
+  [
+   "can direct courage and frustration into the choices that shape home life",
+   "agree on a practical household change rather than defend a position for its own sake"
+  ],
+  [
+   "can direct competitive energy toward play, invention and creative risks",
+   "give the contest a creative goal so that winning does not become the whole point"
+  ],
+  [
+   "can make everyday work a direct arena for initiative and problem-solving",
+   "change the recurring task in a way that protects the effort required tomorrow"
+  ],
+  [
+   "can make close partnership an arena for initiative and direct negotiation",
+   "offer a concrete alternative and allow the other person to shape the agreement"
+  ],
+  [
+   "can direct determination toward boundaries, trust and the terms of shared stakes",
+   "make the proposed change and its consequences clear before acting on someone else's resources"
+  ],
+  [
+   "can direct courage toward learning, exploration and convictions",
+   "put a principle to a practical test that admits a different result"
+  ],
+  [
+   "can make professional ambition an arena for sustained initiative",
+   "divide the public responsibility into achievable commitments without treating every setback as a personal defeat"
+  ],
+  [
+   "can make friendships, alliances and shared goals an arena for decisive initiative",
+   "give a shared cause momentum through a concrete proposal, letting collaborators shape the outcome and share recognition"
+  ],
+  [
+   "can direct effort into private projects and struggles that are not immediately visible",
+   "choose one named purpose for an unobserved effort so that privacy does not turn into drift"
+  ]
+ ],
+ "Jupiter": [
+  [
+   "can bring a sense of possibility to the way you approach a new situation",
+   "try an unfamiliar role on terms that leave room to learn from the result"
+  ],
+  [
+   "can connect growth and opportunity with what you cultivate or invest",
+   "distinguish a promising investment from enthusiasm about its potential"
+  ],
+  [
+   "can make ordinary learning and exchange a source of broadening perspective",
+   "follow one promising connection far enough to decide what it actually explains"
+  ],
+  [
+   "can give generosity and growth an important place in home and family",
+   "offer a form of support you could keep giving without exhausting your own resources"
+  ],
+  [
+   "can connect creative risk and pleasure with the discovery of new possibilities",
+   "develop one inspiring experiment before promising its results"
+  ],
+  [
+   "can make everyday work an unexpected arena for education and opportunity",
+   "build a repeatable improvement into the ordinary day rather than chase an impressive exception"
+  ],
+  [
+   "can bring confidence and discovery into close relationships",
+   "test whether an expansive agreement really has the support of both people"
+  ],
+  [
+   "can expand your understanding of trust and shared commitments",
+   "check the obligations behind a shared opportunity before offering confidence or resources"
+  ],
+  [
+   "can make study and exploration deeply meaningful",
+   "let one unfamiliar account challenge the boundaries of a satisfying worldview"
+  ],
+  [
+   "can connect professional direction with the search for growth and meaning",
+   "choose a real learning opportunity with a scope you can fulfill"
+  ],
+  [
+   "can bring expansive curiosity and optimism into a common cause",
+   "turn hope for a group into a tangible opportunity its members actually choose"
+  ],
+  [
+   "can give private study and reflection a wider sense of possibility",
+   "give one private conviction a small observable test while leaving room for mystery"
+  ]
+ ],
+ "Saturn": [
+  [
+   "can bring questions of competence and responsibility into first encounters",
+   "take a manageable initiative without treating an imperfect first step as failure"
+  ],
+  [
+   "can make resources a practical test of responsibility and self-trust",
+   "design a sustainable commitment of time or money rather than make security depend on never risking anything"
+  ],
+  [
+   "can give ordinary learning and speech the weight of accountability",
+   "allow a provisional explanation while committing to check what remains uncertain"
+  ],
+  [
+   "can make private responsibilities and family continuity significant",
+   "distinguish a duty you have chosen from a family expectation you have merely inherited"
+  ],
+  [
+   "can place creative enjoyment and play in dialogue with discipline",
+   "give practice a regular place without withholding joy until the work is perfect"
+  ],
+  [
+   "can make the structures of everyday work an important measure of commitment",
+   "establish one routine whose boundaries account for both work and recovery"
+  ],
+  [
+   "can make partnerships a setting for learning the weight of commitments",
+   "define what each partner can realistically sustain before offering an open-ended promise"
+  ],
+  [
+   "can make shared responsibility and trust a serious field of learning",
+   "agree on how an obligation ends as carefully as how it begins"
+  ],
+  [
+   "can give convictions the weight of study and long-term consequences",
+   "test a principle by living with its consequences rather than treating doubt as irresponsibility"
+  ],
+  [
+   "can connect public achievement to a careful education in responsibility",
+   "choose an ambition whose obligations you genuinely want to carry over time"
+  ],
+  [
+   "can make community commitments a test of enduring responsibility",
+   "define a group rule whose burden and benefit the members can actually share"
+  ],
+  [
+   "can give private boundaries and unobserved commitments a special weight",
+   "make solitude restorative through a chosen boundary rather than an indefinite obligation"
+  ]
+ ],
+ "Uranus": [
+  [
+   "can make experimentation central to the way you enter a new situation",
+   "offer a different approach without making surprise itself the measure of originality"
+  ],
+  [
+   "can bring innovation into questions of resources and independence",
+   "test a new way of using a resource on a scale that does not sacrifice essential stability"
+  ],
+  [
+   "can make unexpected ideas and unconventional questions part of everyday learning",
+   "translate an unusual connection into an example another person can evaluate"
+  ],
+  [
+   "can bring questions of freedom into the customs and arrangements of home life",
+   "change an inherited routine with the consent of the people who rely on it"
+  ],
+  [
+   "can make the unfamiliar especially compelling in creativity and play",
+   "allow an unconventional experiment to develop before discarding it for another novelty"
+  ],
+  [
+   "can bring innovation into routines and ordinary obligations",
+   "pilot a more flexible way of working before removing a reliable process"
+  ],
+  [
+   "can make the need for freedom important in close agreements",
+   "negotiate room for independence without making uncertainty a unilateral condition"
+  ],
+  [
+   "can bring unconventional thinking to shared commitments and influence",
+   "reconsider an arrangement explicitly with everyone whose resources it affects"
+  ],
+  [
+   "can bring intellectual independence into learning and belief",
+   "give a new idea the same test you would apply to a conventional one"
+  ],
+  [
+   "can make public work a meaningful arena for experimentation",
+   "demonstrate an alternative in a manageable setting before asking an institution to change"
+  ],
+  [
+   "can bring a desire for freer collective arrangements into friendships",
+   "design a change with the people who must participate rather than merely reject the old rules"
+  ],
+  [
+   "can make private experimentation a meaningful form of independence",
+   "allow an unobserved idea enough continuity to develop into a purposeful alternative"
+  ]
+ ],
+ "Neptune": [
+  [
+   "can make imagination and receptivity a part of how you encounter unfamiliar situations",
+   "distinguish the atmosphere you sense from the facts a new acquaintance has actually shared"
+  ],
+  [
+   "can bring ideals and imaginative value into questions about possessions",
+   "separate what a resource symbolizes from the practical terms on which it can be kept"
+  ],
+  [
+   "can give association, metaphor and sensitivity a role in everyday communication",
+   "check whether another person understood the image as you intended"
+  ],
+  [
+   "can make imagination and subtle feeling significant in private life",
+   "let a shared atmosphere inspire a caring gesture without assuming everyone feels the same"
+  ],
+  [
+   "can bring imagination and sensitivity into creative play",
+   "give a compelling vision a tangible form without demanding that it embody every ideal"
+  ],
+  [
+   "can give a desire to serve imaginative form through ordinary work",
+   "name the scope of a helpful task so care does not become an open-ended obligation"
+  ],
+  [
+   "can give ideals and sensitivity an important place in close bonds",
+   "distinguish the person before you from the relationship you imagine they could offer"
+  ],
+  [
+   "can bring intuition and symbolic meaning into the territory of trust",
+   "make shared expectations explicit rather than rely on a sensed understanding"
+  ],
+  [
+   "can make the search for meaning especially rich in imagination",
+   "allow a powerful symbol to inspire inquiry without treating resonance as proof"
+  ],
+  [
+   "can bring vision and imagination into the work by which you are known",
+   "give a public ideal a practical form and a factual standard for its results"
+  ],
+  [
+   "can give shared imagination and ideals particular resonance in community",
+   "turn a beautiful collective vision into a proposal that accommodates real differences"
+  ],
+  [
+   "can make private imagination and contemplation particularly rich",
+   "give a private impression a creative form while distinguishing its meaning from external evidence"
+  ]
+ ],
+ "Pluto": [
+  [
+   "can bring questions of personal agency into first encounters",
+   "assert your own choice without treating another person's different response as a struggle for control"
+  ],
+  [
+   "can make questions of power and change significant in what you possess",
+   "distinguish keeping control of a resource from genuinely sustaining your ability to choose"
+  ],
+  [
+   "can bring intensity and a search for underlying assumptions into conversation",
+   "pursue a revealing question without making the final explanation a contest of authority"
+  ],
+  [
+   "can make private loyalties and inherited patterns consequential in renewal",
+   "recognize an inherited expectation without trying to manage everyone else's response to changing it"
+  ],
+  [
+   "can give creative self-expression a powerful relationship to authority",
+   "let a creative risk reclaim your voice without controlling how others interpret the work"
+  ],
+  [
+   "can focus the search for underlying causes on routines and practical work",
+   "address the mechanism behind a recurring difficulty without managing every small exception"
+  ],
+  [
+   "can bring questions of influence to the heart of close commitments",
+   "clarify the power each person actually has over a decision and make room for voluntary agreement"
+  ],
+  [
+   "can make the terms of trust and shared control deeply consequential",
+   "name what each person is free to withdraw before seeking a deeper commitment"
+  ],
+  [
+   "can bring transformation into the foundations of conviction",
+   "examine the evidence for a cherished explanation without making intellectual authority the prize"
+  ],
+  [
+   "can direct attention to the structures of influence beneath public achievement",
+   "change a workable institutional condition rather than try to control every outcome"
+  ],
+  [
+   "can bring questions of power and renewal into collective ambitions",
+   "make the rules by which a network distributes influence visible to the people affected"
+  ],
+  [
+   "can direct intensity toward privately held symbols and patterns",
+   "give an inward realization time to develop without forcing a hidden explanation onto uncertainty"
+  ]
+ ]
+};
+const signCounterweight = {
+ "Sun": [
+  "Giving others a chance to catch up",
+  "Distinguishing continuity from an identity you have outgrown",
+  "Allowing one idea time to develop",
+  "Recognizing that loyalty need not require an inherited role",
+  "Separating the joy of creating from the attention it attracts",
+  "Allowing imperfect work to express what matters",
+  "Distinguishing your own wishes from the approval they receive",
+  "Accepting that not every uncertainty conceals a deeper problem",
+  "Giving a new conviction a practical test",
+  "Distinguishing competence from your value as a person",
+  "Recognizing where a conventional choice still serves you",
+  "Giving an ideal a definite, even provisional shape"
+ ],
+ "Moon": [
+  "Naming the need beneath your initial response",
+  "Recognizing when a familiar comfort is no longer reassuring",
+  "Giving a feeling time before explaining it",
+  "Distinguishing change from the loss of a bond",
+  "Recognizing the difference between feedback and rejection",
+  "Allowing a day to remain imperfect without withholding care",
+  "Making room for a feeling that complicates harmony",
+  "Distinguishing a reasonable need for privacy from a fear of vulnerability",
+  "Allowing a difficult feeling to remain present before looking for perspective",
+  "Treating a need for reassurance as legitimate",
+  "Letting others know what a quiet interval means to you",
+  "Distinguishing your own feeling from the atmosphere around you"
+ ],
+ "Mercury": [
+  "Pausing long enough to test a first impression",
+  "Allowing established opinions to meet contrary evidence",
+  "Following a promising idea beyond its novelty",
+  "Separating a remembered feeling from today's information",
+  "Testing the argument beneath an engaging delivery",
+  "Accepting a useful answer with clearly stated limitations",
+  "Recognizing when enough perspectives are already understood",
+  "Leaving an unanswered question open rather than inferring a motive",
+  "Testing the details beneath a broad explanation",
+  "Giving a seemingly impractical question a fair hearing",
+  "Applying ordinary scrutiny to an original idea",
+  "Testing what a metaphor actually conveys"
+ ],
+ "Venus": [
+  "Allowing affection to develop at a different pace",
+  "Distinguishing care from the wish to possess",
+  "Making space for intimacy after novelty fades",
+  "Welcoming an honest difference without treating it as rejection",
+  "Valuing affection that does not arrive as visible praise",
+  "Recognizing what is already pleasing before seeking refinement",
+  "Naming the desire beneath a wish for harmony",
+  "Letting trust develop without demanding a demonstration",
+  "Allowing continuity to be as valuable as discovery",
+  "Distinguishing reliability from the conditions of being valued",
+  "Recognizing when freedom and reassurance both matter",
+  "Making room for an actual person's needs beside an imagined ideal"
+ ],
+ "Mars": [
+  "Separating urgency from a need to win the first move",
+  "Recognizing when persistence is turning into a contest of wills",
+  "Listening before answering an objection",
+  "Naming the hurt or need beneath a defensive impulse",
+  "Keeping the purpose of the effort distinct from the credit you receive",
+  "Distinguishing useful correction from accumulated frustration",
+  "Stating a boundary before resentment gathers",
+  "Knowing when determination is becoming an attempt to control an outcome",
+  "Allowing a contrary perspective to test your conviction",
+  "Recognizing the real limits of your time and energy",
+  "Identifying which restriction actually prevents progress",
+  "Giving a sensed need a specific name"
+ ],
+ "Jupiter": [
+  "Checking the cost behind an exciting possibility",
+  "Noticing when familiarity is limiting exploration",
+  "Following one promising connection to a real conclusion",
+  "Distinguishing generosity from an unsustainable promise",
+  "Giving a compelling vision a practical trial",
+  "Allowing learning to have value before its utility is obvious",
+  "Making room for disagreement within an optimistic proposal",
+  "Identifying the uncertainty beneath a convincing explanation",
+  "Testing a broad belief against contrasting lived experience",
+  "Allowing some growth to be valuable without measurable achievement",
+  "Listening to the people affected by an envisioned improvement",
+  "Distinguishing meaningful possibility from demonstrable fact"
+ ],
+ "Saturn": [
+  "Allowing a first effort to be provisional",
+  "Distinguishing careful boundaries from fear of loss",
+  "Making room for a correctable mistake",
+  "Recognizing where a duty should include care for yourself",
+  "Letting expression precede perfect mastery",
+  "Treating competence as something developed, not proved at once",
+  "Allowing a fair agreement to be revised",
+  "Distinguishing a healthy boundary from control of disclosure",
+  "Leaving room for doubt while honoring a commitment",
+  "Choosing responsibilities for their meaning rather than status",
+  "Accepting that others may express the same principle differently",
+  "Giving a diffuse obligation a definite and sustainable limit"
+ ],
+ "Uranus": [
+  "Distinguishing initiative from reaction against restraint",
+  "Testing novelty against the stability you still need",
+  "Letting an inventive connection withstand ordinary scrutiny",
+  "Making room for the people who rely on an inherited arrangement",
+  "Giving an original experiment time beyond its first excitement",
+  "Preserving reliable detail while changing the larger method",
+  "Recognizing both independence and mutual commitment",
+  "Allowing those who share a stake to influence the change",
+  "Subjecting an unconventional idea to the same evidence as a familiar one",
+  "Distinguishing useful structural change from novelty for its own sake",
+  "Keeping individual needs visible within collective ideals",
+  "Giving a private experiment continuity beyond its first surprise"
+ ],
+ "Neptune": [
+  "Distinguishing a compelling impulse from an established need",
+  "Separating imagined value from practical conditions",
+  "Checking what an evocative image actually communicates",
+  "Recognizing the difference between a felt atmosphere and another person's needs",
+  "Allowing a creative vision an imperfect but tangible form",
+  "Defining the scope of what your care can realistically accomplish",
+  "Distinguishing a person from the ideal they seem to embody",
+  "Making consent and expectations explicit",
+  "Distinguishing meaningful symbolism from evidence",
+  "Testing an ideal against the conditions needed to sustain it",
+  "Remembering the different people within an inspiring collective image",
+  "Letting intuition inspire rather than decide the result"
+ ],
+ "Pluto": [
+  "Distinguishing a real boundary from a contest over authority",
+  "Separating the wish for security from the need to keep control",
+  "Leaving room for an explanation that does not belong solely to you",
+  "Distinguishing a protective impulse from an attempt to manage others' feelings",
+  "Letting creativity carry meaning without controlling its reception",
+  "Distinguishing an underlying cause from an imperfect detail",
+  "Noticing when a wish for fairness has turned into unilateral control",
+  "Allowing trust to coexist with uncertainty and voluntary privacy",
+  "Giving an authoritative conviction a genuine counterexample",
+  "Distinguishing a structural problem from the desire to control its outcome",
+  "Remembering the individuals affected by a collective transformation",
+  "Allowing uncertainty to remain uncertainty despite the pull of hidden meaning"
+ ]
+};
+
+// Chart evidence stays separate from narrative; references describe which verified
+// factors support a symbolic passage, not observed personality facts.
+export function placementNarrativeEvidence(fact,{verifiedHouse=false}={}){
+ const {body,sign}=fact??{};
+ const condition=westernSignCondition(body,sign);
+ if(!condition)return null;
+ const house=verifiedHouse&&Number.isInteger(fact.house)&&houseThemes[fact.house-1]?fact.house:null;
+ const placement=body+' in '+sign, arena=house?'House '+house:null;
+ const factors=[placement,...(arena?[arena]:[])];
+ return {
+  convention:rulingParagraph(body,sign),
+  passages:[
+   {paragraph:1,factors,kind:'Symbolic synthesis of verified placement'},
+   {paragraph:2,factors,kind:'Illustrative manifestation, not an observed event'},
+   {paragraph:3,factors,kind:'Symbolic tension and constructive expression'}
+  ],
+  summary:factors.join(' · ')+' — original symbolic interpretation of the placement, an illustrative manifestation, and a possible constructive expression.'
+ };
+}
+export function buildPlacementNarrative(fact,{verifiedHouse=false}={}){
+ const {body,sign}=fact??{};
+ const planet=planetThemes[body],index=signs.indexOf(sign),voice=planetSignVoice[body]?.[index];
+ if(!planet||!voice)return null;
+ const house=verifiedHouse&&Number.isInteger(fact.house)?houseThemes[fact.house-1]:null;
+ const expression=placementExpression[body][sign];
+ const split=voice.indexOf('. ');
+ const strength=split<0?voice:voice.slice(0,split+1);
+ const tension=split<0?'':voice.slice(split+2);
+ if(!house){
+  return [body+' in '+sign+' expresses '+planet[1]+'. '+strength,
+    'In everyday experience, you may '+expression+'.',
+    (tension+' '+constructive[body]).trim()];
+ }
+ const [hook,resolve]=actorArena[body][fact.house-1];
+ const scene=['At an unfamiliar threshold,','As you decide what is worth keeping,','In an ordinary exchange,','When domestic needs conflict,','As a new idea takes form,','When an ordinary task becomes difficult,','In a shared decision,','When something valuable is shared,','In an encounter with an unfamiliar perspective,','When others rely on your work,','As a collective goal takes shape,','Away from public expectations,'][fact.house-1];
+ // The sign supplies the actor's manner; the house gives that very action an arena.
+ // Avoid appending a generic sign definition or a house-wide concluding aphorism.
+ const opening=body+' in '+sign+' in your '+house[0]+' house '+hook+'. '+scene+' you may '+expression+'.';
+ const manifestation=houseExpression[body][fact.house-1];
+ return [opening,manifestation,tension+' '+signCounterweight[body][index]+' can help you '+resolve+'.'];
 }
