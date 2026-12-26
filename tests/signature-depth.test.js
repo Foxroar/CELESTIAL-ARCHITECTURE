@@ -122,7 +122,7 @@ test('a third or fourth stellar member changes active contributions and construc
  assert.notEqual(trio.alchemy,changed.alchemy);
  assert.notEqual(trio.alchemy,quartet.alchemy);
  for(const member of ['Sun','Moon','Mercury','Saturn']){
-  assert.match(quartet.gift,new RegExp(member+' '));
+  assert.ok(quartet.gift.includes('('+member+')'));
   assert.ok(quartet.alchemy.includes(placementExpression[member].Scorpio));
  }
  assert.doesNotMatch(trio.alchemy,/Saturn/);
@@ -147,6 +147,19 @@ test('cross and trine narratives reflect every participant and change when one m
  };
  const venus=make('Venus'),saturn=make('Saturn');
  assert.notEqual(venus.alchemy,saturn.alchemy);
- for(const member of ['Sun','Moon','Mars','Saturn'])assert.match(saturn.alchemy,new RegExp(member+' may'));
+ for(const member of ['Sun','Moon','Mars','Saturn'])assert.ok(saturn.alchemy.includes('('+member+')'));
  assert.doesNotMatch(saturn.alchemy,/Venus/);
+});
+
+test('a situated Grand Cross connects two verified house axes and cites the house facts it uses',()=>{
+ const base=[place('Sun','Aries',1),place('Moon','Cancer',4),place('Mars','Libra',7),place('Saturn','Capricorn',10),home(1,'Aries'),home(4,'Cancer'),home(7,'Libra'),home(10,'Capricorn')];
+ const edges=[edge('Sun','Mars','opposition'),edge('Moon','Saturn','opposition'),edge('Sun','Moon','square'),edge('Moon','Mars','square'),edge('Sun','Saturn','square'),edge('Saturn','Mars','square')];
+ const t=read([...base,...edges])[0];
+ assert.match(t.alchemy,/public responsibility.*home and family/);
+ assert.match(t.alchemy,/close partnership/);
+ for(const n of [1,4,7,10])assert.ok(t.evidenceReferences.includes('house-'+n));
+ assert.doesNotMatch(t.alchemy,/Sun may .*your|Mars may .*your/);
+ const noHouses=read([...base.filter(f=>f.kind!=='house'),...edges])[0];
+ assert.doesNotMatch(noHouses.alchemy,/public responsibility.*home and family/);
+ assert.ok(!noHouses.evidenceReferences.some(id=>id.startsWith('house-')));
 });

@@ -92,3 +92,13 @@ test('signature geometry exposes exact range, very close convention and overlapp
  const hidden=chartSignatureCards({birthTimeKnown:false,facts:[...extra,...detect(extra,false)]},null);
  assert.ok(hidden.every(c=>!c.geometry&&!c.aspects.length));
 });
+
+test('edge-level close indicator and adaptive precision agree across the 1 degree convention',()=>{
+ const facts=synthetic({Sun:0,Moon:91.004,Mercury:180,Venus:271});
+ const patterns=detect(facts);
+ const card=chartSignatureCards({birthTimeKnown:true,facts:[...facts,...patterns]},null).find(c=>c.type==='grand-cross');
+ assert.ok(card);
+ assert.ok(card.aspects.some(a=>a.includes('1.004° orb')&&!a.includes('Very close')));
+ assert.ok(card.aspects.some(a=>a.includes('Very close')));
+ assert.ok(card.aspects.every(a=>!a.includes('1.00° orb')||a.includes('Very close')));
+});

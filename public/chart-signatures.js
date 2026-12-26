@@ -1,5 +1,17 @@
 // Presentation-only: signatures originate in the calculated engine, never in prose.
-const orbText = orb => orb>0&&orb<.01 ? '<0.01°' : orb.toFixed(2)+'°';
+const orbText=orb=>{
+ if(orb>0&&orb<.01)return '<0.01°';
+ // Never present a rounded value of 1.00° on the opposite side of the
+ // actual <=1° edge convention. Add the precision required to distinguish it.
+ if(orb!==1&&orb.toFixed(2)==='1.00'){
+  for(let digits=3;digits<=12;digits++){
+   const shown=orb.toFixed(digits);
+   if(Number(shown)!==1)return shown+'°';
+  }
+  return String(orb)+'°';
+ }
+ return orb.toFixed(2)+'°';
+};
 const measured = fact => {
   const minutes=Number.isFinite(fact.degree) ? Math.floor(fact.degree*60) : null;
   return fact.label + (minutes===null?'':` · ${Math.floor(minutes/60)}°${String(minutes%60).padStart(2,'0')}′`) +
@@ -22,7 +34,7 @@ export function chartSignatureCards(chart,result) {
       const geometry=tight===null?null:(edges.length===1?'Measured orb '+orbText(tight):'Tightest orb '+orbText(tight)+' · widest '+orbText(wide))+
         (orbs.some(o=>o<=1)?' · Very close (≤1°) marks an individual measured edge under the app’s convention, not the significance of the person.':'');
       return [{id:f.id,type:f.type,title:f.label,criteria:f.criteria??'',members:points.map(measured),
-        aspects:edges.map(measured),geometry,memberIds:points.map(p=>p.id),edgeIds:edges.map(e=>e.id),
+        aspects:edges.map(edge=>measured(edge)+(edge.orb<=1?' · Very close':'')),geometry,memberIds:points.map(p=>p.id),edgeIds:edges.map(e=>e.id),
         house:exact?references.find(item=>item.kind==='house')?.label:null,
         theme:themes.find(t=>t.focusId===f.id)}];
     });
