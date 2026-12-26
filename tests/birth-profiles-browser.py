@@ -55,6 +55,14 @@ try:
    page.get_by_role('button',name='Open sample chart').tap()
    expect(page.locator('#natal-title')).to_have_text('Sample natal chart',timeout=15000)
    expect(page.locator('#chronosphere canvas')).to_be_visible()
+   # Reading selector immediately follows the wheel; export/help remain available below the chapter.
+   assert page.evaluate("""()=> {
+     const wheel=document.querySelector('#chronosphere canvas'),label=document.querySelector('label[for=chronosphere-point]'),panel=document.querySelector('#chronosphere-secondary');
+     return wheel.closest('figure').nextElementSibling===label.parentElement &&
+       label.parentElement.firstElementChild===label &&
+       !panel.open && panel.contains(document.querySelector('#chart-reading-action')) &&
+       label.getBoundingClientRect().top-wheel.getBoundingClientRect().bottom<70;
+   }""")
    expect(page.locator('#chart-save-birth-profile')).to_be_hidden()
    if w==390:
     wheel=page.locator('#chronosphere canvas').bounding_box()
@@ -63,6 +71,7 @@ try:
     assert wheel['height']>=200,wheel
     assert wheel['y']<page.locator('#chart-pattern').bounding_box()['y']
    if w==834:
+    page.locator('#chronosphere-secondary summary').tap()
     with page.expect_download() as download:
      page.get_by_role('button',name='Download Celestial Imprint (PNG)').tap()
     data=Path(download.value.path()).read_bytes()

@@ -6,7 +6,7 @@
   <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/instrument.css?v=wheel-reading-1">
+  <link rel="stylesheet" href="/instrument.css?v=clean-chart-1">
   <link rel="stylesheet" href="/personal-natal-portrait.css?v=4">
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
@@ -210,13 +210,7 @@
             </figcaption>
             <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
           </figure>
-          <div class="workspace-actions chronosphere-export-bar" id="chart-reading-action" hidden>
-            <a class="button primary" href="#natal-reading">Read / print report</a>
-            <button type="button" data-chronosphere-download>Download Celestial Imprint (PNG)</button>
-          </div>
           <div class="chronosphere-options">
-            <p id="natal-summary"></p>
-            <p class="chronosphere-instructions">Tap a planet once for its individual placement. Tap the same planet again to cycle through its measured aspects and patterns, then return to the placement. The wheel stays still. Choose Read detail to read the current selection, or select another chart detail directly.</p>
             <label for="chronosphere-point">Explore a chart detail</label>
             <select id="chronosphere-point" data-chronosphere-point></select>
             <button type="button" data-planet-next hidden></button>
@@ -231,7 +225,16 @@
             <div class="chronosphere-actions" data-chronosphere-controls>
               <button type="button" class="primary" data-chronosphere-play>Show next layer</button>
             </div>
-            <p class="chronosphere-note">The geometry uses your birth chart. The downloadable Celestial Imprint is an artistic 1200 × 1200 PNG image, not the written report or a PDF.</p>
+            <details class="chronosphere-secondary" id="chronosphere-secondary">
+              <summary>Chart files &amp; help</summary>
+              <div class="workspace-actions chronosphere-export-bar" id="chart-reading-action" hidden>
+                <a class="button primary" href="#natal-reading">Read / print report</a>
+                <button type="button" data-chronosphere-download>Download Celestial Imprint (PNG)</button>
+              </div>
+                <p id="natal-summary"></p>
+                <p class="chronosphere-instructions">Tap a planet once for its individual placement. Tap the same planet again to cycle through its measured aspects and patterns, then return to the placement. The wheel stays still. Choose Read detail to read the current selection, or select another chart detail directly.</p>
+                <p class="chronosphere-note">The geometry uses your birth chart. The downloadable Celestial Imprint is an artistic 1200 × 1200 PNG image, not the written report or a PDF.</p>
+            </details>
           </div>
         </div>
       </section>
