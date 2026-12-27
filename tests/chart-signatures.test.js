@@ -75,3 +75,30 @@ test('Chart and Portrait both mount signature cards, preserving measured-fact an
  assert.match(app,/renderChartSignatures\(\{root:patternPanel, chart, result, openChartReading, traceChartFact\}\)/);
  assert.match(portrait,/renderChartSignatures\(\{root:signatures,chart,result,openChartReading,traceChartFact\}\)/);
 });
+
+test('signature geometry exposes exact range, very close convention and overlapping measured evidence',()=>{
+ const facts=synthetic({Sun:0,Moon:90.004,Mercury:180,Venus:274});
+ const patterns=detect(facts);
+ const card=chartSignatureCards({birthTimeKnown:true,facts:[...facts,...patterns]},null).find(c=>c.type==='grand-cross');
+ assert.ok(card);
+ assert.match(card.geometry,/Tightest orb 0\.00° · widest 4\.00°/);
+ assert.ok(card.aspects.some(a=>a.includes('<0.01° orb')));
+ assert.match(card.geometry,/Very close/);
+ const extra=synthetic({Sun:0,Moon:2,Mercury:15,Venus:120,Mars:240});
+ const shared=detect(extra);
+ const cards=chartSignatureCards({birthTimeKnown:true,facts:[...extra,...shared]},null);
+ assert.ok(cards.some(c=>c.overlap.length>0));
+ assert.ok(cards.some(c=>c.type==='sign-cluster'&&c.aspects.some(a=>a.includes('conjunction'))));
+ const hidden=chartSignatureCards({birthTimeKnown:false,facts:[...extra,...detect(extra,false)]},null);
+ assert.ok(hidden.every(c=>!c.geometry&&!c.aspects.length));
+});
+
+test('edge-level close indicator and adaptive precision agree across the 1 degree convention',()=>{
+ const facts=synthetic({Sun:0,Moon:91.004,Mercury:180,Venus:271});
+ const patterns=detect(facts);
+ const card=chartSignatureCards({birthTimeKnown:true,facts:[...facts,...patterns]},null).find(c=>c.type==='grand-cross');
+ assert.ok(card);
+ assert.ok(card.aspects.some(a=>a.includes('1.004° orb')&&!a.includes('Very close')));
+ assert.ok(card.aspects.some(a=>a.includes('Very close')));
+ assert.ok(card.aspects.every(a=>!a.includes('1.00° orb')||a.includes('Very close')));
+});

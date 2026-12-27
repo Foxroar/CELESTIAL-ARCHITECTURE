@@ -1,3 +1,4 @@
+import { measuredAspectNarrativeFromReading } from './aspect-narrative.js';
 // Pure presentation helpers shared by the Compass, natal reading and Convergence.
 export function developmentSections(theme, perspective) {
   const dimensions = {
@@ -105,6 +106,8 @@ const compassApplications = {
 };
 
 export function compassNarrative(theme, reading) {
+  const aspect=measuredAspectNarrativeFromReading(theme,reading);
+  if(aspect)return [aspect.paragraphs[0]+' '+aspect.paragraphs[1],aspect.shadow,aspect.context+' '+aspect.integration];
   const paragraphs = connectedCompassReading(theme, reading);
   const selected = reading.sourceReferences.find(({ id }) => id === theme.focusId);
   const bodies = selected?.bodies ?? (selected?.body ? [selected.body] : []);

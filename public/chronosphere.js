@@ -625,8 +625,12 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
           : degrees(inspected.degree) + ' in ' + inspected.sign + (inspected.house ? ' · House ' + inspected.house : ' · House unavailable');
         append(detail, 'p', measured).className = 'eyebrow';
       }
-      append(detail, 'p', article.intro);
-      for (const { title, items } of article.sections) {
+      if(inspected.kind==='aspect'&&article.narrativeEvidence)append(detail,'p','Measured '+inspected.type+' · '+article.narrativeEvidence.orb+' orb').className='eyebrow';
+      if((placementSelected||inspected.kind==='aspect')&&article.narrative){
+        for(const paragraph of article.narrative) append(detail,'p',paragraph).className=inspected.kind==='aspect'?'aspect-narrative':'placement-narrative';
+      }else{
+        append(detail,'p',article.intro);
+        for (const { title, items } of article.sections) {
         append(detail, 'h5', title);
         const list = append(detail, 'ul', '');
         for (const [label, text] of items) {
@@ -635,10 +639,23 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
           item.append(text);
         }
       }
+      }
       const evidence = append(detail, 'details', '');
       append(evidence, 'summary', 'From your chart');
       append(evidence, 'p', description);
-      if(inspected.kind==='aspect')evidence.open=true;
+      if((placementSelected||inspected.kind==='aspect')&&article.narrativeEvidence){
+        append(evidence,'p',article.narrativeEvidence.summary);
+        if(article.narrativeEvidence.convention)append(evidence,'p',article.narrativeEvidence.convention);
+      }
+      if((placementSelected||inspected.kind==='aspect')&&article.conventionSource){
+        const source=append(evidence,'p','');
+        const link=append(source,'a',article.conventionSource.label);
+        link.href=article.conventionSource.url;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        source.append(' — '+article.conventionSource.description);
+      }
+      if(inspected.kind==='aspect'&&!article.narrative)evidence.open=true;
     } else {
       append(detail, 'p', description);
       if (inspected && direct) {

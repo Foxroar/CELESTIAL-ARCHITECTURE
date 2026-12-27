@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { measuredAspectNarrativeFromReading } from '../public/aspect-narrative.js';
 import assert from 'node:assert/strict';
 import { compassInscription, compassStudy, compassEvidence } from '../public/compass-study.js';
 import { calculateNatalChart } from '../lib/natal-chart.js';
@@ -11,8 +12,15 @@ test('each natal focus exposes connected strengths, challenges and integration w
   for (const theme of reading.themes) {
     const study = compassStudy(theme, reading);
     assert.deepEqual(study.groups.map(({ id }) => id), ['strength', 'shadow', 'integration']);
-    for (const group of study.groups) assert.ok(group.narrative.length + group.items.map(({ text }) => text).join(' ').length > 200, theme.title);
-    assert.ok(study.groups[1].narrative.length > 100);
+    const aspect=measuredAspectNarrativeFromReading(theme,reading);
+    if(aspect){
+      assert.deepEqual(study.groups.map(g=>g.narrative),[aspect.paragraphs[0]+' '+aspect.paragraphs[1],aspect.shadow,aspect.context+' '+aspect.integration]);
+      assert.ok(study.groups.every(g=>g.items.length===0));
+      assert.equal(study.foundations.length,0);
+    }else{
+      for (const group of study.groups) assert.ok(group.narrative.length + group.items.map(({ text }) => text).join(' ').length > 200, theme.title);
+      assert.ok(study.groups[1].narrative.length > 100);
+    }
     assert.ok(!JSON.stringify(study).includes('undefined'));
   }
   const a = reading.themes.find(({ focusId }) => focusId === 'aspect-mercury-saturn');
