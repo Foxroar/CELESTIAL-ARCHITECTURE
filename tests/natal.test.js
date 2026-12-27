@@ -338,7 +338,7 @@ test('talent hypotheses cite available chart evidence and lead to a trial and re
   const axis = byId.get(growth.focusId);
   assert.ok(axis.northConjunctions[0].orb < 1.1);
   assert.ok(growth.evidenceReferences.includes('placement-moon'));
-  assert.match(growth.revelation, /Moon is conjunct the North Node/);
+  assert.match(growth.gift, /Moon is conjunct the North Node/);
 });
 
 test('an untimed talent study offers stable placements without nodes or unsupported aspects', async () => {

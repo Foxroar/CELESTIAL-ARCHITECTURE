@@ -3,14 +3,13 @@ import { buildConnectedNarrative } from './connected-narrative.js';
 // Report presentation uses only the existing calculated chart and reviewed themes.
 // No new astrological claims, no third-party report text, no network requests.
 import { placementExpression, houseExpression } from './placement-expression.js';
-import { signDefinitions } from './placement-definitions.js';
 import { pointReading } from './point-reading.js';
 import { buildPlacementNarrative, placementNarrativeEvidence, placementConventionSource } from './placement-narrative.js';
 
 const bodies = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-const glyphs = { Ascendant:'↑', Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇', 'North Node':'☊' };
+const glyphs = { Ascendant:'↑', Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇', 'North Node / South Node':'☊', Midheaven:'MC' };
 const signGlyphs = { Aries:'♈', Taurus:'♉', Gemini:'♊', Cancer:'♋', Leo:'♌', Virgo:'♍', Libra:'♎', Scorpio:'♏', Sagittarius:'♐', Capricorn:'♑', Aquarius:'♒', Pisces:'♓' };
-const headings = {Ascendant:'Meeting the world', Sun:'Direction and purpose', Moon:'Emotional needs', Mercury:'Thought and communication', Venus:'Values and relationships', Mars:'Action and boundaries', Jupiter:'Growth and possibility', Saturn:'Responsibility and structure', Uranus:'Change and independence', Neptune:'Imagination and discernment', Pluto:'Renewal and choice', 'North Node':'A direction to explore'};
+const headings = {Ascendant:'Meeting the world', Sun:'Direction and purpose', Moon:'Emotional needs', Mercury:'Thought and communication', Venus:'Values and relationships', Mars:'Action and boundaries', Jupiter:'Growth and possibility', Saturn:'Responsibility and structure', Uranus:'Change and independence', Neptune:'Imagination and discernment', Pluto:'Renewal and choice', 'North Node / South Node':'One axis, two approaches', Midheaven:'Visible responsibility'};
 const fmtDegree = value => {
   if (!Number.isFinite(value)) return '';
   const totalMinutes=Math.floor(value*60);
@@ -23,9 +22,6 @@ const houseAreas = ['first impressions and personal direction','money, possessio
 function explainSign(name, point, theme) {
   const expression=placementExpression[name]?.[point.sign];
   if(expression) return `${name} symbolizes ${plainRoles[name]}. In ${point.sign}, you may ${expression}.`;
-  const style=signDefinitions[point.sign]?.[1];
-  if(name==='Ascendant' && style) return `Your Ascendant (Rising Sign) symbolizes how you meet the world and approach a new situation. In ${point.sign}, the symbolic emphasis is on ${style}.`;
-  if(name==='North Node' && style) return `The mean North Node is traditionally a symbolic direction for growth, not a prediction. In ${point.sign}, the symbolic emphasis is on ${style}.`;
   return theme.revelation;
 }
 
@@ -47,14 +43,18 @@ export function buildPersonalNatalPortrait(chart, result) {
   const factMap = new Map(facts.map(fact => [fact.id, fact]));
   const model={placements:facts.filter(fact=>fact.kind==='placement'),aspects:facts.filter(fact=>fact.kind==='aspect')};
   const list = [];
-  const asc = exact && facts.find(fact => fact.id === 'ascendant' && fact.kind === 'angle');
-  if (asc) list.push({name:'Ascendant', fact:asc, point:asc});
+  if (exact) {
+    for (const [id, name] of [['ascendant', 'Ascendant'], ['midheaven', 'Midheaven']]) {
+      const fact = facts.find(item => item.id === id && item.kind === 'angle');
+      if (fact) list.push({ name, fact, point: fact });
+    }
+  }
   for (const name of bodies) {
     const fact = facts.find(fact => fact.kind === 'placement' && fact.body === name);
     if (fact) list.push({name, fact, point:fact});
   }
   const axis = exact && facts.find(fact => fact.id === 'mean-lunar-node-axis' && fact.kind === 'node-axis');
-  if (axis?.north) list.push({name:'North Node', fact:axis, point:axis.north});
+  if (axis?.north) list.push({name:'North Node / South Node', fact:axis, point:axis.north});
 
   const chapters = list.flatMap(({name, fact, point}) => {
     const theme = findTheme(fact.id);
@@ -64,13 +64,14 @@ export function buildPersonalNatalPortrait(chart, result) {
     const aspectTheme = related && findTheme(related.id);
     const house=exact && chart.houseSystem && point.house ? point.house : null;
     const verifiedHouse=!!house&&facts.some(h=>h.kind==='house'&&h.id==='house-'+house);
-    const narrative=bodies.includes(name)?buildPlacementNarrative({...point,house},{verifiedHouse}):null;
-    const narrativeEvidence=narrative?placementNarrativeEvidence({...point,house},{verifiedHouse}):null;
+    const axisDetail = theme.axisEvidence && pointReading(fact, model, [], theme);
+    const narrative = axisDetail?.narrative ?? (bodies.includes(name) ? buildPlacementNarrative({...point,house},{verifiedHouse}) : null);
+    const narrativeEvidence = axisDetail?.narrativeEvidence ?? (narrative ? placementNarrativeEvidence({...point,house},{verifiedHouse}) : null);
     const plainAspect=related&&aspectTheme?pointReading(related,model,facts.filter(f=>f.kind==='house'),aspectTheme):null;
     const sourceIds = [...new Set([...theme.evidenceReferences, ...(aspectTheme?.evidenceReferences ?? [])])];
     return [{
       id:fact.id, name, glyph:glyphs[name], subtitle:headings[name], sign:point.sign, signGlyph:signGlyphs[point.sign],
-      degree:exact ? fmtDegree(point.degree) : '', house,
+      degree:exact ? fmtDegree(point.degree) : '', house, axis: !!axisDetail,
       overview:explainSign(name,point,theme), houseText:explainHouse(name,house), narrative, narrativeEvidence,
       opportunity:combine(theme.gift, theme.shadow),
       aspect:related ? {id:related.id, label:related.label, orb:related.orb.toFixed(2)+'°', text:plainAspect?.intro??aspectTheme.revelation,narrative:plainAspect?.narrative??null,evidence:plainAspect?.narrativeEvidence??null,practice:aspectTheme.alchemy} : null,
@@ -78,7 +79,7 @@ export function buildPersonalNatalPortrait(chart, result) {
       evidence:[...sourceIds.flatMap(id => {
         const source=sourceMap.get(id);
         return source ? [{id,label:factMap.get(id)?.label ?? source.label,description:source.kind==='symbolism'?source.description:'',url:source.url}] : [];
-      }),...(narrative?[placementConventionSource]:[])],
+      }),...(narrative&&!axisDetail?[placementConventionSource]:[])],
       theme,
     }];
   });
@@ -181,10 +182,11 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     const head=el('header',null,'portrait-chapter-heading');
     const label=el('div');const title=el('h5');const glyph=el('span',chapter.glyph,'portrait-planet-glyph');glyph.setAttribute('aria-hidden','true');
     title.append(glyph,doc.createTextNode(chapter.name));label.append(title,el('p',chapter.subtitle,'portrait-chapter-subtitle'));
-    const position=el('p',combine(chapter.signGlyph,chapter.sign,chapter.degree,chapter.house?'· House '+chapter.house:''),'portrait-position');
+    const position=el('p', chapter.id==='mean-lunar-node-axis' ? 'Mean lunar nodes' :
+      combine(chapter.signGlyph,chapter.sign,chapter.degree,chapter.house?'· House '+chapter.house:''),'portrait-position');
     head.append(label,position);section.append(head);
     if(chapter.narrative){
-      section.append(...chapter.narrative.map(paragraph=>el('p',paragraph,'placement-narrative')));
+      section.append(...chapter.narrative.map(paragraph=>el('p',paragraph,chapter.axis ? 'axis-narrative' : 'placement-narrative')));
     }else{
       section.append(el('h6',chapter.name+' in '+chapter.sign,'portrait-section-label'),el('p',chapter.overview));
       if(chapter.houseText) section.append(el('h6',chapter.name+' in House '+chapter.house,'portrait-section-label'),el('p',chapter.houseText));
@@ -208,10 +210,13 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
       if(source.url){const a=el('a',source.label);a.href=source.url;li.append(a);}else li.append(doc.createTextNode(source.label));
       if(source.description)li.append(doc.createTextNode(' — '+source.description));list.append(li);
     }
-    if(chapter.narrativeEvidence)details.append(el('p',chapter.narrativeEvidence.summary),el('p',chapter.narrativeEvidence.convention));
+    if (chapter.narrativeEvidence) {
+      details.append(el('p', chapter.narrativeEvidence.summary));
+      if (chapter.narrativeEvidence.convention) details.append(el('p', chapter.narrativeEvidence.convention));
+    }
     details.append(list);
-    if(traceChartFact&&chapter.name!=='North Node')details.append(traceChartFact(chapter.id,'Trace this placement in the Chronosphere'));
-    if(openChartReading)details.append(openChartReading(chapter.theme,'Explore this placement in the Compass'));
+    if(traceChartFact)details.append(traceChartFact(chapter.id, chapter.axis ? 'Trace this point in the Chronosphere' : 'Trace this placement in the Chronosphere'));
+    if(openChartReading)details.append(openChartReading(chapter.theme, chapter.axis ? 'Explore in the Compass' : 'Explore this placement in the Compass'));
     section.append(details);root.append(section);
   }
   // Keep the reading informative. These existing practices are optional and
@@ -226,7 +231,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   };
   if(report.connectedNarrative)appendPractice('One reversible experiment',report.connectedNarrative.integration);
   else appendPractice('One possible thread',report.signature?.second);
-  for(const chapter of report.chapters)appendPractice(chapter.name,chapter.approach,chapter.reflection,chapter.aspect?.practice);
+  for(const chapter of report.chapters)if(!chapter.axis)appendPractice(chapter.name,chapter.approach,chapter.reflection,chapter.aspect?.practice);
   const garden=el('a','Continue in the Garden');garden.href='#garden';reflection.append(garden);
   root.append(reflection);
   const about=el('details',null,'portrait-evidence portrait-about-reading');
