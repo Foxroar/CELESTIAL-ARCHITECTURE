@@ -89,6 +89,7 @@ try:
     doc=Path(report.value.path()).read_text()
     assert '<!doctype html>' in doc and 'Personal Natal Portrait' in doc and 'Chart Signatures' in doc and 'North Node' in doc
     assert doc.count('class="placement-narrative"')==30 and 'Christian Astrology (1647)' in doc
+    assert doc.count('class="axis-narrative"')==12
     assert 'class="aspect-narrative"' in doc
     assert '<script' not in doc and 'Download report (HTML)' not in doc
     # Use the actual print-button handler; replace the OS print dialog only in this test.

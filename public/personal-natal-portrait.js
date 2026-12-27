@@ -186,7 +186,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
       combine(chapter.signGlyph,chapter.sign,chapter.degree,chapter.house?'· House '+chapter.house:''),'portrait-position');
     head.append(label,position);section.append(head);
     if(chapter.narrative){
-      section.append(...chapter.narrative.map(paragraph=>el('p',paragraph,'placement-narrative')));
+      section.append(...chapter.narrative.map(paragraph=>el('p',paragraph,chapter.axis ? 'axis-narrative' : 'placement-narrative')));
     }else{
       section.append(el('h6',chapter.name+' in '+chapter.sign,'portrait-section-label'),el('p',chapter.overview));
       if(chapter.houseText) section.append(el('h6',chapter.name+' in House '+chapter.house,'portrait-section-label'),el('p',chapter.houseText));
