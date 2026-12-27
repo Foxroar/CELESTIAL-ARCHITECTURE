@@ -3,7 +3,7 @@ import { learningTracks } from './learning-lessons.js';
 const progressKey = 'celestial-architecture-learn-v1';
 const lessonIds = new Set(learningTracks.flatMap(({ lessons }) => lessons.map(({ id }) => id)));
 
-export function mountLearning(root) {
+export function mountLearning(root, { renderNodeBridge, leaveNodeLesson } = {}) {
   const doc = root.ownerDocument;
   const tracks = root.querySelector('[data-learn-tracks]');
   const list = root.querySelector('[data-learn-lessons]');
@@ -11,6 +11,7 @@ export function mountLearning(root) {
   const progress = root.querySelector('[data-learn-progress]');
   let activeTrack = learningTracks[0];
   let activeLesson;
+  let nodeBridge;
   const complete = new Set();
   let storageAvailable = true;
 
@@ -64,7 +65,9 @@ export function mountLearning(root) {
   }
 
   function openLesson(lesson, { focus = true } = {}) {
+    if (activeLesson?.id === 'growth-axis' && lesson.id !== activeLesson.id) leaveNodeLesson?.();
     activeLesson = lesson;
+    nodeBridge = null;
     renderMenu();
     const title = element('h3', lesson.title, { tabindex: '-1' });
     const practice = element('section', undefined, { class: 'learn-practice' });
@@ -105,8 +108,16 @@ export function mountLearning(root) {
     });
     form.addEventListener('change', () => { feedback.textContent = ''; });
 
-    content.replaceChildren(title, element('p', lesson.concept), element('h4', 'Worked example'),
-      element('p', lesson.example), practice, form);
+    if (lesson.id === 'growth-axis') {
+      nodeBridge = element('div');
+      renderNodeBridge?.(nodeBridge);
+      content.replaceChildren(title, element('h4', 'Calculated axis'), element('p', lesson.concept),
+        element('h4', 'Symbolic tradition'), element('p', lesson.practice),
+        element('h4', 'Fictional contrast'), element('p', lesson.example), nodeBridge, form);
+    } else {
+      content.replaceChildren(title, element('p', lesson.concept), element('h4', 'Worked example'),
+        element('p', lesson.example), practice, form);
+    }
     if (focus) {
       title.focus();
       title.scrollIntoView?.({ block: 'nearest' });
@@ -125,4 +136,13 @@ export function mountLearning(root) {
     tracks.append(button);
   }
   openLesson(startingLesson(activeTrack), { focus: false });
+  return {
+    openNodeLesson() {
+      activeTrack = learningTracks.find(track => track.lessons.some(lesson => lesson.id === 'growth-axis'));
+      openLesson(activeTrack.lessons.find(lesson => lesson.id === 'growth-axis'));
+    },
+    refreshNodeBridge() {
+      if (nodeBridge) renderNodeBridge?.(nodeBridge);
+    },
+  };
 }

@@ -61,6 +61,34 @@ try:
    page.get_by_role('button',name='Open sample chart').tap()
    expect(page.locator('#natal-title')).to_have_text('Sample natal chart',timeout=15000)
    expect(page.locator('#chronosphere canvas')).to_be_visible()
+   def node_trip(container, keyboard=False):
+    lesson=container.get_by_role('button',name='Learn about Mean Lunar Nodes')
+    lesson.evaluate("(el)=>{el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}")
+    scroll=page.locator('#content').evaluate('(el)=>el.scrollTop')
+    previous_url=page.url
+    progress=page.evaluate("localStorage.getItem('celestial-architecture-learn-v1')")
+    def activate(control):
+     if keyboard: control.focus();control.press('Enter')
+     else: control.tap()
+    activate(lesson)
+    learn=page.locator('#learn-lesson')
+    expect(learn.get_by_role('heading',name='Mean Lunar Nodes')).to_be_focused()
+    expect(learn.get_by_role('heading',name='Fictional contrast')).to_be_visible()
+    ends=learn.locator('p').filter(has_text=re.compile('^[☊☋] ')).all_text_contents()
+    assert len(ends)==2
+    activate(learn.get_by_role('button',name='Find this in my chart'))
+    expect(page.locator('#chronosphere-point')).to_have_value('mean-lunar-node-axis')
+    plaque=page.locator('[data-chronosphere-selection]')
+    for end in ends: expect(plaque).to_contain_text(end.split(' · ')[0])
+    expect(page.locator('[data-chronosphere-open-detail]')).to_be_focused()
+    activate(page.locator('#return-to-chart-reading'))
+    expect(lesson).to_be_focused()
+    assert page.url==previous_url
+    assert abs(page.locator('#content').evaluate('(el)=>el.scrollTop')-scroll)<=2
+    assert page.evaluate("localStorage.getItem('celestial-architecture-learn-v1')")==progress
+   page.get_by_role('link',name='Reading',exact=True).tap()
+   node_trip(page.locator('#personal-natal-portrait'), keyboard=w==834)
+   page.get_by_role('link',name='Chart',exact=True).tap()
    # Reading selector immediately follows the wheel; export/help remain available below the chapter.
    assert page.evaluate("""()=> {
      const wheel=document.querySelector('#chronosphere canvas'),label=document.querySelector('label[for=chronosphere-point]'),panel=document.querySelector('#chronosphere-secondary');
@@ -280,6 +308,12 @@ try:
     assert page.locator('#compass-focus option[value="'+axis_id+'"]').count()==0
     assert page.locator('#chronosphere-point option[value="'+axis_id+'"]').count()==0
    if w==834: assert all(name not in unknown_doc for name in ['North Node / South Node','Descendant','Imum Coeli'])
+   page.get_by_role('link',name='Learn',exact=True).tap()
+   page.locator('[data-track="advanced"]').tap()
+   page.get_by_role('button',name='Mean Lunar Nodes',exact=True).tap()
+   expect(page.locator('#learn-lesson')).to_contain_text('known birth time')
+   assert page.locator('#learn [data-find-node], #learn .node-lesson-link').count()==0
+   assert not re.search('[☊☋] (North|South) Node in ',page.locator('#learn-lesson').inner_text())
    # Reload and edit prefilled inputs with no chart request.
    page.goto(origin)
    page.reload()
@@ -425,6 +459,11 @@ try:
      page.locator(f'[data-compass-select="{state}"]').tap()
      expect(compass.locator('#compass-'+state+' .compass-reading-paragraph')).to_have_text(copy)
     if w==834: assert all(copy in unescape(known_doc) for copy in paragraphs)
+    if axis_id=='mean-lunar-node-axis':
+     node_trip(compass, keyboard=w==1194)
+     expect(page.locator('#compass-focus')).to_have_value(axis_id)
+     expect(page.locator('[data-compass-select="integration"]')).to_have_attribute('aria-pressed','true')
+     expect(compass.locator('#compass-integration .compass-reading-paragraph')).to_have_text(theme['alchemy'])
     if axis_id in ['descendant','imum-coeli']:
      compass.get_by_role('link',name='Reflect in The Garden').tap()
      expect(page.locator('#garden-compass-practice')).to_contain_text(theme['reflection'])
@@ -450,6 +489,12 @@ try:
    leading_id=page.locator('#chronosphere-point optgroup[label="Chart patterns"] option').first.get_attribute('value')
    page.locator('#chronosphere-point').select_option(leading_id)
    expect(page.locator('#chronosphere-point')).to_have_value(leading_id)
+   # Leave an active lesson trip on the wheel, then change profiles below.
+   page.get_by_role('link',name='Reading',exact=True).tap()
+   page.locator('#personal-natal-portrait .node-lesson-link').tap()
+   page.locator('#learn [data-find-node]').tap()
+   expect(page.locator('#return-to-chart-reading')).to_be_visible()
+   page.locator('#chronosphere-point').select_option(leading_id)
    original_wheel=page.locator('#chronosphere canvas').evaluate('(c)=>c.toDataURL()')
    page.get_by_role('button',name='Saved profiles',exact=True).tap()
    hold_b=True
@@ -464,6 +509,8 @@ try:
    expect(page.locator('#personal-natal-portrait')).to_be_hidden()
    expect(page.locator('#chart-pattern')).to_be_hidden()
    assert page.locator('#personal-natal-portrait').inner_text()==''
+   assert page.locator('#learn [data-find-node]').count()==0
+   assert not re.search('[☊☋] (North|South) Node in ',page.locator('#learn-lesson').text_content())
    assert sum(x.get('date')==B and not x.get('review') for x in calls)==before_b+1
    before_a=sum(x.get('date')==A and not x.get('review') for x in calls)
    page.get_by_role('button',name='Load and open chart: Synthetic A').tap()

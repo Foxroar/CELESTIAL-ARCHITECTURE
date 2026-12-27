@@ -104,11 +104,10 @@ export const learningTracks = [
         },
       },
       {
-        id: 'growth-axis', title: 'Use the growth axis as a hypothesis',
-        concept: 'The lunar nodes are the intersections of the Moon’s orbit and the ecliptic. Mean nodes smooth short-term variations. In the app the North and South nodes are opposite points. The growth reading uses those points as two symbolic approaches, optionally adding a close North Node conjunction.',
-        example: 'A reading might frame the South Node as an existing way to approach a project and the North Node as a different approach to try. Check whether the proposed change helps in a real task before making it part of your routine.',
-        practice: 'With a known-time sample, open Mean lunar nodes and then Growth direction in the reading. Name the two symbolic approaches and design a one-step comparison that could prove your first idea wrong.',
-        link: ['Open the growth reading', '#natal-reading'],
+        id: 'growth-axis', title: 'Mean Lunar Nodes',
+        concept: 'The Moon’s orbit crosses the ecliptic going north at one node and south at the other. The mean calculation smooths short-term variation. The two points sit 180° apart and form one axis.',
+        example: 'Imagine two fictional teammates facing the same disputed rule. With the South Node in Libra and North Node in Aries, one might listen carefully to both sides, then put forward a proposal of their own. With the axis reversed, the other might have a proposal ready and discover what changes when a teammate gets to amend it. Neither has to give up the skill they started with.',
+        practice: 'In this symbolic tradition, the South Node can represent a familiar approach. The North Node can suggest a complementary response to explore. Your experience determines whether that contrast is meaningful to you.',
         check: {
           prompt: 'What would strengthen a growth-axis reading?',
           choices: ['An observed result after testing one change in a real situation.', 'A promise that the North Node guarantees success.', 'Adding an uncalculated conjunction to make the reading persuasive.'],

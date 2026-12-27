@@ -1,3 +1,4 @@
+import { nodeAxisId, nodeLearningEvidence } from './node-learning.js';
 import { renderChartSignatures } from './chart-signatures.js';
 import { developmentSections, practiceOptions } from './reading-practice.js';
 import { compassInscription, compassStudy } from './compass-study.js';
@@ -38,6 +39,84 @@ const routes = {
 };
 let activeRoute;
 let readingOrigin;
+let nodeEvidence;
+let nodeOrigin;
+let learning;
+
+function syncChartReturn() {
+  const button = $('#return-to-chart-reading');
+  const fromLesson = nodeOrigin?.route === '#learn';
+  button.textContent = fromLesson ? 'Return to Mean Lunar Nodes' : 'Return to this reading';
+  button.hidden = !(nodeOrigin || readingOrigin);
+}
+
+function clearNodeOrigin() {
+  nodeOrigin = undefined;
+  syncChartReturn();
+}
+
+function captureNodeOrigin(control) {
+  nodeOrigin = { control, route: activeRoute, scroll: viewport.scrollTop, perspective, evidence: nodeEvidence };
+  syncChartReturn();
+}
+
+function restoreNodeOrigin() {
+  const origin = nodeOrigin;
+  clearNodeOrigin();
+  if (!origin || origin.evidence !== nodeEvidence) return;
+  navigateWorkspace(origin.route);
+  if (origin.route === '#forge') {
+    if (compassFocus.value !== nodeAxisId) selectCompassFocus(nodeAxisId);
+    setCompassPerspective(origin.perspective);
+  }
+  if (['#chronosphere', '#natal-chart'].includes(origin.route) && $('#chronosphere-point').value !== nodeAxisId) {
+    inspectChartFact(nodeAxisId);
+  }
+  const control = origin.control.isConnected ? origin.control :
+    origin.route === '#learn' ? $('#learn [data-find-node]') :
+    origin.route === '#forge' ? $('#theme .node-lesson-link') : $('#chronosphere .node-lesson-link');
+  control?.focus({ preventScroll: true });
+  viewport.scrollTop = origin.scroll;
+}
+
+function nodeLessonEntry() {
+  const button = element('button', 'Learn about Mean Lunar Nodes', { type: 'button', class: 'node-lesson-link' });
+  button.addEventListener('click', () => {
+    captureNodeOrigin(button);
+    navigateWorkspace('#learn');
+    learning.openNodeLesson();
+  });
+  return button;
+}
+
+function renderNodeBridge(root) {
+  root.replaceChildren();
+  const evidence = nodeEvidence;
+  if (!evidence) {
+    root.append(element('p', 'A chart with a known birth time and a calculated node axis is needed to trace this lesson.'));
+    return;
+  }
+  const find = element('button', 'Find this in my chart', { type: 'button', 'data-find-node': '' });
+  find.addEventListener('click', () => {
+    const menu = $('#chronosphere-point');
+    if (nodeEvidence !== evidence || !Array.from(menu.options).some(option => option.value === evidence.id)) return;
+    if (!nodeOrigin) captureNodeOrigin(find);
+    inspectChartFact(evidence.id);
+    navigateWorkspace('#chronosphere');
+    const plaque = $('[data-chronosphere-open-detail]');
+    plaque.focus({ preventScroll: true });
+    plaque.scrollIntoView({ block: 'nearest' });
+  });
+  const actions = element('div', undefined, { class: 'workspace-actions' });
+  actions.append(find);
+  if (nodeOrigin && nodeOrigin.route !== '#learn') {
+    const back = element('button', 'Return to this reading', { type: 'button' });
+    back.addEventListener('click', restoreNodeOrigin);
+    actions.append(back);
+  }
+  root.append(element('h4', natalCompass?.example ? 'Calculated sample axis' : 'Your calculated axis'),
+    ...evidence.endpoints.map(text => element('p', text)), actions);
+}
 function clearReadingOrigin(){ readingOrigin=undefined; $('#return-to-chart-reading').hidden=true; $('#compass-return-reading')?.remove(); }
 function rememberReadingOrigin(link){
   if(!['#natal-reading','#natal-placements'].includes(activeRoute))return;
@@ -50,7 +129,7 @@ function returnToReading(){
   navigateWorkspace('#natal-reading');
   origin.scrollIntoView({block:'center'}); origin.focus({preventScroll:true});
 }
-$('#return-to-chart-reading').addEventListener('click',returnToReading);
+$('#return-to-chart-reading').addEventListener('click', () => nodeOrigin ? restoreNodeOrigin() : returnToReading());
 
 function showWorkspace(hash, { focus = true } = {}) {
   let route = Object.hasOwn(routes, hash) ? hash : '#natal-chart';
@@ -61,8 +140,10 @@ function showWorkspace(hash, { focus = true } = {}) {
   if (['#birth-details','#convergence-birth'].includes(activeRoute) && route !== activeRoute) cancelBirthRequest();
   setSecondProfileMode(route === '#convergence-birth');
   const [workspace, heading] = routes[route];
+  if (nodeOrigin && !['#learn', '#chronosphere'].includes(route)) clearNodeOrigin();
   if (activeRoute !== route) viewport.scrollTop = 0;
   activeRoute = route;
+  if (route === '#learn' && nodeOrigin?.route !== '#learn') learning?.refreshNodeBridge();
   viewport.dataset.view = route.slice(1);
   instrument.dataset.view = viewport.dataset.view;
   for (const panel of workspacePanels) panel.hidden = panel.dataset.workspace !== workspace;
@@ -223,7 +304,9 @@ function renderCompass() {
       facts.append(item);
     }
     details.append(facts);
+    if (theme.focusId === nodeAxisId && nodeEvidence) details.append(element('h5', 'Calculated axis'));
     if (study.convention) details.append(element('p', study.convention));
+    if (theme.focusId === nodeAxisId && nodeEvidence) details.append(element('h5', 'Symbolic tradition'), element('p', nodeEvidence.convention));
   }
   for (const source of [...reading.sourceReferences.filter((item) =>
     theme.evidenceReferences.includes(item.id) && (!study.personal || item.kind !== 'calculated')), ...study.sources]) {
@@ -263,6 +346,7 @@ function renderCompass() {
     element('h3', theme.title), ...(study.personal ? [] : [element('p', theme.revelation, { class: 'compass-chart-detail' })]),
     element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.', { class: 'compass-symbolic-note' }),
     ...sections, ...(study.foundations.length ? [foundations] : []),
+    ...(theme.focusId === nodeAxisId ? [nodeLessonEntry()] : []),
     ...(study.personal ? [details, gardenLink] : [optionalPractice, details]),
   );
   if(readingOrigin?.isConnected){const back=element('button','Return to this reading',{type:'button',id:'compass-return-reading'});back.addEventListener('click',returnToReading);themePanel.prepend(back);}
@@ -796,6 +880,9 @@ function cancelBirthRequest() {
 }
 
 function clearChart() {
+  nodeEvidence = null;
+  clearNodeOrigin();
+  learning?.refreshNodeBridge();
   clearReadingOrigin();
   $('#chart-reflection-tools').hidden=true; $('#chart-reflection-tools').open=false; $('#chart-reflection-content').replaceChildren();
   if (profileDialog.open) profileDialog.close();
@@ -1022,6 +1109,8 @@ function buildTalentStudy(talents, growth, facts) {
 }
 
 function renderNatal({ chart, result }, { example = false } = {}) {
+  clearNodeOrigin();
+  nodeEvidence = nodeLearningEvidence(chart, result);
   clearReadingOrigin();
   const reflectionTools=$('#chart-reflection-tools'), reflectionContent=$('#chart-reflection-content');
   reflectionTools.hidden=true;reflectionTools.open=false;reflectionContent.replaceChildren();
@@ -1178,10 +1267,11 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     synopsis.append(element('p', result.message));
   }
   disposeChronosphere?.();
-  disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
+  disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus, nodeLessonEntry });
+  learning?.refreshNodeBridge();
   if (leadingPattern) inspectChartFact(leadingPattern.id);
   if (result.status === 'ready') renderCompass();
-  renderPersonalNatalPortrait({root:$('#personal-natal-portrait'), chart, result, wheel:$('#chronosphere canvas'), birth:primaryInput, example, openChartReading, traceChartFact});
+  renderPersonalNatalPortrait({root:$('#personal-natal-portrait'), chart, result, wheel:$('#chronosphere canvas'), birth:primaryInput, example, openChartReading, traceChartFact, nodeLessonEntry});
   setChartReady(true);
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
     navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');
@@ -1658,7 +1748,7 @@ renderBirthProfiles();
 drawOpeningWheel($('#opening-wheel'));
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();
-mountLearning($('#learn'));
+learning = mountLearning($('#learn'), { renderNodeBridge, leaveNodeLesson: clearNodeOrigin });
 // Reveal only after the opening wheel and the requested route are ready.
 instrument.hidden = false;
 loadCompass();

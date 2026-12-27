@@ -679,3 +679,6 @@ textarea, select {
   .convergence-chart { grid-template-columns: minmax(0, 1fr); }
   .convergence-wheel canvas { width: min(100%, 20rem); }
 }
+
+.node-lesson-link { min-height: 44px; margin-block: .5rem; }
+@media print { .node-lesson-link { display: none; } }
