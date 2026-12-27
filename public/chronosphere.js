@@ -582,12 +582,17 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, nodeLes
     drawChartSectors(context, sectors, view, selected);
     if (selected?.kind === 'node-axis' && model.points.length &&
         nodeEnds.every(({ key }) => Number.isFinite(selected[key]?.longitude))) {
-      const anchors = nodeEnds.map(({ key }) => projectLongitude(selected[key].longitude, 108, view));
+      // Endpoints sit on the measured bearings just inside the zodiac band.
+      // Glyphs share those bearings inside the innermost planet badge lane.
+      const anchors = nodeEnds.map(({ key }) => projectLongitude(selected[key].longitude, 194, view));
       context.save();
       context.setLineDash([4, 4]);
       line(context, anchors, '#f4d9a5', 1.6);
       context.restore();
-      anchors.forEach((point, i) => drawChartTag(context, point, nodeEnds[i].glyph, '#fff1c4', '15px serif'));
+      nodeEnds.forEach(({ key, glyph }, i) => {
+        dot(context, anchors[i], 3, '#fff1c4');
+        drawChartTag(context, projectLongitude(selected[key].longitude, 33, view), glyph, '#fff1c4', '15px serif');
+      });
     }
     drawPlanetNodes(context, getPlanetMarkers(model.points, view), selected, win.Path2D);
   }
