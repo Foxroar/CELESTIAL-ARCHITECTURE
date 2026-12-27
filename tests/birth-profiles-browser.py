@@ -256,7 +256,7 @@ try:
    save_current('Synthetic B')
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Your birth time is uncertain')
-   assert page.locator('.connected-narrative').count()==0
+   assert page.locator('.connected-narrative, .portrait-houses').count()==0
    if w==834:
     with page.expect_download() as unknown_report:
      page.get_by_role('button',name='Download report (HTML)').tap()
@@ -310,6 +310,32 @@ try:
    page.get_by_role('button',name='Return to this reading').tap()
    expect(aspect_trace).to_be_focused()
    expect(page.locator('.connected-narrative')).to_be_visible()
+   houses=page.locator('.portrait-houses')
+   assert houses.get_attribute('open') is None and houses.locator('section').count()==12
+   toggle=houses.locator(':scope > summary')
+   assert toggle.bounding_box()['height']>=44
+   toggle.tap()
+   house=houses.locator('section').nth(1)
+   house_copy=house.locator('.house-narrative').all_text_contents()
+   last_house_copy=houses.locator('section').last.locator('.house-narrative').last.text_content()
+   house.locator('summary').tap()
+   house_evidence=house.locator('details p').text_content()
+   house_trace=house.get_by_role('link',name=re.compile('^Trace House 2 '))
+   house_trace.tap()
+   expect(page.locator('#chronosphere-point')).to_have_value('house-2')
+   expect(page.locator('[data-chronosphere-detail] .house-narrative')).to_have_text(house_copy)
+   page.get_by_role('button',name='Return to this reading').tap()
+   expect(house_trace).to_be_focused()
+   house_compass=house.get_by_role('link',name=re.compile('^Explore House 2 '))
+   house_compass.tap()
+   expect(page.locator('#compass-focus')).to_have_value('house-2')
+   for state,paragraph in zip(['strength','shadow','integration'],[' '.join(house_copy[:2]),*house_copy[2:]]):
+    page.locator(f'[data-compass-select="{state}"]').tap()
+    expect(page.locator('#compass-'+state+' .compass-reading-paragraph')).to_have_text(paragraph)
+   page.locator('#compass-return-reading').tap()
+   expect(house_compass).to_be_focused()
+   house.locator('summary').tap()
+   toggle.tap()
    if w==834:
     story=page.locator('.connected-narrative p').all_text_contents()
     lived=next(x for x in story if x.startswith('Consider '))
@@ -317,6 +343,7 @@ try:
     with page.expect_download() as known_report:
      page.get_by_role('button',name='Download report (HTML)').tap()
     known_doc=Path(known_report.value.path()).read_text()
+    assert all(line in unescape(known_doc) for line in [*house_copy,last_house_copy,house_evidence])
     assert lived in known_doc and exercise in known_doc
     assert 'Mars trine Pluto' in known_doc and '0.20° orb' in known_doc and 'North Node' in known_doc
     page.evaluate("window.print=()=>{}")
@@ -325,6 +352,7 @@ try:
     if shutil.which('pdftotext'):
      known_text=' '.join(subprocess.run(['pdftotext','-','-'],input=known_pdf,capture_output=True,check=True).stdout.decode().split())
      assert lived in known_text and exercise in known_text and 'North Node' in known_text, 'Connected prose or last chapter clipped'
+     assert all(line in known_text for line in [*house_copy,last_house_copy,house_evidence])
      assert 'Descendant in Taurus' in known_text and 'Imum Coeli in Aquarius' in known_text
      assert 'Mars trine Pluto' in known_text and '0.20° orb' in known_text
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
@@ -408,6 +436,13 @@ try:
       assert theme['axisEvidence'] in unescape(known_doc)
       assert theme['reflection'] not in known_doc and garden[0]['text'] not in known_doc
    assert page.locator('#chronosphere-point option[value="descendant"], #chronosphere-point option[value="imum-coeli"]').count()==2
+   page.get_by_role('link',name='Compass',exact=True).tap()
+   page.locator('#compass-focus').select_option('house-8')
+   compass.get_by_role('link',name='Reflect in The Garden').tap()
+   eighth=next(t for t in payload['result']['reading']['themes'] if t['focusId']=='house-8')
+   expect(page.locator('#garden-compass-practice')).to_contain_text(eighth['reflection'])
+   assert page.evaluate('(k)=>JSON.parse(localStorage.getItem(k))',garden_key)==garden
+   if w==834: assert eighth['reflection'] not in unescape(known_doc)
    # Pending B may not leave A displayed or replace the newer A response.
    page.get_by_role('link',name='Chart',exact=True).tap()
    # Earlier trace intentionally left a different aspect selected. Compare the

@@ -78,6 +78,14 @@ function aspectSynopsis(aspect, members) {
 
 export function pointReading(fact, model, sectors, theme, { includeConnections = true } = {}) {
   const section = (title, ...items) => ({ title, items });
+  if (fact.kind === 'house') {
+    if (!theme?.houseEvidence || theme.focusId !== fact.id || theme.houseSign !== fact.sign ||
+        fact.id !== 'house-' + fact.number || !sectors.some(s => s.kind === 'house' &&
+          s.id === fact.id && s.number === fact.number && s.sign === fact.sign)) return;
+    return { intro: theme.revelation, sections: [], narrative: [theme.revelation, theme.gift, theme.shadow, theme.alchemy],
+      narrativeEvidence: { summary: theme.houseEvidence },
+      conventionSource: theme.evidenceReferences.includes(placementConventionSource.id) ? placementConventionSource : undefined };
+  }
   if (fact.kind === 'angle' || fact.kind === 'node-axis') {
     if (!theme?.axisEvidence || theme.focusId !== fact.id) return;
     const { revelation, gift, shadow, alchemy } = theme;
@@ -92,8 +100,8 @@ export function pointReading(fact, model, sectors, theme, { includeConnections =
     if(!reading)return;
     return {intro:reading.intro,sections:[],narrative:reading.paragraphs,narrativeEvidence:reading.evidence,conventionSource:aspectConventionSource};
   }
-  if (!['placement', 'house', 'sign'].includes(fact.kind)) return;
-  const house = fact.kind === 'house' ? fact : sectors.find(s => s.kind === 'house' &&
+  if (!['placement', 'sign'].includes(fact.kind)) return;
+  const house = sectors.find(s => s.kind === 'house' &&
     (fact.kind === 'sign' ? s.sign === fact.sign : s.number === fact.house));
   const sign = fact.sign;
   const [style, example, nuance] = signStyles[sign];

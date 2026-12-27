@@ -14,13 +14,12 @@ test('a timed Aquarius Moon gets an integrated home reading while an uncertain o
   assert.doesNotMatch(JSON.stringify(uncertain), /fourth house|Family and roots/);
 });
 
-test('an empty Scorpio second house gives both sign and house readers contextual examples', () => {
+test('an empty Scorpio sector contextualizes the sign but needs verified evidence for a house reading', () => {
   const house = { kind: 'house', sign: 'Scorpio', number: 2 };
-  for (const fact of [house, { kind: 'sign', sign: 'Scorpio' }]) {
-    const article = pointReading(fact, { placements: [] }, [house], theme);
-    assert.match(JSON.stringify(article), /Trust and obligations/);
-    assert.match(JSON.stringify(article), /No calculated planet/);
-  }
+  const article = pointReading({ kind: 'sign', sign: 'Scorpio' }, { placements: [] }, [house], theme);
+  assert.match(JSON.stringify(article), /Trust and obligations/);
+  assert.match(JSON.stringify(article), /No calculated planet/);
+  assert.equal(pointReading(house, { placements: [] }, [house], theme), undefined);
 });
 
 test('the selected placement reads as an explanation, including when its house cannot be established', () => {
@@ -30,7 +29,8 @@ test('the selected placement reads as an explanation, including when its house c
   const reading = pointReading(pluto, model, [house], theme);
   assert.match(reading.intro, /ninth house/);
   assert.match(JSON.stringify(reading.sections), /Conviction and authority/);
-  for (const fact of [pluto, house, { kind: 'sign', sign: pluto.sign }]) {
+  assert.equal(pointReading(house, model, [house], theme), undefined);
+  for (const fact of [pluto, { kind: 'sign', sign: pluto.sign }]) {
     assert.doesNotMatch(JSON.stringify(pointReading(fact, model, [house], theme)), /\?|check-in|experiment/i);
   }
   assert.doesNotMatch(pointReading(pluto, model, [], theme).intro, /ninth house/i);

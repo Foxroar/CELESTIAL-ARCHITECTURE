@@ -37,10 +37,11 @@ function personalChartStudy(theme, reading) {
       sources: [placementConventionSource],
     };
   }
-  if (selected && theme.axisEvidence) {
+  if (selected && (theme.axisEvidence || (theme.houseEvidence && selected.sign === theme.houseSign &&
+      selected.id === 'house-' + selected.number))) {
     return {
       narrative: [theme.revelation + ' ' + theme.gift, theme.shadow, theme.alchemy],
-      convention: theme.axisEvidence,
+      convention: theme.houseEvidence ?? theme.axisEvidence,
       sources: [],
     };
   }
@@ -88,6 +89,7 @@ export function compassEvidence(theme, reading) {
 // No additional birth facts, video coverage or psychological findings are inferred.
 export function compassStudy(theme, reading) {
   const personal = personalChartStudy(theme, reading);
+  if (theme.houseEvidence && !personal) return { unavailable: 'A verified Whole Sign house is needed for this reading.' };
   const narrative = personal?.narrative ?? compassNarrative(theme, reading);
   const evidence = compassEvidence(theme, reading);
   const groups = [
