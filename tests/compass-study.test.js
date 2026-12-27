@@ -3,6 +3,11 @@ import { measuredAspectNarrativeFromReading } from '../public/aspect-narrative.j
 import assert from 'node:assert/strict';
 import { compassInscription, compassStudy, compassEvidence } from '../public/compass-study.js';
 import { calculateNatalChart } from '../lib/natal-chart.js';
+import { pointReading } from '../public/point-reading.js';
+import { buildPersonalNatalPortrait } from '../public/personal-natal-portrait.js';
+import { chartSignatureCards } from '../public/chart-signatures.js';
+import { findChartPatterns } from '../lib/chart-patterns.js';
+import { createPatternThemes } from '../lib/pattern-reading.js';
 import { natalSynopsis } from '../lib/natal-reading.js';
 
 const birth = { date: '1990-01-15', time: '10:30', timeZone: 'UTC', coordinates: { latitude: 51.5, longitude: 0 } };
@@ -17,6 +22,9 @@ test('each natal focus exposes connected strengths, challenges and integration w
       assert.deepEqual(study.groups.map(g=>g.narrative),[aspect.paragraphs[0]+' '+aspect.paragraphs[1],aspect.shadow,aspect.context+' '+aspect.integration]);
       assert.ok(study.groups.every(g=>g.items.length===0));
       assert.equal(study.foundations.length,0);
+    }else if(study.personal){
+      assert.ok(study.groups.every(({narrative,items})=>narrative.length>40 && items.length===0));
+      assert.equal(study.foundations.length,0);
     }else{
       for (const group of study.groups) assert.ok(group.narrative.length + group.items.map(({ text }) => text).join(' ').length > 200, theme.title);
       assert.ok(study.groups[1].narrative.length > 100);
@@ -30,22 +38,47 @@ test('each natal focus exposes connected strengths, challenges and integration w
   assert.match(compassInscription(b, reading).lines.join(' '), /Neptune/);
 });
 
-test('all ten planets, twelve signs and twelve houses keep their own context in the study', () => {
+const position=(body,sign,house)=>({id:'placement-'+body.toLowerCase(),kind:'placement',body,sign,house,label:body+' in '+sign});
+const sector=(number,sign)=>({id:'house-'+number,kind:'house',number,sign,label:'House '+number+' in '+sign});
+const cited=facts=>facts.map(fact=>({...fact,kind:'calculated'}));
+const prose=study=>study.groups.map(({narrative})=>narrative);
+const joinPlacement=([strength,shadow,integration])=>[strength,[shadow,integration].filter(Boolean).join(' ')];
+
+test('planetary Compass copy preserves the shared chart and Portrait interpretation across every sign and house', async () => {
   const signs = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
   for (const body of ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto']) {
     for (const sign of signs) for (let house=1; house<=12; house++) {
-      const placement = { id:'p', kind:'calculated', body, sign, house, degree:15, label: `${body} in ${sign}` };
-      const theme = { focusId:'p', title:placement.label, evidenceReferences:['p'], gift:'A resource.', shadow:'A cost.', blindSpot:'An overlooked cost.', alchemy:'A balance.', direction:[] };
-      const reading = { sourceReferences:[placement, { id:'h',kind:'calculated',number:house,sign,label:`House ${house}` }] };
-      const study = compassStudy(theme,reading);
-      const foundation = JSON.stringify(study.foundations);
-      assert.ok(foundation.includes(body) && foundation.includes(sign) && foundation.includes('House '+house));
-      assert.ok(study.groups[0].items.some(({ title }) => title==='A possible strength'));
-      assert.ok(study.groups[1].items.some(({ title }) => title==='A possible shadow'));
-      assert.ok(study.groups[2].items.some(({ title }) => title==='Integration'));
-      assert.ok(!JSON.stringify(study).includes('undefined'));
+      const fact=position(body,sign,house), verified=sector(house,sign), refs=cited([fact,verified]);
+      const theme={focusId:fact.id,evidenceReferences:refs.map(({id})=>id)};
+      const study=compassStudy(theme,{sourceReferences:refs});
+      const chart=pointReading(fact,{placements:[fact]},[verified],theme);
+      assert.deepEqual(joinPlacement(prose(study)),[chart.narrative.slice(0,2).join(' '),chart.narrative[2]]);
+      assert.ok(study.groups.every(({narrative,items})=>narrative && !items.length));
+      assert.ok(study.convention);
     }
   }
+  const chart=calculateNatalChart(birth), result=await natalSynopsis(chart);
+  const portrait=buildPersonalNatalPortrait(chart,result);
+  const mercury=portrait.chapters.find(({id})=>id==='placement-mercury');
+  assert.deepEqual(joinPlacement(prose(compassStudy(mercury.theme,result.reading))),
+    [mercury.narrative.slice(0,2).join(' '),mercury.narrative[2]]);
+});
+
+test('placement examples change with sign and house, and a mismatched house is withheld',()=>{
+  const study=(sign,house,houseSign=sign)=>{
+    const fact=position('Venus',sign,house);
+    const refs=cited([fact,...(house?[sector(house,houseSign)]:[])]);
+    return {theme:{focusId:fact.id,evidenceReferences:refs.map(({id})=>id)},reading:{sourceReferences:refs}};
+  };
+  const render=fixture=>compassStudy(fixture.theme,fixture.reading);
+  const base=render(study('Taurus',4));
+  const shift=render(study('Taurus',11));
+  const contrast=render(study('Aries',11));
+  assert.notDeepEqual(prose(base),prose(shift));
+  assert.notDeepEqual(prose(shift),prose(contrast));
+  const mismatch=study('Taurus',4,'Virgo');
+  assert.deepEqual(prose(render(mismatch)),prose(render(study('Taurus'))));
+  assert.doesNotMatch(compassInscription(mismatch.theme,mismatch.reading).lines.join(' '),/House 4/);
 });
 
 test('unknown time never invents degrees, houses or a decan; illustrations get no calculated inscription', async () => {
@@ -60,38 +93,31 @@ test('unknown time never invents degrees, houses or a decan; illustrations get n
   assert.match(compassInscription({...theme,focusId:'p'},{sourceReferences:[fact]}).lines[0],/29° 59′/);
 });
 
-test('synthetic stellium study gives each member a distinct contribution and exact cited positions', () => {
-  const bodies = ['Sun','Mercury','Venus','Uranus'];
-  const points = bodies.map((body, index) => ({id:'placement-' + body.toLowerCase(), kind:'calculated',
-    label:body + ' in Scorpio', body, sign:'Scorpio', house:2, degree:5+index*2}));
-  const pattern = {id:'pattern-sign-cluster-scorpio',kind:'calculated',label:'Scorpio concentration',type:'sign-cluster',
-    bodies,sign:'Scorpio',house:2};
-  const unrelated = {id:'placement-mars',kind:'calculated',label:'Mars in Taurus',body:'Mars',sign:'Taurus',degree:15,house:8};
-  const theme = {focusId:pattern.id,title:pattern.label,evidenceReferences:[pattern.id,...points.map(({id})=>id)],
-    gift:'A repeated strategy can link several functions.',shadow:'The same assumption can narrow the choices.',blindSpot:'Compare a contrasting approach.',
-    alchemy:'Retain what works and test a different response.',direction:['Try one small alternative.'],reflection:'What did you observe?'};
-  const reading = {scope:'individual',sourceReferences:[pattern,...points,unrelated]};
-  const study = compassStudy(theme,reading);
-  const strength = study.groups[0];
-  assert.equal(strength.items.filter(({title})=>title==='Scorpio · shared expression').length,1);
-  const paragraphs = strength.items.filter(({title})=>/^(Sun|Mercury|Venus|Uranus) in Scorpio · House 2$/.test(title)).map(({text})=>text);
-  assert.equal(paragraphs.length,4);
-  assert.equal(new Set(paragraphs).size,4);
-  assert.equal(study.foundations.length,0,'A stellium is not a two-planet aspect');
-  assert.match(study.evidence.map(({label})=>label).join(' '), /Mercury in Scorpio · 7° 00′ · House 2/);
-  assert.doesNotMatch(study.evidence.map(({label})=>label).join(' '), /Mars/);
-  assert.deepEqual(study.evidence.map(({id})=>id),theme.evidenceReferences);
-});
-
-test('precise focus produces three different planet-sign-house leads and no unsupported chart claims', async () => {
-  const result = await natalSynopsis(calculateNatalChart(birth));
-  const {reading} = result;
-  const theme = reading.themes.find(({focusId})=>focusId==='placement-mercury');
-  const study = compassStudy(theme,reading);
-  assert.ok(study.groups.every(group=> typeof group.lead==='string' && group.lead.length>60));
-  assert.equal(new Set(study.groups.map(({lead})=>lead)).size,3);
-  const fact=reading.sourceReferences.find(({id})=>id===theme.focusId);
-  assert.ok(study.evidence.some(({id,label})=>id===fact.id && label.includes(fact.label) && label.includes('House '+fact.house)));
-  assert.ok(study.evidence.every(({id})=>theme.evidenceReferences.includes(id)));
-  assert.deepEqual(compassEvidence(theme,{...reading,scope:'illustrative'}),[]);
+test('signature perspectives reuse the calculated figure, including its actual apex and changed roles',()=>{
+  const figure=(apex,rotated=false)=>{
+    const legs=['Sun','Moon','Mars'].filter(body=>body!==apex);
+    const members=[{...position(legs[0],'Aries'),longitude:1},
+      {...position(apex,'Cancer'),longitude:91}, {...position(legs[1],'Libra'),longitude:181}];
+    const edge=(type,a,b)=>({id:'aspect-'+[a,b].sort().join('-'),kind:'aspect',type,
+      bodies:rotated?[b,a]:[a,b],label:a+' '+type+' '+b,orb:.5});
+    const facts=[...members,edge('opposition',...legs),...legs.map(body=>edge('square',apex,body))];
+    const patterns=findChartPatterns(facts,{birthTimeKnown:true});
+    const reading={sourceReferences:cited([...facts,...patterns])};
+    reading.themes=createPatternThemes(reading.sourceReferences);
+    const theme=reading.themes.find(t=>t.title.startsWith('T-square'));
+    const card=chartSignatureCards({facts:[...facts,...patterns],birthTimeKnown:true},{status:'ready',reading}).find(c=>c.id===theme.focusId);
+    const study=compassStudy(theme,reading);
+    assert.deepEqual(prose(study),[card.theme.revelation+' '+card.theme.gift,card.theme.shadow,card.theme.alchemy]);
+    assert.ok(study.groups.every(({items})=>!items.length));
+    return prose(study);
+  };
+  const cancerApex=figure('Moon');
+  assert.match(cancerApex[0],/Both square Moon/);
+  const reversed=figure('Moon',true);
+  assert.match(reversed[0],/Both square Moon/);
+  assert.match(reversed[1],/Pressure on Moon/);
+  assert.match(reversed[2],/two measured squares make Moon a possible outlet/);
+  const sunApex=figure('Sun');
+  assert.match(sunApex[0],/Both square Sun/);
+  assert.notEqual(sunApex[2],cancerApex[2]);
 });

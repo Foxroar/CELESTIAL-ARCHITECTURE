@@ -1,4 +1,5 @@
 import { measuredAspectNarrativeFromReading, aspectConventionSource, aspectOrbText } from './aspect-narrative.js';
+import { placementNarrativeParts, placementNarrativeEvidence, placementConventionSource } from './placement-narrative.js';
 import { compassNarrative } from './reading-practice.js';
 import { definitionReading, signDefinitions, houseDefinitions } from './placement-definitions.js';
 
@@ -13,6 +14,39 @@ const factLine = (fact) => [fact.label,
   Number.isFinite(fact.orb) ? `Orb ${aspectOrbText(fact.orb)}` : null,
 ].filter(Boolean).join(' · ');
 
+function citedChartFacts(theme, reading) {
+  if (reading.scope === 'illustrative') return [];
+  const cited = new Set(theme.evidenceReferences ?? []);
+  return reading.sourceReferences.filter(({ id, kind }) => kind === 'calculated' && cited.has(id));
+}
+
+function hasVerifiedHouse(fact, facts) {
+  return Number.isInteger(fact.house) && facts.some(({ id, number, sign }) =>
+    id === 'house-' + fact.house && number === fact.house && sign === fact.sign);
+}
+
+function personalChartStudy(theme, reading) {
+  const facts = citedChartFacts(theme, reading);
+  const selected = facts.find(({ id }) => id === theme.focusId);
+  if (selected?.id.startsWith('placement-')) {
+    const context = { verifiedHouse: hasVerifiedHouse(selected, facts) };
+    const parts = placementNarrativeParts(selected, context);
+    if (parts) return {
+      narrative: [parts.opening + ' ' + parts.manifestation, parts.shadow, parts.integration],
+      convention: placementNarrativeEvidence(selected, context).convention,
+      sources: [placementConventionSource],
+    };
+  }
+  if (selected?.id.startsWith('pattern-') && theme.focusLabel === 'Chart pattern' &&
+      selected.evidenceIds?.length && selected.evidenceIds.every(id => facts.some(fact => fact.id === id))) {
+    return {
+      narrative: [theme.revelation + ' ' + theme.gift, theme.shadow, theme.alchemy],
+      sources: [],
+    };
+  }
+  return null;
+}
+
 // Only calculated facts enter the instrument's numerical inscription.
 export function compassInscription(theme, reading) {
   const facts = reading.sourceReferences.filter((fact) => fact.kind === 'calculated');
@@ -23,7 +57,8 @@ export function compassInscription(theme, reading) {
   const cited = facts.filter(({ id }) => theme.evidenceReferences.includes(id));
   return {
     title: selected?.label ?? theme.title,
-    lines: (selected ? [selected, ...context] : cited.slice(0, 3)).map(factLine),
+    lines: (selected ? [selected, ...context] : cited.slice(0, 3)).map((fact) =>
+      factLine(fact.body && !hasVerifiedHouse(fact, cited) ? { ...fact, house: undefined } : fact)),
     illustrative: reading.scope === 'illustrative' || !facts.length,
   };
 }
@@ -32,26 +67,28 @@ export function compassInscription(theme, reading) {
 // body/sign, verified degree, house and measured aspect orb when supplied.
 export function compassEvidence(theme, reading) {
   if (reading.scope === 'illustrative') return [];
-  const cited = new Set(theme.evidenceReferences ?? []);
-  const facts = reading.sourceReferences.filter(({ kind }) => kind === 'calculated');
-  const focal = facts.find(({ id }) => id === theme.focusId && cited.has(id));
-  const related = facts.filter(({ id }) => cited.has(id) && id !== focal?.id);
+  const facts = citedChartFacts(theme, reading);
+  const focal = facts.find(({ id }) => id === theme.focusId);
+  const related = facts.filter(({ id, number }) => id !== focal?.id &&
+    (!focal?.id.startsWith('placement-') || !number || (number === focal.house && hasVerifiedHouse(focal, facts))));
   const prioritized = [...(focal ? [focal] : []), ...related.filter(({ body }) => body),
     ...related.filter(({ body, bodies }) => !body && bodies), ...related.filter(({ body, bodies }) => !body && !bodies)];
   return prioritized.filter((fact, i, all) => all.findIndex(({ id }) => id === fact.id) === i)
-    .map((fact) => ({ id: fact.id, label: factLine(fact) }));
+    .map((fact) => ({ id: fact.id, label: factLine(fact.body && !hasVerifiedHouse(fact, facts) ? { ...fact, house: undefined } : fact) }));
 }
 
 // The same supported material is connected in prose and expanded for study.
 // No additional birth facts, video coverage or psychological findings are inferred.
 export function compassStudy(theme, reading) {
-  const narrative = compassNarrative(theme, reading);
+  const personal = personalChartStudy(theme, reading);
+  const narrative = personal?.narrative ?? compassNarrative(theme, reading);
   const evidence = compassEvidence(theme, reading);
   const groups = [
     { id: 'strength', title: 'Strengths', subtitle: 'Recognize the capacity', narrative: narrative[0], items: [] },
     { id: 'shadow', title: 'Weaknesses · Shadow', subtitle: 'Understand the possible cost', narrative: narrative[1], items: [] },
     { id: 'integration', title: 'Integration', subtitle: 'Give the capacity a conscious direction', narrative: narrative[2], items: [] },
   ];
+  if (personal) return { ...personal, personal: true, groups, foundations: [], evidence };
   const aspect=measuredAspectNarrativeFromReading(theme,reading);
   // Measured aspect: the same substantive reading in the three existing
   // perspectives. Foundations stay available in Learn; do not reintroduce

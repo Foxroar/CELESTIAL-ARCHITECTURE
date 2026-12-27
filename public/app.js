@@ -183,14 +183,14 @@ function renderCompass() {
   const sections = study.groups.map((group) => {
     const section = element('section', undefined, { id: 'compass-' + group.id, class: 'compass-study-section', 'aria-labelledby': 'compass-' + group.id + '-title' });
     section.append(element('p', group.subtitle, { class: 'eyebrow' }), element('h4', group.title, { id: 'compass-' + group.id + '-title', tabindex: '-1' }));
-    if (study.evidence.length) {
+    if (!study.personal && study.evidence.length) {
       const evidence = element('div', undefined, { class: 'compass-evidence' });
       const labels = element('ul');
       labels.append(...study.evidence.map(({ label }) => element('li', label)));
       evidence.append(element('h5', isSample ? 'Calculated sample placements for this lens' : 'Your calculated placements for this lens'),
         labels, element('p', 'These are chart facts. The interpretation below is symbolic, not a prediction or a finding about personality.'));
       section.append(evidence);
-    } else section.append(element('p', 'Illustrative symbolism only; no personal placement is assigned.'));
+    } else if (!study.personal) section.append(element('p', 'Illustrative symbolism only; no personal placement is assigned.'));
     if (group.lead) section.append(element('p', group.lead, { class: 'compass-reading-paragraph' }));
     section.append(element('p', group.narrative, { class: 'compass-reading-paragraph' }));
     for (const item of group.items) {
@@ -207,8 +207,20 @@ function renderCompass() {
     }
   }
   const details = element('details');
-  details.append(element('summary', 'Sources and uncertainty'));
-  for (const source of [...reading.sourceReferences.filter((item) => theme.evidenceReferences.includes(item.id)), ...study.sources]) {
+  details.append(element('summary', study.personal ? 'From your chart' : 'Sources and uncertainty'));
+  if (study.personal) {
+    const points = new Set([...$('#chronosphere-point').options].map(({ value }) => value));
+    const facts = element('ul');
+    for (const { id, label } of study.evidence) {
+      const item = element('li');
+      item.append(points.has(id) ? traceChartFact(id, label) : label);
+      facts.append(item);
+    }
+    details.append(facts);
+    if (study.convention) details.append(element('p', study.convention));
+  }
+  for (const source of [...reading.sourceReferences.filter((item) =>
+    theme.evidenceReferences.includes(item.id) && (!study.personal || item.kind !== 'calculated')), ...study.sources]) {
     const entry = element('p', source.label + '. ' + (source.description ?? 'Calculated chart detail.'));
     if (source.url) entry.append(' ', element('a', 'Read the reference', { href: source.url }));
     details.append(entry);
@@ -229,12 +241,23 @@ function renderCompass() {
   });
   const optionalPractice=element('details',undefined,{class:'compass-optional-practice'});
   optionalPractice.append(element('summary','Optional reflection and practices'),element('p',theme.reflection),element('label','Choose an optional practice',{for:practiceChoice.id}),practiceChoice,takeAction);
+  $('#garden-compass-practice')?.remove();
+  const gardenLink = element('a', 'Reflect in The Garden', { href: '#garden' });
+  if (study.personal) {
+    optionalPractice.id = 'garden-compass-practice';
+    optionalPractice.firstChild.textContent = theme.title + ' · Optional reflection and practices';
+    $('#chart-reflection-content').append(optionalPractice);
+    gardenLink.addEventListener('click', () => {
+      $('#chart-reflection-tools').open = true;
+      optionalPractice.open = true;
+    });
+  }
   themePanel.replaceChildren(
     element('p', natalCompass ? (isSample ? 'Sample natal reading' : 'Your natal reading') : 'Illustrative reading', { class: 'eyebrow' }),
-    element('h3', theme.title), element('p', theme.revelation, { class: 'compass-chart-detail' }),
+    element('h3', theme.title), ...(study.personal ? [] : [element('p', theme.revelation, { class: 'compass-chart-detail' })]),
     element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.', { class: 'compass-symbolic-note' }),
     ...sections, ...(study.foundations.length ? [foundations] : []),
-    optionalPractice, details,
+    ...(study.personal ? [details, gardenLink] : [optionalPractice, details]),
   );
   if(readingOrigin?.isConnected){const back=element('button','Return to this reading',{type:'button',id:'compass-return-reading'});back.addEventListener('click',returnToReading);themePanel.prepend(back);}
   setCompassPerspective(perspective);
@@ -1095,7 +1118,6 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     const integration = themes.find(({ focusId }) => focusId === path?.integrationId) ?? core;
     compassFocus.value = core.focusId;
     compassPreferences.hidden = false;
-    renderCompass();
 
     const pathPanel = element('div', undefined, { class: 'reading-path' });
     const foundation = element('section');
@@ -1152,6 +1174,7 @@ function renderNatal({ chart, result }, { example = false } = {}) {
   disposeChronosphere?.();
   disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus });
   if (leadingPattern) inspectChartFact(leadingPattern.id);
+  if (result.status === 'ready') renderCompass();
   renderPersonalNatalPortrait({root:$('#personal-natal-portrait'), chart, result, wheel:$('#chronosphere canvas'), birth:primaryInput, example, openChartReading, traceChartFact});
   setChartReady(true);
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
