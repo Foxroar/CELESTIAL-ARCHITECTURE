@@ -389,9 +389,8 @@ export function describeChartPoint(fact, model, { includeConnections = true } = 
       : 'No listed planets are placed here.') +
       '\n\nTraditionally, this house is a lens on ' + houseThemes[fact.number - 1] + '.';
   }
-  return degrees(fact.degree) + ' within ' + fact.sign + '. ' + fact.description +
-    '\n\nTraditional symbolism associates this angle with ' +
-    (fact.id === 'ascendant' ? 'orientation and self-presentation.' : 'public life and direction.');
+  if (fact.kind === 'node-axis') return fact.description;
+  return degrees(fact.degree) + ' within ' + fact.sign + '. ' + fact.description;
 }
 
 function drawChartSectors(ctx, sectors, view, selected) {
@@ -526,13 +525,14 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
   const { model, phases } = planChronosphere(chart, result);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
   const patterns = chart.facts.filter(({ kind }) => kind === 'pattern');
-  const facts = [...patterns, ...model.placements, ...sectors, ...model.aspects, ...model.signs];
+  const axes = chart.facts.filter(({ kind }) => kind === 'node-axis');
+  const facts = [...patterns, ...model.placements, ...sectors, ...axes, ...model.aspects, ...model.signs];
   const themes = result.status === 'ready' ? result.reading.themes : [];
   const pointControl = root.querySelector('[data-chronosphere-point]');
   const byId = new Map(facts.map((item) => [item.id, item]));
   const doc = root.ownerDocument;
-  pointControl.replaceChildren(new doc.defaultView.Option('Choose a pattern, planet, aspect, house, or angle', ''));
-  for (const [label, list] of [['Chart patterns', patterns], ['Planets', model.placements], ['Houses and angles', sectors], ['Aspects', model.aspects], ['Zodiac signs', model.signs]]) {
+  pointControl.replaceChildren(new doc.defaultView.Option('Choose a pattern, planet, aspect, house, angle, or lunar node axis', ''));
+  for (const [label, list] of [['Chart patterns', patterns], ['Planets', model.placements], ['Houses and angles', sectors], ['Lunar nodes', axes], ['Aspects', model.aspects], ['Zodiac signs', model.signs]]) {
     if (!list.length) continue;
     const group = doc.createElement('optgroup');
     group.label = label;
@@ -626,8 +626,10 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
         append(detail, 'p', measured).className = 'eyebrow';
       }
       if(inspected.kind==='aspect'&&article.narrativeEvidence)append(detail,'p','Measured '+inspected.type+' · '+article.narrativeEvidence.orb+' orb').className='eyebrow';
-      if((placementSelected||inspected.kind==='aspect')&&article.narrative){
-        for(const paragraph of article.narrative) append(detail,'p',paragraph).className=inspected.kind==='aspect'?'aspect-narrative':'placement-narrative';
+      if (article.narrative) {
+        const narrativeClass = inspected.kind === 'aspect' ? 'aspect-narrative' :
+          placementSelected ? 'placement-narrative' : 'axis-narrative';
+        for (const paragraph of article.narrative) append(detail, 'p', paragraph).className = narrativeClass;
       }else{
         append(detail,'p',article.intro);
         for (const { title, items } of article.sections) {
@@ -643,7 +645,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       const evidence = append(detail, 'details', '');
       append(evidence, 'summary', 'From your chart');
       append(evidence, 'p', description);
-      if((placementSelected||inspected.kind==='aspect')&&article.narrativeEvidence){
+      if(article.narrativeEvidence){
         append(evidence,'p',article.narrativeEvidence.summary);
         if(article.narrativeEvidence.convention)append(evidence,'p',article.narrativeEvidence.convention);
       }

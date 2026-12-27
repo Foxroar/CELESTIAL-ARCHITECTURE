@@ -37,6 +37,13 @@ function personalChartStudy(theme, reading) {
       sources: [placementConventionSource],
     };
   }
+  if (selected && theme.axisEvidence) {
+    return {
+      narrative: [theme.revelation + ' ' + theme.gift, theme.shadow, theme.alchemy],
+      convention: theme.axisEvidence,
+      sources: [],
+    };
+  }
   if (selected?.id.startsWith('pattern-') && theme.focusLabel === 'Chart pattern' &&
       selected.evidenceIds?.length && selected.evidenceIds.every(id => facts.some(fact => fact.id === id))) {
     return {

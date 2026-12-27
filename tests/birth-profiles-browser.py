@@ -274,7 +274,11 @@ try:
    for placement in page.locator('#personal-natal-portrait .portrait-position').all_text_contents():
     assert '°' not in placement and 'House' not in placement,placement
    page.get_by_role('link',name='Compass',exact=True).tap()
-   assert page.locator('#compass-focus option[value="ascendant"]').count()==0
+   axis_ids=['ascendant','midheaven','mean-lunar-node-axis']
+   for axis_id in axis_ids:
+    assert page.locator('#compass-focus option[value="'+axis_id+'"]').count()==0
+    assert page.locator('#chronosphere-point option[value="'+axis_id+'"]').count()==0
+   if w==834: assert 'North Node / South Node' not in unknown_doc
    # Reload and edit prefilled inputs with no chart request.
    page.goto(origin)
    page.reload()
@@ -364,6 +368,28 @@ try:
    expect(page.locator('#garden-compass-practice')).to_contain_text(pattern['reflection'])
    expect(page.locator('#garden-compass-practice #compass-practice-choice')).to_be_visible()
    expect(page.locator('#practice-text')).to_have_value('')
+   # The supported angles and paired mean nodes use one reading in the wheel,
+   # Compass and report. Selecting an axis does not scroll the instrument.
+   for axis_id in axis_ids:
+    theme=next(t for t in payload['result']['reading']['themes'] if t['focusId']==axis_id)
+    paragraphs=[theme[key] for key in ['revelation','gift','shadow','alchemy']]
+    page.get_by_role('link',name='Chart',exact=True).tap()
+    chart_menu=page.locator('#chronosphere-point')
+    chart_menu.scroll_into_view_if_needed()
+    scroll_before=page.locator('#content').evaluate('(el)=>el.scrollTop')
+    chart_menu.select_option(axis_id)
+    assert page.locator('#content').evaluate('(el)=>el.scrollTop')==scroll_before
+    expect(page.locator('[data-chronosphere-detail] .axis-narrative')).to_have_text(paragraphs)
+    page.locator('[data-chronosphere-open-detail]').tap()
+    page.locator('[data-chronosphere-back-wheel]').tap()
+    expect(page.locator('[data-chronosphere-open-detail]')).to_be_focused()
+    page.get_by_role('link',name='Compass',exact=True).tap()
+    page.locator('#compass-focus').select_option(axis_id)
+    for state,copy in zip(['strength','shadow','integration'],[' '.join(paragraphs[:2]),*paragraphs[2:]]):
+     page.locator(f'[data-compass-select="{state}"]').tap()
+     expect(compass.locator('#compass-'+state+' .compass-reading-paragraph')).to_have_text(copy)
+    if w==834: assert all(copy in unescape(known_doc) for copy in paragraphs)
+   assert page.locator('#chronosphere-point option[value="descendant"], #chronosphere-point option[value="imum-coeli"]').count()==0
    # Pending B may not leave A displayed or replace the newer A response.
    page.get_by_role('link',name='Chart',exact=True).tap()
    # Earlier trace intentionally left a different aspect selected. Compare the

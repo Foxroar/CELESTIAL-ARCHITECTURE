@@ -78,6 +78,12 @@ function aspectSynopsis(aspect, members) {
 
 export function pointReading(fact, model, sectors, theme, { includeConnections = true } = {}) {
   const section = (title, ...items) => ({ title, items });
+  if (fact.kind === 'angle' || fact.kind === 'node-axis') {
+    if (!theme?.axisEvidence || theme.focusId !== fact.id) return;
+    const { revelation, gift, shadow, alchemy } = theme;
+    return { intro: revelation, sections: [], narrative: [revelation, gift, shadow, alchemy],
+      narrativeEvidence: { summary: theme.axisEvidence } };
+  }
   if (fact.kind === 'aspect') {
     if (!theme) return;
     const members = fact.bodies.map(body => model.placements.find(p => p.body === body));
