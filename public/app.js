@@ -180,6 +180,12 @@ function renderCompass() {
     ...inscription.lines.map((line) => element('p', line, { class: 'compass-inscription-detail' })),
   );
   const study = compassStudy(theme, reading);
+  if (study.unavailable) {
+    themePanel.replaceChildren(element('p', study.unavailable));
+    $('#compass-inscription').replaceChildren();
+    $('#garden-compass-practice')?.remove();
+    return;
+  }
   const sections = study.groups.map((group) => {
     const section = element('section', undefined, { id: 'compass-' + group.id, class: 'compass-study-section', 'aria-labelledby': 'compass-' + group.id + '-title' });
     section.append(element('p', group.subtitle, { class: 'eyebrow' }), element('h4', group.title, { id: 'compass-' + group.id + '-title', tabindex: '-1' }));

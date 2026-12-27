@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "review/twelve-house-readings": false } },
   "framework": null,
   "outputDirectory": "public",
   "functions": {

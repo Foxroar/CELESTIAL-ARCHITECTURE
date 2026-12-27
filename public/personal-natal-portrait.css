@@ -49,3 +49,12 @@
 .portrait-section-label+p{margin-top:.2rem}
 
 .portrait-optional-reflection{margin-top:1.4rem;padding:1rem 0;border-top:1px solid #ac94684a}.portrait-optional-reflection>summary{color:#e1c993;font-weight:600;cursor:pointer}.portrait-optional-reflection h5{margin-top:1rem}.portrait-optional-reflection>a{display:inline-block;margin-top:.65rem}
+
+.portrait-houses { margin-block: 1.4rem; border-block: 1px solid #ac94684a; }
+.portrait-houses summary { min-height: 44px; padding-block: .65rem; color: #e1c993; cursor: pointer; }
+.portrait-houses h5 { color: #f4e0b2; font: 1.3rem Georgia, serif; margin-bottom: .5rem; }
+.portrait-houses section { margin-block: 1.2rem; }
+@media print {
+  .portrait-houses h5 { break-after: avoid; }
+  .portrait-houses .workspace-actions { display: none; }
+}

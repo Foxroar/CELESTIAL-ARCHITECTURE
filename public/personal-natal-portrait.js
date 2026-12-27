@@ -89,6 +89,12 @@ export function buildPersonalNatalPortrait(chart, result) {
     exact, precision:chart.timePrecision, settings:[chart.calculation?.zodiac,chart.houseSystem,chart.timeZone].filter(Boolean).join(' · '),
     signature:core ? {title:core.title, text:core.revelation, second:core.alchemy} : null,
     connectedNarrative:buildConnectedNarrative(chart,result),
+    houses: exact && chart.houseSystem === 'Whole Sign' ? facts.filter(f => f.kind === 'house').flatMap(fact => {
+      const theme = findTheme(fact.id);
+      const article = pointReading(fact, model, [fact], theme);
+      return article?.narrative && sourceMap.get(fact.id)?.sign === fact.sign
+        ? [{ fact, theme, paragraphs: article.narrative, evidence: article.narrativeEvidence.summary, convention: article.conventionSource }] : [];
+    }) : [],
     chapters,
   };
 }
@@ -141,7 +147,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
   const print=el('button','Print / Save PDF','primary');print.type='button';
   print.addEventListener('click',()=>{
     const win=doc.defaultView;doc.body.dataset.printNatalPortrait='true';
-    const opened=[...root.querySelectorAll('.chart-signatures details:not([open]), .portrait-optional-reflection:not([open]), .portrait-about-reading:not([open])')];
+    const opened=[...root.querySelectorAll('.chart-signatures details:not([open]), .portrait-optional-reflection:not([open]), .portrait-about-reading:not([open]), .portrait-houses:not([open]), .portrait-houses details:not([open])')];
     for (const details of opened) details.open=true;
     win.addEventListener('afterprint',()=>{
       delete doc.body.dataset.printNatalPortrait;
@@ -219,6 +225,28 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     if(traceChartFact)details.append(traceChartFact(chapter.id, chapter.axis ? 'Trace this point in the Chronosphere' : 'Trace this placement in the Chronosphere'));
     if(openChartReading)details.append(openChartReading(chapter.theme, chapter.axis ? 'Explore in the Compass' : 'Explore this placement in the Compass'));
     section.append(details);root.append(section);
+  }
+  if (report.houses.length) {
+    const houses = el('details', null, 'portrait-houses');
+    houses.append(el('summary', 'Your Whole Sign houses'));
+    for (const { fact, theme, paragraphs, evidence, convention } of report.houses) {
+      const entry = el('section');
+      entry.append(el('h5', fact.label), ...paragraphs.map(text => el('p', text, 'house-narrative')));
+      const details = el('details');
+      details.append(el('summary', 'From your chart'), el('p', evidence));
+      if (convention) {
+        const source = el('a', convention.label);
+        source.href = convention.url;
+        details.append(source);
+      }
+      const links = el('div', null, 'workspace-actions');
+      if (traceChartFact) links.append(traceChartFact(fact.id, 'Trace ' + fact.label + ' in the Chronosphere'));
+      if (openChartReading) links.append(openChartReading(theme, 'Explore ' + fact.label + ' in the Compass'));
+      details.append(links);
+      entry.append(details);
+      houses.append(entry);
+    }
+    root.append(houses);
   }
   // Keep the reading informative. These existing practices are optional and
   // separate from every placement and connected example; no journal data here.

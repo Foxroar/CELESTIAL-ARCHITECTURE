@@ -628,7 +628,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       if(inspected.kind==='aspect'&&article.narrativeEvidence)append(detail,'p','Measured '+inspected.type+' · '+article.narrativeEvidence.orb+' orb').className='eyebrow';
       if (article.narrative) {
         const narrativeClass = inspected.kind === 'aspect' ? 'aspect-narrative' :
-          placementSelected ? 'placement-narrative' : 'axis-narrative';
+          placementSelected ? 'placement-narrative' : inspected.kind === 'house' ? 'house-narrative' : 'axis-narrative';
         for (const paragraph of article.narrative) append(detail, 'p', paragraph).className = narrativeClass;
       }else{
         append(detail,'p',article.intro);
@@ -649,7 +649,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
         append(evidence,'p',article.narrativeEvidence.summary);
         if(article.narrativeEvidence.convention)append(evidence,'p',article.narrativeEvidence.convention);
       }
-      if((placementSelected||inspected.kind==='aspect')&&article.conventionSource){
+      if(article.conventionSource){
         const source=append(evidence,'p','');
         const link=append(source,'a',article.conventionSource.label);
         link.href=article.conventionSource.url;
