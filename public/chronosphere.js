@@ -1,3 +1,4 @@
+import { nodeAxisId, nodeEnds } from './node-learning.js';
 import { pointReading } from './point-reading.js';
 
 const size = 600;
@@ -518,10 +519,10 @@ export function planetSequence(placement, aspects, patterns) {
 // A standalone placement is the planet itself: no aspect lines or artistic
 // connection geometry until the user advances to an actual chart relationship.
 export function inspectionView(view, inspected) {
-  return inspected?.kind === 'placement' ? { ...view, aspects: 0, imprint: 0 } : view;
+  return ['placement', 'node-axis'].includes(inspected?.kind) ? { ...view, aspects: 0, imprint: 0 } : view;
 }
 
-export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) {
+export function mountChronosphere(root, chart, result, { onCompassFocus, nodeLessonEntry } = {}) {
   const { model, phases } = planChronosphere(chart, result);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
   const patterns = chart.facts.filter(({ kind }) => kind === 'pattern');
@@ -579,6 +580,20 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
       if (index >= 0) ring(context, 222, view, -view.separation * .31, '#f1ca7b97', 7, index * 30 + 2, index * 30 + 28);
     }
     drawChartSectors(context, sectors, view, selected);
+    if (selected?.kind === 'node-axis' && model.points.length &&
+        nodeEnds.every(({ key }) => Number.isFinite(selected[key]?.longitude))) {
+      // Endpoints sit on the measured bearings just inside the zodiac band.
+      // Glyphs share those bearings inside the innermost planet badge lane.
+      const anchors = nodeEnds.map(({ key }) => projectLongitude(selected[key].longitude, 194, view));
+      context.save();
+      context.setLineDash([4, 4]);
+      line(context, anchors, '#f4d9a5', 1.6);
+      context.restore();
+      nodeEnds.forEach(({ key, glyph }, i) => {
+        dot(context, anchors[i], 3, '#fff1c4');
+        drawChartTag(context, projectLongitude(selected[key].longitude, 33, view), glyph, '#fff1c4', '15px serif');
+      });
+    }
     drawPlanetNodes(context, getPlanetMarkers(model.points, view), selected, win.Path2D);
   }
 
@@ -594,7 +609,8 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
     if (heading.textContent !== title) heading.textContent = title;
     // The plaque occupies a stable space beside the wheel. Selection never moves
     // focus or scrolls the instrument; only the explicit reading action does.
-    const plaque = sequence.length > 1 ? title + ' · ' + (sequenceIndex + 1) + '/' + sequence.length : title;
+    const plaque = inspected?.kind === 'node-axis' ? nodeEnds.map(({ key, glyph, label }) =>
+      glyph + ' ' + label + ' in ' + inspected[key].sign).join(' · ') : sequence.length > 1 ? title + ' · ' + (sequenceIndex + 1) + '/' + sequence.length : title;
     if (selectionLabel.textContent !== plaque) selectionLabel.textContent = plaque;
     openDetail.setAttribute('aria-label', 'Read detail: ' + title);
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
@@ -657,6 +673,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus } = {}) 
         link.rel='noopener noreferrer';
         source.append(' — '+article.conventionSource.description);
       }
+      if (inspected.id === nodeAxisId && nodeLessonEntry) detail.append(nodeLessonEntry());
       if(inspected.kind==='aspect'&&!article.narrative)evidence.open=true;
     } else {
       append(detail, 'p', description);

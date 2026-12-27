@@ -1,3 +1,4 @@
+import { nodeAxisId, nodeEnds } from './node-learning.js';
 import { renderChartSignatures } from './chart-signatures.js';
 import { buildConnectedNarrative } from './connected-narrative.js';
 // Report presentation uses only the existing calculated chart and reviewed themes.
@@ -7,7 +8,7 @@ import { pointReading } from './point-reading.js';
 import { buildPlacementNarrative, placementNarrativeEvidence, placementConventionSource } from './placement-narrative.js';
 
 const bodies = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-const glyphs = { Ascendant:'↑', Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇', 'North Node / South Node':'☊', Midheaven:'MC', Descendant:'DSC', 'Imum Coeli':'IC' };
+const glyphs = { Ascendant:'↑', Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇', 'North Node / South Node':nodeEnds[0].glyph, Midheaven:'MC', Descendant:'DSC', 'Imum Coeli':'IC' };
 const signGlyphs = { Aries:'♈', Taurus:'♉', Gemini:'♊', Cancer:'♋', Leo:'♌', Virgo:'♍', Libra:'♎', Scorpio:'♏', Sagittarius:'♐', Capricorn:'♑', Aquarius:'♒', Pisces:'♓' };
 const headings = {Ascendant:'Meeting the world', Sun:'Direction and purpose', Moon:'Emotional needs', Mercury:'Thought and communication', Venus:'Values and relationships', Mars:'Action and boundaries', Jupiter:'Growth and possibility', Saturn:'Responsibility and structure', Uranus:'Change and independence', Neptune:'Imagination and discernment', Pluto:'Renewal and choice', 'North Node / South Node':'One axis, two approaches', Midheaven:'Visible responsibility', Descendant:'Reciprocity in partnership', 'Imum Coeli':'Private foundations'};
 const fmtDegree = value => {
@@ -126,7 +127,7 @@ export function downloadPortraitReport(root) {
   doc.body.append(link);link.click();link.remove();
   win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);
 }
-export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, example=false, openChartReading, traceChartFact}) {
+export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, example=false, openChartReading, traceChartFact, nodeLessonEntry}) {
   root.replaceChildren();
   const report=buildPersonalNatalPortrait(chart,result);
   root.hidden=!report?.chapters.length;
@@ -218,13 +219,20 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
       if(source.description)li.append(doc.createTextNode(' — '+source.description));list.append(li);
     }
     if (chapter.narrativeEvidence) {
+      if (chapter.id === nodeAxisId) details.append(el('h6', 'Calculated axis'));
       details.append(el('p', chapter.narrativeEvidence.summary));
+      if (chapter.id === nodeAxisId) {
+        const convention = chapter.evidence.find(source => source.id === 'traditional-mean-node-axis');
+        if (convention) details.append(el('h6', 'Symbolic tradition'), el('p', convention.description));
+      }
       if (chapter.narrativeEvidence.convention) details.append(el('p', chapter.narrativeEvidence.convention));
     }
     details.append(list);
     if(traceChartFact)details.append(traceChartFact(chapter.id, chapter.axis ? 'Trace this point in the Chronosphere' : 'Trace this placement in the Chronosphere'));
     if(openChartReading)details.append(openChartReading(chapter.theme, chapter.axis ? 'Explore in the Compass' : 'Explore this placement in the Compass'));
-    section.append(details);root.append(section);
+    section.append(details);
+    if (chapter.id === nodeAxisId && nodeLessonEntry) section.append(nodeLessonEntry());
+    root.append(section);
   }
   if (report.houses.length) {
     const houses = el('details', null, 'portrait-houses');
