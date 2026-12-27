@@ -1,4 +1,5 @@
 """Touch-sized end-to-end tests with synthetic dates/places only."""
+from html import unescape
 from pathlib import Path
 from subprocess import Popen
 from playwright.sync_api import sync_playwright, expect
@@ -334,6 +335,35 @@ try:
     page.locator(f'[data-compass-select="{state}"]').tap()
     expect(page.locator(f'section#compass-{state}')).to_be_visible()
     assert page.locator(f'#compass-{state}').count()==1
+   page.locator('#compass-focus').select_option('placement-mars')
+   placement=page.evaluate("""async data=>{
+    const {buildPlacementNarrative}=await import('/placement-narrative.js');
+    return buildPlacementNarrative(data.chart.facts.find(f=>f.id==='placement-mars'),{verifiedHouse:true});
+   }""",payload)
+   for state in ['strength','shadow','integration']:
+    page.locator(f'[data-compass-select="{state}"]').tap()
+   compass=page.locator('#theme')
+   assert compass.locator('.compass-chart-detail, .compass-optional-practice, .compass-foundations').count()==0
+   assert compass.locator('#compass-strength .compass-reading-paragraph').text_content()==' '.join(placement[:2])
+   assert ' '.join(compass.locator('#compass-'+state+' .compass-reading-paragraph').text_content()
+                   for state in ['shadow','integration'])==placement[2]
+   compass.get_by_text('From your chart',exact=True).tap()
+   compass.get_by_role('link',name=re.compile('^Mars in ')).tap()
+   expect(page.locator('#chronosphere-point')).to_have_value('placement-mars')
+   page.get_by_role('link',name='Compass',exact=True).tap()
+   pattern=next(t for t in payload['result']['reading']['themes'] if t['focusLabel']=='Chart pattern')
+   if w==834:
+    exported=unescape(known_doc)
+    assert all(paragraph in exported for paragraph in placement)
+    assert all(pattern[key] in exported for key in ('revelation','gift','shadow','alchemy'))
+   page.locator('#compass-focus').select_option(pattern['focusId'])
+   for state,source in [('strength',pattern['revelation']+' '+pattern['gift']),('shadow',pattern['shadow']),('integration',pattern['alchemy'])]:
+    page.locator(f'[data-compass-select="{state}"]').tap()
+    expect(compass.locator('#compass-'+state+' .compass-reading-paragraph')).to_have_text(source)
+   compass.get_by_role('link',name='Reflect in The Garden').tap()
+   expect(page.locator('#garden-compass-practice')).to_contain_text(pattern['reflection'])
+   expect(page.locator('#garden-compass-practice #compass-practice-choice')).to_be_visible()
+   expect(page.locator('#practice-text')).to_have_value('')
    # Pending B may not leave A displayed or replace the newer A response.
    page.get_by_role('link',name='Chart',exact=True).tap()
    # Earlier trace intentionally left a different aspect selected. Compare the

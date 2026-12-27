@@ -1013,7 +1013,7 @@ export function placementNarrativeEvidence(fact,{verifiedHouse=false}={}){
   summary:factors.join(' · ')+' — original symbolic interpretation of the placement, an illustrative manifestation, and a possible constructive expression.'
  };
 }
-export function buildPlacementNarrative(fact,{verifiedHouse=false}={}){
+export function placementNarrativeParts(fact,{verifiedHouse=false}={}){
  const {body,sign}=fact??{};
  const planet=planetThemes[body],index=signs.indexOf(sign),voice=planetSignVoice[body]?.[index];
  if(!planet||!voice)return null;
@@ -1023,9 +1023,12 @@ export function buildPlacementNarrative(fact,{verifiedHouse=false}={}){
  const strength=split<0?voice:voice.slice(0,split+1);
  const tension=split<0?'':voice.slice(split+2);
  if(!house){
-  return [body+' in '+sign+' expresses '+planet[1]+'. '+strength,
-    'In everyday experience, you may '+expression+'.',
-    (tension+' '+constructive[body]).trim()];
+  return {
+   opening:body+' in '+sign+' expresses '+planet[1]+'. '+strength,
+   manifestation:'In everyday experience, you may '+expression+'.',
+   shadow:tension,
+   integration:constructive[body],
+  };
  }
  const [hook,resolve]=actorArena[body][fact.house-1];
  const scene=['At an unfamiliar threshold,','As you decide what is worth keeping,','In an ordinary exchange,','When domestic needs conflict,','As a new idea takes form,','When an ordinary task becomes difficult,','In a shared decision,','When something valuable is shared,','In an encounter with an unfamiliar perspective,','When others rely on your work,','As a collective goal takes shape,','Away from public expectations,'][fact.house-1];
@@ -1033,5 +1036,10 @@ export function buildPlacementNarrative(fact,{verifiedHouse=false}={}){
  // Avoid appending a generic sign definition or a house-wide concluding aphorism.
  const opening=body+' in '+sign+' in your '+house[0]+' house '+hook+'. '+scene+' you may '+expression+'.';
  const manifestation=body==='Mars'&&fact.house===11?marsGroupManifestation[index]:houseExpression[body][fact.house-1];
- return [opening,manifestation,tension+' '+signCounterweight[body][index]+' can help you '+resolve+'.'];
+ return {opening,manifestation,shadow:tension,integration:signCounterweight[body][index]+' can help you '+resolve+'.'};
+}
+
+export function buildPlacementNarrative(fact, context){
+ const parts=placementNarrativeParts(fact,context);
+ return parts ? [parts.opening,parts.manifestation,[parts.shadow,parts.integration].filter(Boolean).join(' ')] : null;
 }
