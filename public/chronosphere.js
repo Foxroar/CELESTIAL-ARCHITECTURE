@@ -402,7 +402,7 @@ function drawChartSectors(ctx, sectors, view, selected) {
       ring(ctx, 200, view, offset, active ? '#f4cf9480' : '#97784e45', active ? 7 : 1,
         item.longitude + 1, item.longitude + 29);
       drawChartTag(ctx, projectLongitude(item.longitude + 15, 203, view, offset), item.number, color, '600 11px sans-serif');
-    } else {
+    } else if (!item.derivedFrom) {
       const mark = projectLongitude(item.longitude, 255, view, offset);
       drawChartTag(ctx, mark, item.id === 'ascendant' ? 'ASC' : 'MC', '#f4d9a5', '700 9px sans-serif');
     }
@@ -440,7 +440,7 @@ export function chartPointAt(point, model, sectors, view) {
   }
   const planet = nearestMarker('badge', 18) ?? nearestMarker('anchor', 8);
   if (planet) return planet;
-  for (const item of sectors.filter(({ kind }) => kind === 'angle')) {
+  for (const item of sectors.filter(({ kind, derivedFrom }) => kind === 'angle' && !derivedFrom)) {
     const marker = projectLongitude(item.longitude, 255, view, offset);
     if (Math.hypot(point.x - marker.x, point.y - marker.y) <= 12) return item;
   }

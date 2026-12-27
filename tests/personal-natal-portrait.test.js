@@ -6,7 +6,7 @@ import { buildPersonalNatalPortrait } from '../public/personal-natal-portrait.js
 const input={date:'2000-01-01',time:'12:00',timeZone:'America/New_York',coordinates:{latitude:27.5885,longitude:-80.3923}};
 test('the continuous portrait keeps calculated facts and traditional source references', async ()=>{
   const chart=calculateNatalChart(input), result=await natalSynopsis(chart), report=buildPersonalNatalPortrait(chart,result);
-  assert.deepEqual(report.chapters.map(x=>x.name),['Ascendant','Midheaven','Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto','North Node / South Node']);
+  assert.deepEqual(report.chapters.map(x=>x.name),['Ascendant','Descendant','Midheaven','Imum Coeli','Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto','North Node / South Node']);
   for(const chapter of report.chapters){
     const fact=chart.facts.find(x=>x.id===chapter.id), point=fact.north??fact;
     assert.equal(chapter.sign,point.sign);

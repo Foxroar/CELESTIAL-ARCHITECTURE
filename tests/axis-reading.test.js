@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { angleTheme, nodeTheme } from '../lib/axis-reading.js';
-import { calculateNatalChart } from '../lib/natal-chart.js';
+import { calculateNatalChart, oppositeAngle } from '../lib/natal-chart.js';
 import { natalSynopsis } from '../lib/natal-reading.js';
 import { compassStudy } from '../public/compass-study.js';
 import { pointReading } from '../public/point-reading.js';
@@ -50,7 +50,7 @@ test('one mean node reading changes with verified arenas and actual contacts', (
 });
 
 test('chart and Compass agree on calculated angles and the one paired node fact',async()=>{
-  const ids=['ascendant','midheaven','mean-lunar-node-axis'];
+  const ids=['ascendant','midheaven','descendant','imum-coeli','mean-lunar-node-axis'];
   const exact=calculateNatalChart(birth);
   const { reading }=await natalSynopsis(exact);
   for(const id of ids){
@@ -68,6 +68,90 @@ test('chart and Compass agree on calculated angles and the one paired node fact'
   }
   const locationless=calculateNatalChart({...birth,coordinates:undefined});
   const result=await natalSynopsis(locationless);
-  assert.ok(ids.slice(0,2).every(id=>!result.reading.themes.some(t=>t.focusId===id)));
-  assert.doesNotMatch(result.reading.themes.find(t=>t.focusId===ids[2]).axisEvidence,/Whole Sign House/);
+  assert.ok(ids.slice(0,4).every(id=>!result.reading.themes.some(t=>t.focusId===id)));
+  assert.doesNotMatch(result.reading.themes.find(t=>t.focusId==='mean-lunar-node-axis').axisEvidence,/Whole Sign House/);
+});
+
+// Antipodes of the independent Swiss Ephemeris ASC/MC references in natal.test.js.
+// Allow the same 0.002° ephemeris tolerance, but only 1e-10° arithmetic error.
+test('tropical DSC and IC use the actual horizon and meridian, independent of Whole Sign cusps', async () => {
+  const polar = { date: '2024-04-08', time: '18:15', timeZone: 'UTC',
+    coordinates: { latitude: 69.6492, longitude: 18.9553 } };
+  for (const [input, dsc, ic] of [[birth, 204.2661892, 99.6110878], [polar, 20.0020910, 307.7872136]]) {
+    const chart = calculateNatalChart(input);
+    const { reading } = await natalSynopsis(chart);
+    const fact = id => chart.facts.find(f => f.id === id);
+    assert.equal(chart.facts.filter(f => f.kind === 'angle').length, 4);
+    for (const [id, parent, expected] of [['descendant', 'ascendant', dsc], ['imum-coeli', 'midheaven', ic]]) {
+      const endpoint = fact(id);
+      assert.equal(endpoint.kind, 'angle');
+      assert.equal(endpoint.derivedFrom, parent);
+      assert.equal(endpoint.requiresBirthTime, true);
+      assert.ok(Math.abs(endpoint.longitude - expected) < .002);
+      assert.ok(Math.abs(Math.abs(endpoint.longitude - fact(parent).longitude) - 180) < 1e-10);
+      assert.equal(endpoint.degree, endpoint.longitude % 30);
+      assert.equal(endpoint.house, undefined);
+      const theme = reading.themes.find(t => t.focusId === id);
+      assert.ok(theme.evidenceReferences.includes(parent) && theme.evidenceReferences.includes(id));
+      assert.ok(theme.axisEvidence.includes(fact(parent).label) && theme.axisEvidence.includes(endpoint.label));
+      assert.ok(!theme.evidenceReferences.some(ref => /^(house-|aspect-)/.test(ref)));
+      assert.equal(theme.development[0].factId, id);
+      assert.ok(!theme.development.some(d => d.factId === parent));
+      assert.doesNotMatch(paragraphs(theme).join(' '), /\?|\bhouse\b|\bconjunct/i);
+    }
+    if (input === polar) {
+      assert.equal(chart.houseSystem, 'Whole Sign');
+      assert.deepEqual(['midheaven','house-10','imum-coeli','house-4'].map(id => fact(id).sign),
+        ['Leo','Cancer','Aquarius','Capricorn']);
+    }
+  }
+});
+
+test('opposite endpoints preserve sign boundaries and wrap at 360 degrees', () => {
+  for (const [longitude, sign, target, opposite] of [
+    [0, 'Aries', 180, 'Libra'], [29.999999, 'Aries', 209.999999, 'Libra'],
+    [30, 'Taurus', 210, 'Scorpio'], [179.99999999999997, 'Virgo', 359.99999999999994, 'Pisces'],
+    [180, 'Libra', 0, 'Aries'], [180.000001, 'Libra', .000001, 'Aries'],
+    [359.999999, 'Pisces', 179.999999, 'Virgo'],
+  ]) {
+    for (const id of ['ascendant','midheaven']) {
+      const point = oppositeAngle({ id, kind: 'angle', requiresBirthTime: true, longitude, sign, degree: longitude % 30 });
+      assert.equal(point.sign, opposite);
+      assert.ok(point.longitude >= 0 && point.longitude < 360 && Math.abs(point.longitude - target) < 1e-10);
+      assert.ok(Math.abs(point.degree - longitude % 30) < 1e-10);
+    }
+  }
+});
+
+test('unresolved time, missing or invalid coordinates and unavailable parent cannot supply a derived angle', () => {
+  const repeated = { ...birth, date:'2023-11-05', time:'01:30', timeZone:'America/New_York' };
+  assert.throws(() => calculateNatalChart(repeated), { code: 'repeated-time' });
+  assert.throws(() => calculateNatalChart({ ...birth, coordinates: { latitude: 10 } }), /coordinates/);
+  for (const coordinates of [undefined, { latitude:90, longitude:0 }]) {
+    const chart = calculateNatalChart({ ...birth, coordinates });
+    assert.ok(!chart.facts.some(f => f.kind === 'angle'));
+  }
+  for (const parent of [undefined, house(4,'Cancer'), house(7,'Libra'), { ...angle('ascendant','Aries'), requiresBirthTime:true }]) {
+    assert.equal(oppositeAngle(parent), null);
+  }
+});
+
+test('each opposite reading needs its own measured parent and follows the verified ruler and sign', () => {
+  const sources = [placement('Venus','Pisces'), placement('Mars','Aquarius')];
+  for (const id of ['ascendant','midheaven']) {
+    const examples = [10,190].map(longitude => {
+      const parent = { ...angle(id, longitude === 10 ? 'Aries' : 'Libra'), requiresBirthTime: true, longitude };
+      const point = { ...oppositeAngle(parent), kind: 'calculated' };
+      assert.equal(angleTheme(point, sources), null);
+      assert.equal(angleTheme({ ...point, longitude: point.longitude + .1 }, [parent]), null);
+      assert.equal(angleTheme({ ...point, derivedFrom: 'house-4' }, [parent, house(4, parent.sign)]), null);
+      assert.doesNotMatch(angleTheme(point, [parent]).gift, /Mars|Venus/);
+      return angleTheme(point, [parent, ...sources]);
+    });
+    assert.match(examples[0].gift, /Venus in Pisces/);
+    assert.match(examples[1].gift, /Mars in Aquarius/);
+    assert.notEqual(examples[0].shadow, examples[1].shadow);
+    assert.notEqual(examples[0].alchemy, examples[1].alchemy);
+    assert.match(examples[0].revelation, id === 'ascendant' ? /partner/ : /rooted in private/);
+  }
 });

@@ -77,6 +77,12 @@ test('planet badges and house sectors select detailed chart facts without changi
   const model = getChronosphereGeometry(chart);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
   const view = { rotation: 0, tilt: 20, separation: 0, aspects: 1 };
+  for (const angle of sectors.filter(f => f.kind === 'angle')) {
+    const mark = projectLongitude(angle.longitude, 255, view);
+    const hit = chartPointAt(mark, model, sectors, view);
+    if (angle.derivedFrom) assert.notEqual(hit, angle, 'No invisible angle target');
+    else assert.equal(hit, angle);
+  }
   const house = sectors.find(({ id }) => id === 'house-7');
   const hit = projectLongitude(house.longitude + 15, 203, view);
   assert.equal(chartPointAt(hit, model, sectors, view), house);

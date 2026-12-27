@@ -89,7 +89,7 @@ try:
     doc=Path(report.value.path()).read_text()
     assert '<!doctype html>' in doc and 'Personal Natal Portrait' in doc and 'Chart Signatures' in doc and 'North Node' in doc
     assert doc.count('class="placement-narrative"')==30 and 'Christian Astrology (1647)' in doc
-    assert doc.count('class="axis-narrative"')==12
+    assert doc.count('class="axis-narrative"')==20
     assert 'class="aspect-narrative"' in doc
     assert '<script' not in doc and 'Download report (HTML)' not in doc
     # Use the actual print-button handler; replace the OS print dialog only in this test.
@@ -275,11 +275,11 @@ try:
    for placement in page.locator('#personal-natal-portrait .portrait-position').all_text_contents():
     assert '°' not in placement and 'House' not in placement,placement
    page.get_by_role('link',name='Compass',exact=True).tap()
-   axis_ids=['ascendant','midheaven','mean-lunar-node-axis']
+   axis_ids=['ascendant','descendant','midheaven','imum-coeli','mean-lunar-node-axis']
    for axis_id in axis_ids:
     assert page.locator('#compass-focus option[value="'+axis_id+'"]').count()==0
     assert page.locator('#chronosphere-point option[value="'+axis_id+'"]').count()==0
-   if w==834: assert 'North Node / South Node' not in unknown_doc
+   if w==834: assert all(name not in unknown_doc for name in ['North Node / South Node','Descendant','Imum Coeli'])
    # Reload and edit prefilled inputs with no chart request.
    page.goto(origin)
    page.reload()
@@ -325,6 +325,7 @@ try:
     if shutil.which('pdftotext'):
      known_text=' '.join(subprocess.run(['pdftotext','-','-'],input=known_pdf,capture_output=True,check=True).stdout.decode().split())
      assert lived in known_text and exercise in known_text and 'North Node' in known_text, 'Connected prose or last chapter clipped'
+     assert 'Descendant in Taurus' in known_text and 'Imum Coeli in Aquarius' in known_text
      assert 'Mars trine Pluto' in known_text and '0.20° orb' in known_text
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
 
@@ -382,6 +383,12 @@ try:
     assert page.locator('#content').evaluate('(el)=>el.scrollTop')==scroll_before
     expect(page.locator('[data-chronosphere-detail] .axis-narrative')).to_have_text(paragraphs)
     page.locator('[data-chronosphere-open-detail]').tap()
+    if axis_id in ['descendant','imum-coeli']:
+     evidence=page.locator('[data-chronosphere-detail] details')
+     evidence.locator('summary').tap()
+     expect(evidence).to_contain_text(theme['axisEvidence'])
+     expect(evidence).to_contain_text('180°')
+     evidence.locator('summary').tap()
     page.locator('[data-chronosphere-back-wheel]').tap()
     expect(page.locator('[data-chronosphere-open-detail]')).to_be_focused()
     page.get_by_role('link',name='Compass',exact=True).tap()
@@ -390,7 +397,17 @@ try:
      page.locator(f'[data-compass-select="{state}"]').tap()
      expect(compass.locator('#compass-'+state+' .compass-reading-paragraph')).to_have_text(copy)
     if w==834: assert all(copy in unescape(known_doc) for copy in paragraphs)
-   assert page.locator('#chronosphere-point option[value="descendant"], #chronosphere-point option[value="imum-coeli"]').count()==0
+    if axis_id in ['descendant','imum-coeli']:
+     compass.get_by_role('link',name='Reflect in The Garden').tap()
+     expect(page.locator('#garden-compass-practice')).to_contain_text(theme['reflection'])
+     expect(page.locator('#practice-text')).to_have_value('')
+     page.get_by_role('link',name='Reading',exact=True).tap()
+     chapter=page.locator('.portrait-chapter').filter(has_text=paragraphs[0])
+     expect(chapter.locator('.axis-narrative')).to_have_text(paragraphs)
+     if w==834:
+      assert theme['axisEvidence'] in unescape(known_doc)
+      assert theme['reflection'] not in known_doc and garden[0]['text'] not in known_doc
+   assert page.locator('#chronosphere-point option[value="descendant"], #chronosphere-point option[value="imum-coeli"]').count()==2
    # Pending B may not leave A displayed or replace the newer A response.
    page.get_by_role('link',name='Chart',exact=True).tap()
    # Earlier trace intentionally left a different aspect selected. Compare the

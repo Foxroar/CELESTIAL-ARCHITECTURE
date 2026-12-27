@@ -7,9 +7,9 @@ import { pointReading } from './point-reading.js';
 import { buildPlacementNarrative, placementNarrativeEvidence, placementConventionSource } from './placement-narrative.js';
 
 const bodies = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
-const glyphs = { Ascendant:'↑', Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇', 'North Node / South Node':'☊', Midheaven:'MC' };
+const glyphs = { Ascendant:'↑', Sun:'☉', Moon:'☽', Mercury:'☿', Venus:'♀', Mars:'♂', Jupiter:'♃', Saturn:'♄', Uranus:'♅', Neptune:'♆', Pluto:'♇', 'North Node / South Node':'☊', Midheaven:'MC', Descendant:'DSC', 'Imum Coeli':'IC' };
 const signGlyphs = { Aries:'♈', Taurus:'♉', Gemini:'♊', Cancer:'♋', Leo:'♌', Virgo:'♍', Libra:'♎', Scorpio:'♏', Sagittarius:'♐', Capricorn:'♑', Aquarius:'♒', Pisces:'♓' };
-const headings = {Ascendant:'Meeting the world', Sun:'Direction and purpose', Moon:'Emotional needs', Mercury:'Thought and communication', Venus:'Values and relationships', Mars:'Action and boundaries', Jupiter:'Growth and possibility', Saturn:'Responsibility and structure', Uranus:'Change and independence', Neptune:'Imagination and discernment', Pluto:'Renewal and choice', 'North Node / South Node':'One axis, two approaches', Midheaven:'Visible responsibility'};
+const headings = {Ascendant:'Meeting the world', Sun:'Direction and purpose', Moon:'Emotional needs', Mercury:'Thought and communication', Venus:'Values and relationships', Mars:'Action and boundaries', Jupiter:'Growth and possibility', Saturn:'Responsibility and structure', Uranus:'Change and independence', Neptune:'Imagination and discernment', Pluto:'Renewal and choice', 'North Node / South Node':'One axis, two approaches', Midheaven:'Visible responsibility', Descendant:'Reciprocity in partnership', 'Imum Coeli':'Private foundations'};
 const fmtDegree = value => {
   if (!Number.isFinite(value)) return '';
   const totalMinutes=Math.floor(value*60);
@@ -44,7 +44,8 @@ export function buildPersonalNatalPortrait(chart, result) {
   const model={placements:facts.filter(fact=>fact.kind==='placement'),aspects:facts.filter(fact=>fact.kind==='aspect')};
   const list = [];
   if (exact) {
-    for (const [id, name] of [['ascendant', 'Ascendant'], ['midheaven', 'Midheaven']]) {
+    for (const [id, name] of [['ascendant', 'Ascendant'], ['descendant', 'Descendant'],
+                             ['midheaven', 'Midheaven'], ['imum-coeli', 'Imum Coeli']]) {
       const fact = facts.find(item => item.id === id && item.kind === 'angle');
       if (fact) list.push({ name, fact, point: fact });
     }
