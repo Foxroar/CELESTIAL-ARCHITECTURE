@@ -1,4 +1,5 @@
 import { projectLongitude } from './chronosphere.js';
+import { readPersonalReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
 
 function matchesSnapshot(evidence, birth, chart, instantUtc) {
@@ -94,6 +95,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     note.textContent = sampleNote;
     open(trigger);
     render(sample.evidence);
+    find('understand').textContent = 'Understand';
     find('interpretation').textContent = sample.symbolicInterpretation;
     find('question').textContent = sample.optionalQuestion;
     reflection.hidden = false;
@@ -118,14 +120,25 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     pending = request;
     const isCurrent = () => pending === request && dialog.open && profile === current && openingUrl === win.location.href;
     try {
-      const { evidence } = await postBirth('/api/living-sky', { birth, instantUtc }, request.signal);
+      const { evidence, reflection: citation } = await postBirth('/api/living-sky', { birth, instantUtc }, request.signal);
       if (!isCurrent()) return;
       if (!matchesSnapshot(evidence, birth, chart, instantUtc)) {
         status.textContent = 'The response could not be verified against this chart and sky instant. Open a new snapshot to try again.';
         return;
       }
       status.textContent = evidence.status === 'square' ? timestamp : timestamp + '. No close Mars–Sun square in this limited lens.';
-      if (evidence.status === 'square') render(evidence);
+      if (evidence.status === 'square') {
+        render(evidence);
+        const reading = readPersonalReflection(citation, evidence);
+        if (reading) {
+          find('understand').textContent = 'Symbolic interpretation';
+          find('interpretation').textContent = reading.passage;
+          find('question').textContent = reading.question;
+          reflection.hidden = false;
+        } else {
+          status.textContent = timestamp + '. Personal interpretation not yet available for this context.';
+        }
+      }
     } catch {
       if (isCurrent()) status.textContent = timestamp + '. The snapshot could not be loaded. Open a new snapshot to try again.';
     } finally {
