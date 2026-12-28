@@ -2,6 +2,16 @@ import { transitLimit, transitTargets } from './transit-aspects.js';
 
 // Original Western symbolic readings reviewed for the named contact and natal contexts below.
 const readings = {
+  'transit-mars-conjunction-natal-sun-taurus-10': {
+    version: 'mars-sun-conjunction/1',
+    passage: 'A Taurus Sun in the tenth house can speak to the standard of work you want your name to stand for. In this reading, a conjunction gathers the push of Mars around that same commitment. Imagine signing off on something you have made. With the pen already in your hand, the wish to finish can feel a lot like readiness. Turning that energy toward one final test gives it a precise job. You get to see whether the thing you are about to sign actually does what you promised.',
+    question: 'Before you put your name to the work, what one test would tell you it is ready?',
+  },
+  'transit-moon-sextile-natal-sun-taurus-10': {
+    version: 'moon-sun-sextile/1',
+    passage: 'A Taurus Sun in the tenth house can describe the trust that grows when people see you turn up for a responsibility again and again. A sextile from the moving Moon offers an image of how that steadiness might be supported. Picture someone offering to sit beside you while you prepare for a difficult conversation. They need no part in the conversation itself. Their company might make the preparation feel a little less lonely. In this reading the opening is small, and you can decide whether that kind of company suits you.',
+    question: 'If someone offered to keep you company while you prepared, what kind of presence would feel welcome?',
+  },
   'moon-taurus-10': {
     passage: 'A Taurus Sun in the tenth house can give public commitments a steady rhythm. Others may know your work by the care you bring to it each time. In a symbolic reading, the moving Moon brings a shorter rhythm into that same scene. Imagine arriving to lead a familiar meeting on a morning when you would welcome a few quiet minutes before anyone needs your attention. The square gives that small, immediate need a place beside the role you have built over years. Taking a moment to settle can be part of how you show up for the work.',
     question: 'What small comfort would help you feel present before the next thing people count on you for?',
