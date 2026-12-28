@@ -1,7 +1,7 @@
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { majorContact } from '../public/transit-aspects.js';
 import { verifiedContacts, verifiedMajorContacts } from '../public/sky-lens.js';
-import { readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
+import { citePairedReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
 import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
@@ -501,7 +501,7 @@ test('paired prose requires both current verified citations and never blocks ind
     assert.equal(readPairedReflection(citation, mixed), null);
     assert.ok(readPersonalReflection(mixed.Mars.reflection, mixed.Mars.evidence));
   }
-  for (const instant of [bothInstant, '2000-01-07T17:00:00.000Z', '2000-01-02T16:00:00.000Z',
+  for (const instant of ['2000-01-07T17:00:00.000Z', '2000-01-02T16:00:00.000Z',
     '2000-01-02T15:00:00.000Z', '2000-09-14T07:00:00.000Z']) {
     const unsupported = await personalSnapshot(birth, instant);
     assert.equal(unsupported.pairedReflection, undefined);
@@ -510,5 +510,44 @@ test('paired prose requires both current verified citations and never blocks ind
   for (const patch of [{ time: null }, { timePrecision: 'approximate' }, { coordinates: undefined },
     { coordinates: { latitude: 0, longitude: 180 } }]) {
     assert.equal((await personalSnapshot({ ...birth, ...patch }, conjunctionInstant)).pairedReflection, undefined);
+  }
+});
+
+test('dual-square synthesis uses the original square citations and the current profile only', async () => {
+  const chart = calculateNatalChart(birth);
+  const response = await personalSnapshot(birth, bothInstant);
+  const citation = response.pairedReflection;
+  const contacts = verifiedMajorContacts(response, birth, chart, bothInstant);
+  assert.equal(citation.version, 'two-currents-dual-square/1');
+  assert.deepEqual(citation.Mars, response.reflection);
+  assert.deepEqual(citation.Moon, response.moonSquareSun.reflection);
+  assert.deepEqual(response.aspectReflections, {});
+  assert.deepEqual(response.evidence, measureMarsSun(birth, new Date(bothInstant)));
+  assert.match(readPairedReflection(citation, contacts).passage, /agree on who will take the next repair/);
+  assert.equal(verifiedTemporalPhase(response.temporalPhases.Mars, contacts.Mars.evidence).verdict, 'applying');
+  assert.equal(verifiedTemporalPhase(response.temporalPhases.Moon, contacts.Moon.evidence).verdict, 'separating');
+
+  const input = { ...birth, time: '12:10' };
+  const other = await personalSnapshot(input, bothInstant);
+  const otherContacts = verifiedMajorContacts(other, input, calculateNatalChart(input), bothInstant);
+  assert.equal(other.pairedReflection.Mars.evidence.orb.toFixed(6), '0.991958');
+  assert.equal(other.pairedReflection.Moon.evidence.orb.toFixed(6), '0.864342');
+  assert.deepEqual(readPairedReflection(other.pairedReflection, otherContacts), readPairedReflection(citation, contacts));
+  assert.equal(readPairedReflection(citation, otherContacts), null);
+  assert.equal(citePairedReflection({ ...citation, Moon: other.pairedReflection.Moon }), null);
+
+  const next = await personalSnapshot(birth, '2000-09-12T00:05:00.000Z');
+  assert.ok(next.pairedReflection);
+  assert.equal(citePairedReflection({ ...citation, Moon: next.pairedReflection.Moon }), null);
+  const original = await personalSnapshot(birth, conjunctionInstant);
+  assert.equal(JSON.stringify(original.pairedReflection), JSON.stringify({
+    version: 'two-currents/1', Mars: original.aspectReflections.Mars, Moon: original.aspectReflections.Moon,
+  }));
+  for (const candidate of [original.pairedReflection, { ...citation, version: 'two-currents/1' },
+    { ...citation, Mars: citation.Moon, Moon: citation.Mars }, { ...citation, Moon: undefined }]) {
+    assert.equal(readPairedReflection(candidate, contacts), null);
+  }
+  for (const patch of [{ date: '1996-05-23' }, { coordinates: { latitude:0, longitude:180 } }]) {
+    assert.equal((await personalSnapshot({ ...birth, ...patch }, bothInstant)).pairedReflection, undefined);
   }
 });
