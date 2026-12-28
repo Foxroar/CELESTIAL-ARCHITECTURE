@@ -17,7 +17,7 @@ test('workspace becomes visible only after drawing the wheel and selecting the r
   const reveal = app.indexOf('instrument.hidden = false;');
   assert.ok(reveal > 0);
   assert.equal(app.match(/instrument\.hidden = false;/g).length, 1);
-  for (const step of ["drawOpeningWheel($('#opening-wheel'));", "showWorkspace(window.location.hash, { focus: false });", 'renderEntries();', "learning = mountLearning($('#learn'), { renderNodeBridge, leaveNodeLesson: clearNodeOrigin });"]) {
+  for (const step of ["drawOpeningWheel($('#opening-wheel'));", "showWorkspace(window.location.hash, { focus: false });", 'renderEntries();', "learning = mountLearning($('#learn'), { renderLessonBridge, leaveBridgeLesson: clearLessonOrigin });"]) {
     const index = app.lastIndexOf(step);
     assert.ok(index > 0 && index < reveal, step);
   }

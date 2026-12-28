@@ -116,6 +116,18 @@ export const learningTracks = [
         },
       },
       {
+        id: 'angle-axes', title: 'The two angle axes',
+        concept: 'Each pair describes one line through the chart. Its endpoints sit 180° apart, so reading both gives two perspectives on one measurement. Whole Sign houses start at sign boundaries. The angles have their own measured degrees, and MC and IC can fall outside houses ten and four.',
+        example: 'The horizon connects entering an exchange with meeting the person across from you. The meridian connects a visible role with a private foundation.',
+        practice: 'Compare the familiar situations under each axis.',
+        check: {
+          prompt: 'Which measurement would you trace for a reading about public responsibility and private foundations?',
+          choices: ['The MC and IC at their measured positions.', 'The first degrees of the tenth and fourth signs.', 'The eastern and western horizon.'],
+          correct: 0, hint: 'Look for the meridian crossings.',
+          explanation: 'MC and IC are opposite ends of the local meridian axis. Whole Sign house boundaries are separate measurements.',
+        },
+      },
+      {
         id: 'synastry-method', title: 'Compare two charts with care',
         concept: 'Synastry compares positions across two natal charts. A cross-chart aspect compares one point from each chart. A house overlay places a point from one chart in the other chart’s houses. An overlay has a direction, so use the correct chart as the house reference. Ask permission before using someone else’s birth details.',
         example: 'A’s Venus square B’s Mars can be a starting point for talking about preferences and pace. Ask each person when those two concerns help each other and when they need separate space. A chart cannot tell you how either person privately feels.',

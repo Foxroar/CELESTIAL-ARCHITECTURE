@@ -1,3 +1,4 @@
+import { anglePairFor } from './angle-learning.js';
 import { nodeAxisId, nodeEnds } from './node-learning.js';
 import { pointReading } from './point-reading.js';
 
@@ -522,7 +523,7 @@ export function inspectionView(view, inspected) {
   return ['placement', 'node-axis'].includes(inspected?.kind) ? { ...view, aspects: 0, imprint: 0 } : view;
 }
 
-export function mountChronosphere(root, chart, result, { onCompassFocus, nodeLessonEntry } = {}) {
+export function mountChronosphere(root, chart, result, { onCompassFocus, axisLessonEntry, axisEvidence } = {}) {
   const { model, phases } = planChronosphere(chart, result);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
   const patterns = chart.facts.filter(({ kind }) => kind === 'pattern');
@@ -580,18 +581,21 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, nodeLes
       if (index >= 0) ring(context, 222, view, -view.separation * .31, '#f1ca7b97', 7, index * 30 + 2, index * 30 + 28);
     }
     drawChartSectors(context, sectors, view, selected);
-    if (selected?.kind === 'node-axis' && model.points.length &&
-        nodeEnds.every(({ key }) => Number.isFinite(selected[key]?.longitude))) {
+    const markers = selected?.kind === 'node-axis' && model.points.length &&
+      nodeEnds.every(({ key }) => Number.isFinite(selected[key]?.longitude))
+      ? nodeEnds.map(({ key, glyph }) => ({ longitude: selected[key].longitude, glyph }))
+      : axisEvidence?.get(selected?.id)?.markers;
+    if (markers) {
       // Endpoints sit on the measured bearings just inside the zodiac band.
       // Glyphs share those bearings inside the innermost planet badge lane.
-      const anchors = nodeEnds.map(({ key }) => projectLongitude(selected[key].longitude, 194, view));
+      const anchors = markers.map(({ longitude }) => projectLongitude(longitude, 194, view));
       context.save();
       context.setLineDash([4, 4]);
       line(context, anchors, '#f4d9a5', 1.6);
       context.restore();
-      nodeEnds.forEach(({ key, glyph }, i) => {
+      markers.forEach(({ longitude, glyph }, i) => {
         dot(context, anchors[i], 3, '#fff1c4');
-        drawChartTag(context, projectLongitude(selected[key].longitude, 33, view), glyph, '#fff1c4', '15px serif');
+        drawChartTag(context, projectLongitude(longitude, 33, view), glyph, '#fff1c4', '15px serif');
       });
     }
     drawPlanetNodes(context, getPlanetMarkers(model.points, view), selected, win.Path2D);
@@ -609,7 +613,8 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, nodeLes
     if (heading.textContent !== title) heading.textContent = title;
     // The plaque occupies a stable space beside the wheel. Selection never moves
     // focus or scrolls the instrument; only the explicit reading action does.
-    const plaque = inspected?.kind === 'node-axis' ? nodeEnds.map(({ key, glyph, label }) =>
+    const angle = axisEvidence?.get(inspected?.id);
+    const plaque = angle?.markers ? angle.endpoints.join(' · ') : inspected?.kind === 'node-axis' ? nodeEnds.map(({ key, glyph, label }) =>
       glyph + ' ' + label + ' in ' + inspected[key].sign).join(' · ') : sequence.length > 1 ? title + ' · ' + (sequenceIndex + 1) + '/' + sequence.length : title;
     if (selectionLabel.textContent !== plaque) selectionLabel.textContent = plaque;
     openDetail.setAttribute('aria-label', 'Read detail: ' + title);
@@ -673,7 +678,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, nodeLes
         link.rel='noopener noreferrer';
         source.append(' — '+article.conventionSource.description);
       }
-      if (inspected.id === nodeAxisId && nodeLessonEntry) detail.append(nodeLessonEntry());
+      if ((inspected.id === nodeAxisId || anglePairFor(inspected.id)) && axisLessonEntry) detail.append(axisLessonEntry(inspected.id));
       if(inspected.kind==='aspect'&&!article.narrative)evidence.open=true;
     } else {
       append(detail, 'p', description);

@@ -1,3 +1,4 @@
+import { anglePairFor } from './angle-learning.js';
 import { nodeAxisId, nodeEnds } from './node-learning.js';
 import { renderChartSignatures } from './chart-signatures.js';
 import { buildConnectedNarrative } from './connected-narrative.js';
@@ -127,7 +128,7 @@ export function downloadPortraitReport(root) {
   doc.body.append(link);link.click();link.remove();
   win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);
 }
-export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, example=false, openChartReading, traceChartFact, nodeLessonEntry}) {
+export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, example=false, openChartReading, traceChartFact, axisLessonEntry, axisEvidence}) {
   root.replaceChildren();
   const report=buildPersonalNatalPortrait(chart,result);
   root.hidden=!report?.chapters.length;
@@ -219,7 +220,9 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
       if(source.description)li.append(doc.createTextNode(' — '+source.description));list.append(li);
     }
     if (chapter.narrativeEvidence) {
-      if (chapter.id === nodeAxisId) details.append(el('h6', 'Calculated axis'));
+      const angle = anglePairFor(chapter.id) && axisEvidence?.get(chapter.id);
+      if (chapter.id === nodeAxisId || angle) details.append(el('h6', 'Calculated axis'));
+      if (angle) details.append(...angle.endpoints.map(text => el('p', text)), el('h6','Symbolic tradition'), el('p',angle.convention));
       details.append(el('p', chapter.narrativeEvidence.summary));
       if (chapter.id === nodeAxisId) {
         const convention = chapter.evidence.find(source => source.id === 'traditional-mean-node-axis');
@@ -231,7 +234,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     if(traceChartFact)details.append(traceChartFact(chapter.id, chapter.axis ? 'Trace this point in the Chronosphere' : 'Trace this placement in the Chronosphere'));
     if(openChartReading)details.append(openChartReading(chapter.theme, chapter.axis ? 'Explore in the Compass' : 'Explore this placement in the Compass'));
     section.append(details);
-    if (chapter.id === nodeAxisId && nodeLessonEntry) section.append(nodeLessonEntry());
+    if ((chapter.id === nodeAxisId || anglePairFor(chapter.id)) && axisLessonEntry) section.append(axisLessonEntry(chapter.id));
     root.append(section);
   }
   if (report.houses.length) {
