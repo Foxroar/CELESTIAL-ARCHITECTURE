@@ -125,14 +125,15 @@ function renderLessonBridge(root, id) {
 function clearReadingOrigin(){ readingOrigin=undefined; $('#return-to-chart-reading').hidden=true; $('#compass-return-reading')?.remove(); }
 function rememberReadingOrigin(link){
   if(!['#natal-reading','#natal-placements'].includes(activeRoute))return;
-  readingOrigin=link; $('#return-to-chart-reading').hidden=false;
+  readingOrigin={link,route:activeRoute,scroll:viewport.scrollTop}; $('#return-to-chart-reading').hidden=false;
 }
 function returnToReading(){
   const origin=readingOrigin;
   clearReadingOrigin();
-  if(!origin?.isConnected)return;
-  navigateWorkspace('#natal-reading');
-  origin.scrollIntoView({block:'center'}); origin.focus({preventScroll:true});
+  if(!origin?.link.isConnected)return;
+  navigateWorkspace(origin.route);
+  origin.link.focus({preventScroll:true});
+  viewport.scrollTop=origin.scroll;
 }
 $('#return-to-chart-reading').addEventListener('click', () => lessonOrigin ? restoreLessonOrigin() : returnToReading());
 
@@ -356,7 +357,7 @@ function renderCompass() {
     ...(theme.focusId === nodeAxisId || anglePairFor(theme.focusId) ? [axisLessonEntry(theme.focusId)] : []),
     ...(study.personal ? [details, gardenLink] : [optionalPractice, details]),
   );
-  if(readingOrigin?.isConnected){const back=element('button','Return to this reading',{type:'button',id:'compass-return-reading'});back.addEventListener('click',returnToReading);themePanel.prepend(back);}
+  if(readingOrigin?.link.isConnected){const back=element('button','Return to this reading',{type:'button',id:'compass-return-reading'});back.addEventListener('click',returnToReading);themePanel.prepend(back);}
   setCompassPerspective(perspective);
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
