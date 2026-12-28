@@ -33,7 +33,9 @@ const relation={
 };
 
 export function buildConnectedNarrative(chart,result){
-  if(chart?.birthTimeKnown!==true || result?.status!=='ready')return null;
+  if (chart?.birthTimeKnown !== true || result?.status !== 'ready' ||
+      !Array.isArray(chart.facts) || !Array.isArray(result.reading?.sourceReferences) ||
+      !Array.isArray(result.reading.themes)) return null;
   const facts=chart.facts, byId=new Map(facts.map(f=>[f.id,f]));
   const source=new Map(result.reading.sourceReferences.map(s=>[s.id,s]));
   const themes=new Map(result.reading.themes.map(t=>[t.focusId,t]));
@@ -75,6 +77,7 @@ export function buildConnectedNarrative(chart,result){
       };
     }
   }
+  if (result.reading.scope === 'illustrative') return null;
   return threePlanetThread(facts, byId, themes, sectors, measured);
 }
 
@@ -93,12 +96,14 @@ function threePlanetThread(facts, byId, themes, sectors, measured) {
   // wider orb, then the narrower orb. Stable fact IDs settle numerical ties.
   const neighbors = new Map();
   for (const edge of facts) {
-    if (edge.kind !== 'aspect' || !aspectKinds.has(edge.type) || !(edge.orb <= 4) ||
-        edge.bodies?.length !== 2 || !measured(edge.id)) continue;
+    if (edge.kind !== 'aspect' || !aspectKinds.has(edge.type) || !Number.isFinite(edge.orb) || edge.orb > 4 ||
+        !Array.isArray(edge.bodies) || edge.bodies.length !== 2 || !edge.bodies.every(body => Object.hasOwn(situations, body)) ||
+        !measured(edge.id)) continue;
     const theme = themes.get(edge.id);
     const cites = id => theme?.evidenceReferences?.includes(id);
     const members = edge.bodies.map(body => byId.get('placement-' + body.toLowerCase()));
-    if (!cites(edge.id) || !members.every(p => p?.kind === 'placement' &&
+    if (edge.label !== edge.bodies.join(' ' + edge.type + ' ') || theme?.title !== edge.label ||
+        !cites(edge.id) || !members.every(p => p?.kind === 'placement' &&
         Number.isFinite(p.longitude) && Number.isFinite(p.degree) && cites(p.id) && measured(p.id))) continue;
     const reading = buildAspectNarrative(edge, members, sectors.filter(h => cites(h.id)));
     if (!reading) continue;
@@ -123,27 +128,37 @@ function threePlanetThread(facts, byId, themes, sectors, measured) {
   return describeChain(candidates[0]);
 }
 
+const commonConcern = {
+  Sun: 'the purpose you want this choice to serve', Moon: 'what would help you feel settled',
+  Mercury: 'what you need to understand or communicate', Venus: 'what you value in the exchange',
+  Mars: 'the action you are prepared to take', Jupiter: 'the possibility you want to explore',
+  Saturn: 'the commitment you can sustain', Uranus: 'the change you want room to try',
+  Neptune: 'the ideal you are trying to express', Pluto: 'which terms you have the power to change',
+};
+const planetName = body => body === 'Sun' || body === 'Moon' ? 'the ' + body : body;
+
 function describeChain({first, second}) {
   const center = first.member;
   const [a,b] = [first, second].sort((x,y) => geometry[x.edge.type].family.localeCompare(geometry[y.edge.type].family));
   const [left,right] = [a.other, b.other];
   const style = p => placementExpression[p.body][p.sign];
+  const concern = commonConcern[center.body];
   const joint = {
     'fusion-fusion': 'All three impulses may arrive in the same moment. Giving each one a name can reveal which part of the response actually needs action.',
-    'fusion-resource': `The opening through ${right.body} may give you enough room to separate your own response from the impulse that comes bundled with ${left.body}.`,
-    'fusion-tension': `Pressure from ${right.body} may expose a distinction that is easy to miss. You can meet the need expressed by ${center.body} without taking the familiar response of ${left.body} as a given.`,
-    'resource-resource': `One route may prepare the ground for the other. Notice whether drawing on ${left.body} first makes the response associated with ${right.body} easier to put into practice.`,
-    'resource-tension': `The opening through ${left.body} may help you stay with the demand expressed by ${right.body} long enough to choose a response. Leaning too heavily on the easier option could also let you sidestep that demand.`,
-    'tension-tension': `Settling the demand expressed by ${left.body} may leave the one expressed by ${right.body} unanswered. The shared concern of ${center.body} gives you a way to see what each response would protect, and what it might cost.`,
+    'fusion-resource': `The opening through ${planetName(right.body)} may give you enough room to separate your own response from the impulse that comes bundled with ${planetName(left.body)}.`,
+    'fusion-tension': `Pressure from ${planetName(right.body)} may expose a distinction that is easy to miss. You can meet the need expressed by ${planetName(center.body)} without taking the familiar response of ${planetName(left.body)} as a given.`,
+    'resource-resource': `One route may prepare the ground for the other. When you weigh ${concern}, the first impulse may make it easier to act on the second. Their ease can also make it tempting to assume that both serve the same end.`,
+    'resource-tension': `When ${planetName(right.body)} puts ${concern} under pressure, the response that comes through ${planetName(left.body)} can buy you time to choose. It becomes a blind spot if that easier response leaves the original demand unanswered.`,
+    'tension-tension': `Settling the demand expressed by ${planetName(left.body)} may leave the one expressed by ${planetName(right.body)} unanswered. Coming back to ${concern} can help you see what each response would protect, and what it might cost.`,
   };
   const edges = [a,b];
   const placements = [{...center, house: center.house || second.member.house}, left, right];
   const position = p => p.body + ' in ' + p.sign + (p.house ? ' · House ' + p.house : '');
   return {
     edges: edges.map(({edge,theme}) => ({id: edge.id, label: edge.label, orb: aspectOrbText(edge.orb), theme})),
-    title: left.body + ' and ' + right.body + ' meet through ' + center.body,
-    why: 'Both measured aspects involve ' + center.body + ' and fall within 4° of their respective angles.',
-    livedExample: `Consider ${situations[center.body][0]}. With ${center.body} in ${center.sign}, you may ${style(center)}. In that same situation, ${left.body} in ${left.sign} ${geometry[a.edge.type].response} ${style(left)}, while ${right.body} in ${right.sign} ${geometry[b.edge.type].response} ${style(right)}. ${joint[geometry[a.edge.type].family + '-' + geometry[b.edge.type].family]}`,
+    title: left.body + ' and ' + right.body + ' meet through ' + planetName(center.body),
+    why: 'Both measured aspects involve ' + planetName(center.body) + ' and fall within 4° of their respective angles.',
+    livedExample: `Consider ${situations[center.body][0]}. With ${planetName(center.body)} in ${center.sign}, you may ${style(center)}. In that same situation, ${planetName(left.body)} in ${left.sign} ${geometry[a.edge.type].response} ${style(left)}, while ${planetName(right.body)} in ${right.sign} ${geometry[b.edge.type].response} ${style(right)}. ${joint[geometry[a.edge.type].family + '-' + geometry[b.edge.type].family]}`,
     placementContext: placements.map(position).join('  /  ') + (placements[0].house ? '. ' + houseExpression[center.body][placements[0].house - 1] : '.'),
     integration: `Next time you are ${situations[center.body][0]}, try to ${situations[left.body][1]}. Notice whether it becomes easier or harder to ${situations[right.body][1]}. Keep one concrete observation about what happened.`,
     evidenceIds: [...new Set([...edges.map(e => e.edge.id), ...placements.map(p => p.id), ...placements.filter(p => p.house).map(p => 'house-' + p.house)])],

@@ -75,3 +75,78 @@ test('a thread carries the bridge’s sign and verified house context and reject
   stale.reading.sourceReferences.find(fact => fact.id === body.id).longitude += 1;
   assert.notEqual(buildConnectedNarrative(chart, stale)?.aspectId, thread.aspectId);
 });
+
+test('three-planet readings distinguish four calculated scenes, including a chart without houses', async () => {
+  const specimens = [
+    ['2003-04-10', {}, ['Sun trine Pluto', 'Sun square Mars'], /first to commit/, /sequence of steps/, /under pressure/, 'House 10'],
+    ['2003-01-12', {}, ['Moon square Jupiter', 'Moon square Neptune'], /familiar meal/, /wholehearted encouragement/, /what each response would protect/, 'House 2'],
+    ['2003-06-04', {}, ['Sun sextile Jupiter', 'Sun trine Neptune'], /comparing two convincing accounts/, /imagine a community/, /One route may prepare the ground/, 'House 10'],
+    ['2002-04-08', {coordinates:undefined}, ['Sun conjunction Mercury', 'Sun trine Pluto'], /first idea into circulation/, /whose authority/, /separate your own response/, null],
+  ];
+  for (const [date, options, labels, center, partner, interplay, house] of specimens) {
+    const chart = make(date, options), result = await natalSynopsis(chart);
+    const thread = buildPersonalNatalPortrait(chart, result).connectedNarrative;
+    assert.deepEqual(thread.edges.map(edge => edge.label), labels);
+    for (const phrase of [center, partner, interplay]) assert.match(thread.livedExample, phrase);
+    for (const {id,label,orb,theme} of thread.edges) {
+      const fact = chart.facts.find(f => f.id === id);
+      assert.equal(fact.label, label);
+      assert.equal(orb, fact.orb.toFixed(2) + '°');
+      assert.equal(theme.focusId, id);
+    }
+    assert.equal(thread.evidenceIds.filter(id => id.startsWith('placement-')).length, 3);
+    assert.ok(thread.evidenceIds.every(id => result.reading.sourceReferences.some(f => f.id === id && f.kind === 'calculated')));
+    if (house) assert.ok(thread.placementContext.includes(house));
+    else assert.doesNotMatch(thread.placementContext, /House/);
+    const reversed = {...chart, facts:[...chart.facts].reverse()};
+    assert.deepEqual(buildConnectedNarrative(reversed, result), thread);
+  }
+});
+
+test('a measured chain requires two distinct close edges and all three cited timed placements', async () => {
+  const chart = make('2003-04-10'), result = await natalSynopsis(chart);
+  const edgeIds = ['aspect-sun-mars','aspect-sun-pluto'];
+  const isolated = {...chart, facts:chart.facts.filter(f => f.kind !== 'pattern' && (f.kind !== 'aspect' || edgeIds.includes(f.id)))};
+  assert.equal(buildConnectedNarrative(isolated, result).edges.length, 2);
+  const without = id => ({...isolated, facts:isolated.facts.filter(f => f.id !== id)});
+  for (const id of [...edgeIds,'placement-sun','placement-pluto']) assert.equal(buildConnectedNarrative(without(id), result), null);
+  const single = without(edgeIds[0]);
+  const duplicate = single.facts.find(f => f.id === edgeIds[1]);
+  assert.equal(buildConnectedNarrative({...single, facts:[...single.facts,duplicate]}, result), null);
+  for (const mutate of [
+    r => {r.sourceReferences.find(f => f.id === edgeIds[0]).type = 'trine';},
+    r => {r.sourceReferences.find(f => f.id === edgeIds[1]).orb += 0.1;},
+    r => {r.sourceReferences.find(f => f.body === 'Sun').longitude += 1;},
+    r => {r.sourceReferences = r.sourceReferences.filter(f => f.id !== 'placement-mars');},
+    r => {r.themes.find(t => t.focusId === edgeIds[1]).evidenceReferences = [edgeIds[1],'placement-sun'];},
+  ]) {
+    const stale = structuredClone(result);
+    mutate(stale.reading);
+    assert.equal(buildConnectedNarrative(isolated, stale), null);
+  }
+  for (const orb of [4,4.0001]) {
+    const changed = structuredClone(isolated), updated = structuredClone(result);
+    changed.facts.find(f => f.id === edgeIds[0]).orb = orb;
+    updated.reading.sourceReferences.find(f => f.id === edgeIds[0]).orb = orb;
+    assert.equal(Boolean(buildConnectedNarrative(changed, updated)), orb === 4);
+  }
+  const missingHouse = without('house-10');
+  const partial = buildConnectedNarrative(missingHouse,result);
+  assert.doesNotMatch(partial.placementContext, /House 10/);
+  assert.ok(!partial.evidenceIds.includes('house-10'));
+});
+
+test('the personal shared actor takes precedence over a tighter outer-planet chain', async () => {
+  const chart = make('2003-01-01'), result = await natalSynopsis(chart);
+  const selected = buildConnectedNarrative(chart,result);
+  assert.equal(selected.title, 'Uranus and Saturn meet through the Moon');
+  const keep = ['aspect-jupiter-pluto','aspect-mars-jupiter'];
+  const outerOnly = {...chart, facts:chart.facts.filter(f => f.kind !== 'pattern' && (f.kind !== 'aspect' || keep.includes(f.id)))};
+  const alternative = buildConnectedNarrative(outerOnly,result);
+  assert.equal(alternative.edges.length, 2);
+  const widestOrb = thread => Math.max(...thread.edges.map(e => chart.facts.find(f => f.id === e.id).orb));
+  assert.ok(widestOrb(alternative) < widestOrb(selected));
+  const disjoint = {...chart, facts: chart.facts.filter(f => f.kind !== 'pattern' &&
+    (f.kind !== 'aspect' || ['aspect-moon-uranus','aspect-mars-jupiter'].includes(f.id)))};
+  assert.equal(buildConnectedNarrative(disjoint,result),null);
+});
