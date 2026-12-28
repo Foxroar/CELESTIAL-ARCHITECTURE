@@ -1,9 +1,11 @@
+import { anglePairs, anglePairFor } from './angle-learning.js';
+import { nodeAxisId } from './node-learning.js';
 import { learningTracks } from './learning-lessons.js';
 
 const progressKey = 'celestial-architecture-learn-v1';
 const lessonIds = new Set(learningTracks.flatMap(({ lessons }) => lessons.map(({ id }) => id)));
 
-export function mountLearning(root, { renderNodeBridge, leaveNodeLesson } = {}) {
+export function mountLearning(root, { renderLessonBridge, leaveBridgeLesson } = {}) {
   const doc = root.ownerDocument;
   const tracks = root.querySelector('[data-learn-tracks]');
   const list = root.querySelector('[data-learn-lessons]');
@@ -11,7 +13,7 @@ export function mountLearning(root, { renderNodeBridge, leaveNodeLesson } = {}) 
   const progress = root.querySelector('[data-learn-progress]');
   let activeTrack = learningTracks[0];
   let activeLesson;
-  let nodeBridge;
+  let bridgeSlots = [];
   const complete = new Set();
   let storageAvailable = true;
 
@@ -64,10 +66,16 @@ export function mountLearning(root, { renderNodeBridge, leaveNodeLesson } = {}) 
     if (!storageAvailable) feedback.append(' Progress will reset when you close this session.');
   }
 
-  function openLesson(lesson, { focus = true } = {}) {
-    if (activeLesson?.id === 'growth-axis' && lesson.id !== activeLesson.id) leaveNodeLesson?.();
+  function openLesson(lesson, { focus = true, entryId } = {}) {
+    if (!entryId && bridgeSlots.length) leaveBridgeLesson?.();
     activeLesson = lesson;
-    nodeBridge = null;
+    bridgeSlots = [];
+    function bridgeFor(id) {
+      const root = element('div');
+      bridgeSlots.push({root,id});
+      renderLessonBridge?.(root,id);
+      return root;
+    }
     renderMenu();
     const title = element('h3', lesson.title, { tabindex: '-1' });
     const practice = element('section', undefined, { class: 'learn-practice' });
@@ -109,11 +117,19 @@ export function mountLearning(root, { renderNodeBridge, leaveNodeLesson } = {}) 
     form.addEventListener('change', () => { feedback.textContent = ''; });
 
     if (lesson.id === 'growth-axis') {
-      nodeBridge = element('div');
-      renderNodeBridge?.(nodeBridge);
+      const nodeBridge = bridgeFor(nodeAxisId);
       content.replaceChildren(title, element('h4', 'Calculated axis'), element('p', lesson.concept),
         element('h4', 'Symbolic tradition'), element('p', lesson.practice),
         element('h4', 'Fictional contrast'), element('p', lesson.example), nodeBridge, form);
+    } else if (lesson.id === 'angle-axes') {
+      const selected = anglePairFor(entryId);
+      content.replaceChildren(title, element('p', lesson.concept));
+      for (const pair of selected ? [selected] : anglePairs) {
+        content.append(element('h4', pair.title), element('h5', 'Calculated axis'), element('p', pair.fact),
+          element('h5', 'Symbolic tradition'), element('p', pair.tradition),
+          element('h5', 'Fictional example'), element('p', pair.example), bridgeFor(entryId ?? pair.ids[0]));
+      }
+      content.append(form);
     } else {
       content.replaceChildren(title, element('p', lesson.concept), element('h4', 'Worked example'),
         element('p', lesson.example), practice, form);
@@ -137,12 +153,13 @@ export function mountLearning(root, { renderNodeBridge, leaveNodeLesson } = {}) 
   }
   openLesson(startingLesson(activeTrack), { focus: false });
   return {
-    openNodeLesson() {
-      activeTrack = learningTracks.find(track => track.lessons.some(lesson => lesson.id === 'growth-axis'));
-      openLesson(activeTrack.lessons.find(lesson => lesson.id === 'growth-axis'));
+    openAxisLesson(entryId) {
+      const id = entryId === nodeAxisId ? 'growth-axis' : 'angle-axes';
+      activeTrack = learningTracks.find(track => track.lessons.some(lesson => lesson.id === id));
+      openLesson(activeTrack.lessons.find(lesson => lesson.id === id), { entryId });
     },
-    refreshNodeBridge() {
-      if (nodeBridge) renderNodeBridge?.(nodeBridge);
+    refreshLessonBridge() {
+      for (const {root,id} of bridgeSlots) renderLessonBridge?.(root,id);
     },
   };
 }

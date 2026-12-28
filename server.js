@@ -10,6 +10,7 @@ const routes = { '/api/reading': reading, '/api/natal': natal, '/api/places': pl
 const assets = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/angle-learning.js': ['angle-learning.js', 'text/javascript'],
   '/node-learning.js': ['node-learning.js', 'text/javascript'],
   '/learning.js': ['learning.js', 'text/javascript'],
   '/learning-lessons.js': ['learning-lessons.js', 'text/javascript'],

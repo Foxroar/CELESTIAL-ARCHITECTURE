@@ -1,3 +1,4 @@
+import { anglePairFor, angleLearningEvidence } from './angle-learning.js';
 import { nodeAxisId, nodeLearningEvidence } from './node-learning.js';
 import { renderChartSignatures } from './chart-signatures.js';
 import { developmentSections, practiceOptions } from './reading-practice.js';
@@ -39,68 +40,72 @@ const routes = {
 };
 let activeRoute;
 let readingOrigin;
-let nodeEvidence;
-let nodeOrigin;
+let axisEvidence = new Map();
+let lessonOrigin;
 let learning;
 
 function syncChartReturn() {
   const button = $('#return-to-chart-reading');
-  const fromLesson = nodeOrigin?.route === '#learn';
-  button.textContent = fromLesson ? 'Return to Mean Lunar Nodes' : 'Return to this reading';
-  button.hidden = !(nodeOrigin || readingOrigin);
+  const fromLesson = lessonOrigin?.route === '#learn';
+  button.textContent = fromLesson ? (lessonOrigin.id === nodeAxisId ? 'Return to Mean Lunar Nodes' : 'Return to the angle lesson') : 'Return to this reading';
+  button.hidden = !(lessonOrigin || readingOrigin);
 }
 
-function clearNodeOrigin() {
-  nodeOrigin = undefined;
+function clearLessonOrigin() {
+  lessonOrigin = undefined;
   syncChartReturn();
 }
 
-function captureNodeOrigin(control) {
-  nodeOrigin = { control, route: activeRoute, scroll: viewport.scrollTop, perspective, evidence: nodeEvidence };
+function captureLessonOrigin(control, id) {
+  lessonOrigin = { control, route: activeRoute, scroll: viewport.scrollTop, perspective, id, chartEvidence: axisEvidence };
   syncChartReturn();
 }
 
-function restoreNodeOrigin() {
-  const origin = nodeOrigin;
-  clearNodeOrigin();
-  if (!origin || origin.evidence !== nodeEvidence) return;
+function restoreLessonOrigin() {
+  const origin = lessonOrigin;
+  clearLessonOrigin();
+  if (!origin || origin.chartEvidence !== axisEvidence) return;
   navigateWorkspace(origin.route);
   if (origin.route === '#forge') {
-    if (compassFocus.value !== nodeAxisId) selectCompassFocus(nodeAxisId);
+    if (compassFocus.value !== origin.id) selectCompassFocus(origin.id);
     setCompassPerspective(origin.perspective);
   }
-  if (['#chronosphere', '#natal-chart'].includes(origin.route) && $('#chronosphere-point').value !== nodeAxisId) {
-    inspectChartFact(nodeAxisId);
+  if (['#chronosphere', '#natal-chart'].includes(origin.route) && $('#chronosphere-point').value !== origin.id) {
+    inspectChartFact(origin.id);
   }
   const control = origin.control.isConnected ? origin.control :
-    origin.route === '#learn' ? $('#learn [data-find-node]') :
-    origin.route === '#forge' ? $('#theme .node-lesson-link') : $('#chronosphere .node-lesson-link');
+    origin.route === '#learn' ? $('#learn [data-find-focus="' + origin.id + '"]') :
+    origin.route === '#forge' ? $('#theme .axis-lesson-entry') : $('#chronosphere .axis-lesson-entry');
   control?.focus({ preventScroll: true });
   viewport.scrollTop = origin.scroll;
 }
 
-function nodeLessonEntry() {
-  const button = element('button', 'Learn about Mean Lunar Nodes', { type: 'button', class: 'node-lesson-link' });
+function axisLessonEntry(id) {
+  const pair = anglePairFor(id);
+  const button = element('button', pair ? 'Learn about ' + pair.labels.join('–') : 'Learn about Mean Lunar Nodes', {
+    type: 'button', class: 'axis-lesson-entry' + (pair ? '' : ' node-lesson-link'), 'data-lesson-focus': id,
+  });
   button.addEventListener('click', () => {
-    captureNodeOrigin(button);
+    captureLessonOrigin(button, id);
     navigateWorkspace('#learn');
-    learning.openNodeLesson();
+    learning.openAxisLesson(id);
   });
   return button;
 }
 
-function renderNodeBridge(root) {
+function renderLessonBridge(root, id) {
   root.replaceChildren();
-  const evidence = nodeEvidence;
+  const evidence = axisEvidence.get(id);
   if (!evidence) {
-    root.append(element('p', 'A chart with a known birth time and a calculated node axis is needed to trace this lesson.'));
+    root.append(element('p', id !== nodeAxisId ? 'A verified birth time, birthplace and both calculated angles are needed to trace this axis.' : 'A chart with a known birth time and a calculated node axis is needed to trace this lesson.'));
     return;
   }
-  const find = element('button', 'Find this in my chart', { type: 'button', 'data-find-node': '' });
+  const find = element('button', 'Find this in my chart', { type: 'button', 'data-find-focus': id });
+  if (id === nodeAxisId) find.dataset.findNode = '';
   find.addEventListener('click', () => {
     const menu = $('#chronosphere-point');
-    if (nodeEvidence !== evidence || !Array.from(menu.options).some(option => option.value === evidence.id)) return;
-    if (!nodeOrigin) captureNodeOrigin(find);
+    if (axisEvidence.get(id) !== evidence || !Array.from(menu.options).some(option => option.value === evidence.id)) return;
+    if (!lessonOrigin) captureLessonOrigin(find, id);
     inspectChartFact(evidence.id);
     navigateWorkspace('#chronosphere');
     const plaque = $('[data-chronosphere-open-detail]');
@@ -109,9 +114,9 @@ function renderNodeBridge(root) {
   });
   const actions = element('div', undefined, { class: 'workspace-actions' });
   actions.append(find);
-  if (nodeOrigin && nodeOrigin.route !== '#learn') {
+  if (lessonOrigin && lessonOrigin.route !== '#learn') {
     const back = element('button', 'Return to this reading', { type: 'button' });
-    back.addEventListener('click', restoreNodeOrigin);
+    back.addEventListener('click', restoreLessonOrigin);
     actions.append(back);
   }
   root.append(element('h4', natalCompass?.example ? 'Calculated sample axis' : 'Your calculated axis'),
@@ -129,7 +134,7 @@ function returnToReading(){
   navigateWorkspace('#natal-reading');
   origin.scrollIntoView({block:'center'}); origin.focus({preventScroll:true});
 }
-$('#return-to-chart-reading').addEventListener('click', () => nodeOrigin ? restoreNodeOrigin() : returnToReading());
+$('#return-to-chart-reading').addEventListener('click', () => lessonOrigin ? restoreLessonOrigin() : returnToReading());
 
 function showWorkspace(hash, { focus = true } = {}) {
   let route = Object.hasOwn(routes, hash) ? hash : '#natal-chart';
@@ -140,10 +145,10 @@ function showWorkspace(hash, { focus = true } = {}) {
   if (['#birth-details','#convergence-birth'].includes(activeRoute) && route !== activeRoute) cancelBirthRequest();
   setSecondProfileMode(route === '#convergence-birth');
   const [workspace, heading] = routes[route];
-  if (nodeOrigin && !['#learn', '#chronosphere'].includes(route)) clearNodeOrigin();
+  if (lessonOrigin && !['#learn', '#chronosphere'].includes(route)) clearLessonOrigin();
   if (activeRoute !== route) viewport.scrollTop = 0;
   activeRoute = route;
-  if (route === '#learn' && nodeOrigin?.route !== '#learn') learning?.refreshNodeBridge();
+  if (route === '#learn' && lessonOrigin?.route !== '#learn') learning?.refreshLessonBridge();
   viewport.dataset.view = route.slice(1);
   instrument.dataset.view = viewport.dataset.view;
   for (const panel of workspacePanels) panel.hidden = panel.dataset.workspace !== workspace;
@@ -304,9 +309,11 @@ function renderCompass() {
       facts.append(item);
     }
     details.append(facts);
-    if (theme.focusId === nodeAxisId && nodeEvidence) details.append(element('h5', 'Calculated axis'));
+    const axis = axisEvidence.get(theme.focusId);
+    if (axis) details.append(element('h5', 'Calculated axis'));
+    if (axis?.markers) details.append(...axis.endpoints.map(text => element('p', text)));
     if (study.convention) details.append(element('p', study.convention));
-    if (theme.focusId === nodeAxisId && nodeEvidence) details.append(element('h5', 'Symbolic tradition'), element('p', nodeEvidence.convention));
+    if (axis) details.append(element('h5', 'Symbolic tradition'), element('p', axis.convention));
   }
   for (const source of [...reading.sourceReferences.filter((item) =>
     theme.evidenceReferences.includes(item.id) && (!study.personal || item.kind !== 'calculated')), ...study.sources]) {
@@ -346,7 +353,7 @@ function renderCompass() {
     element('h3', theme.title), ...(study.personal ? [] : [element('p', theme.revelation, { class: 'compass-chart-detail' })]),
     element('p', reading.uncertainty + ' Astrology is a symbolic tradition. It has no scientific validation for determining personality or predicting events.', { class: 'compass-symbolic-note' }),
     ...sections, ...(study.foundations.length ? [foundations] : []),
-    ...(theme.focusId === nodeAxisId ? [nodeLessonEntry()] : []),
+    ...(theme.focusId === nodeAxisId || anglePairFor(theme.focusId) ? [axisLessonEntry(theme.focusId)] : []),
     ...(study.personal ? [details, gardenLink] : [optionalPractice, details]),
   );
   if(readingOrigin?.isConnected){const back=element('button','Return to this reading',{type:'button',id:'compass-return-reading'});back.addEventListener('click',returnToReading);themePanel.prepend(back);}
@@ -880,9 +887,9 @@ function cancelBirthRequest() {
 }
 
 function clearChart() {
-  nodeEvidence = null;
-  clearNodeOrigin();
-  learning?.refreshNodeBridge();
+  axisEvidence = new Map();
+  clearLessonOrigin();
+  learning?.refreshLessonBridge();
   clearReadingOrigin();
   $('#chart-reflection-tools').hidden=true; $('#chart-reflection-tools').open=false; $('#chart-reflection-content').replaceChildren();
   if (profileDialog.open) profileDialog.close();
@@ -1109,8 +1116,10 @@ function buildTalentStudy(talents, growth, facts) {
 }
 
 function renderNatal({ chart, result }, { example = false } = {}) {
-  clearNodeOrigin();
-  nodeEvidence = nodeLearningEvidence(chart, result);
+  clearLessonOrigin();
+  axisEvidence = angleLearningEvidence(chart, result);
+  const nodes = nodeLearningEvidence(chart, result);
+  if (nodes) axisEvidence.set(nodeAxisId, nodes);
   clearReadingOrigin();
   const reflectionTools=$('#chart-reflection-tools'), reflectionContent=$('#chart-reflection-content');
   reflectionTools.hidden=true;reflectionTools.open=false;reflectionContent.replaceChildren();
@@ -1267,11 +1276,11 @@ function renderNatal({ chart, result }, { example = false } = {}) {
     synopsis.append(element('p', result.message));
   }
   disposeChronosphere?.();
-  disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus, nodeLessonEntry });
-  learning?.refreshNodeBridge();
+  disposeChronosphere = mountChronosphere($('#chronosphere'), chart, result, { onCompassFocus: selectCompassFocus, axisLessonEntry, axisEvidence });
+  learning?.refreshLessonBridge();
   if (leadingPattern) inspectChartFact(leadingPattern.id);
   if (result.status === 'ready') renderCompass();
-  renderPersonalNatalPortrait({root:$('#personal-natal-portrait'), chart, result, wheel:$('#chronosphere canvas'), birth:primaryInput, example, openChartReading, traceChartFact, nodeLessonEntry});
+  renderPersonalNatalPortrait({root:$('#personal-natal-portrait'), chart, result, wheel:$('#chronosphere canvas'), birth:primaryInput, example, openChartReading, traceChartFact, axisLessonEntry, axisEvidence});
   setChartReady(true);
   if (['#entrance', '#birth-details', '#natal-chart', '#chronosphere', '#natal-reading'].includes(activeRoute)) {
     navigateWorkspace(activeRoute === '#natal-reading' ? '#natal-reading' : '#natal-chart');
@@ -1748,7 +1757,7 @@ renderBirthProfiles();
 drawOpeningWheel($('#opening-wheel'));
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();
-learning = mountLearning($('#learn'), { renderNodeBridge, leaveNodeLesson: clearNodeOrigin });
+learning = mountLearning($('#learn'), { renderLessonBridge, leaveBridgeLesson: clearLessonOrigin });
 // Reveal only after the opening wheel and the requested route are ready.
 instrument.hidden = false;
 loadCompass();
