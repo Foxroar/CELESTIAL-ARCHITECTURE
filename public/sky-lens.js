@@ -1,4 +1,4 @@
-import { majorContact, majorContactsVersion } from './transit-aspects.js';
+import { aspectEvidence, majorContact, majorContactsVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
 import { hasMeasuredSquareGeometry, personalSquaresVersion, readPersonalReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
@@ -47,7 +47,7 @@ export function verifiedMajorContacts(response, birth, chart, instantUtc) {
         !Object.entries(expected).every(([key, value]) => entry[key] === value)) return null;
     // Square citations require the exact original evidence shape.
     contacts[body] = entry.aspect === 'square' ? { evidence, reflection } : {
-      evidence: { ...evidence, ...entry, status: entry.aspect },
+      evidence: aspectEvidence(evidence, entry), reflection: response.aspectReflections?.[body],
     };
   }
   return contacts;
@@ -117,7 +117,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     if (!reading) {
       status.textContent += evidence.status === 'square'
         ? '. Personal interpretation not yet available for this context.'
-        : '. Measurement only. This aspect has no reviewed interpretation yet.';
+        : '. Measurement only. No reviewed interpretation for this contact in this natal context.';
     }
   }
 

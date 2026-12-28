@@ -1,42 +1,68 @@
-import { transitLimit, transitTargets } from './transit-aspects.js';
+import { majorContact, transitLimit, transitTargets } from './transit-aspects.js';
+
+export const reflectionVersion = 'mars-sun-square/1';
 
 // Original Western symbolic readings reviewed for the named contact and natal contexts below.
 const readings = {
+  'transit-mars-conjunction-natal-sun-taurus-10': {
+    version: 'mars-sun-conjunction/1',
+    passage: 'A Taurus Sun in the tenth house can speak to the standard of work you want your name to stand for. In this reading, a conjunction gathers the push of Mars around that same commitment. Imagine signing off on something you have made. With the pen already in your hand, the wish to finish can feel a lot like readiness. Turning that energy toward one final test gives it a precise job. You get to see whether the thing you are about to sign actually does what you promised.',
+    question: 'Before you put your name to the work, what one test would tell you it is ready?',
+  },
+  'transit-moon-sextile-natal-sun-taurus-10': {
+    version: 'moon-sun-sextile/1',
+    passage: 'A Taurus Sun in the tenth house can describe the trust that grows when people see you turn up for a responsibility again and again. A sextile from the moving Moon offers an image of how that steadiness might be supported. Picture someone offering to sit beside you while you prepare for a difficult conversation. They need no part in the conversation itself. Their company might make the preparation feel a little less lonely. In this reading the opening is small, and you can decide whether that kind of company suits you.',
+    question: 'If someone offered to keep you company while you prepared, what kind of presence would feel welcome?',
+  },
   'moon-taurus-10': {
+    version: 'moon-sun-square/1',
     passage: 'A Taurus Sun in the tenth house can give public commitments a steady rhythm. Others may know your work by the care you bring to it each time. In a symbolic reading, the moving Moon brings a shorter rhythm into that same scene. Imagine arriving to lead a familiar meeting on a morning when you would welcome a few quiet minutes before anyone needs your attention. The square gives that small, immediate need a place beside the role you have built over years. Taking a moment to settle can be part of how you show up for the work.',
     question: 'What small comfort would help you feel present before the next thing people count on you for?',
   },
   'taurus-10': {
+    version: reflectionVersion,
     passage: 'Reliability has a public face here. A Taurus Sun in the tenth house can give lasting weight to work that others come to rely on. In this snapshot, the square from moving Mars brings the urge to intervene into the picture. Imagine noticing a flaw in a process you helped establish. Fixing it quietly might keep things running today, yet leave everyone dependent on you for the next repair. Showing one other person how the fix works could give that same impulse a more lasting use.',
     question: 'If a responsibility like that comes to mind, what would you want someone else to be able to carry on without you?',
   },
   'taurus-4': {
+    version: reflectionVersion,
     passage: 'At home, a small repetition can hold a great deal of meaning. A Taurus Sun in the fourth house can speak to the comfort of finding a familiar place or ritual waiting for you. The square from moving Mars puts a temporary wish for change alongside that attachment. Clearing a crowded table, for example, could make room to sit together again. Clearing away the objects someone associates with those evenings could also undo part of what made the table feel like home. One corner is enough space to try the change and discover what is worth keeping.',
     question: 'If you could change one part of a familiar space, what would you leave in place so it still felt like yours?',
   },
 };
 
-export const reflectionVersion = 'mars-sun-square/1';
-
 export const personalSquaresVersion = 'personal-squares/2';
-const lunarReflectionVersion = 'moon-sun-square/1';
 
-export function hasMeasuredSquareGeometry(evidence) {
-  const { fixed, moving, separation, orb } = evidence ?? {};
+function hasMeasuredSeparation(evidence) {
+  const { fixed, moving, separation } = evidence ?? {};
   if (![fixed?.longitude, moving?.longitude].every(value => Number.isFinite(value) && value >= 0 && value < 360)) return false;
   const gap = Math.abs(moving.longitude - fixed.longitude);
+  return separation === Math.min(gap, 360 - gap);
+}
+
+export function hasMeasuredSquareGeometry(evidence) {
+  if (!hasMeasuredSeparation(evidence)) return false;
+  const { separation, orb } = evidence;
   return evidence.units === 'degrees' && evidence.targetDegrees === transitTargets.square && evidence.limitDegrees === transitLimit &&
-    evidence.phase === 'indeterminate' && separation === Math.min(gap, 360 - gap) &&
+    evidence.phase === 'indeterminate' &&
     orb === Math.abs(separation - transitTargets.square) && evidence.status === (orb <= transitLimit ? 'square' : 'outside-orb');
 }
 
 export function reviewedContext(evidence) {
   const { source, fixed, moving } = evidence ?? {};
-  if (evidence?.status !== 'square' || !hasMeasuredSquareGeometry(evidence) ||
-      source?.houseSystem !== 'Whole Sign' || !source.coordinates ||
+  if (source?.houseSystem !== 'Whole Sign' || !source.coordinates ||
       source.zodiac !== 'Tropical' || source.frame !== 'Geocentric' || fixed?.layer !== 'natal' ||
       fixed.body !== 'Sun' || fixed.factId !== 'placement-sun' || fixed.sign !== 'Taurus' ||
       moving?.layer !== 'transit' || !['Mars', 'Moon'].includes(moving.body)) return null;
+  if (evidence.status !== 'square') {
+    if (fixed.house !== 10 || evidence.phase !== 'indeterminate' || !hasMeasuredSeparation(evidence)) return null;
+    const expected = majorContact(moving.body, evidence.separation);
+    if (!expected || evidence.status !== expected.aspect ||
+        !Object.entries(expected).every(([key, value]) => evidence[key] === value)) return null;
+    const key = expected.id + '-taurus-10';
+    return Object.hasOwn(readings, key) ? key : null;
+  }
+  if (!hasMeasuredSquareGeometry(evidence)) return null;
   const key = (moving.body === 'Moon' ? 'moon-taurus-' : 'taurus-') + fixed.house;
   return Object.hasOwn(readings, key) ? key : null;
 }
@@ -44,14 +70,14 @@ export function reviewedContext(evidence) {
 export function citePersonalContact(evidence) {
   const context = reviewedContext(evidence);
   if (!context) return { evidence };
-  const version = evidence.moving.body === 'Moon' ? lunarReflectionVersion : reflectionVersion;
+  const version = readings[context].version;
   return { evidence, reflection: { version, context, evidence } };
 }
 
 export function readPersonalReflection(citation, evidence) {
-  const version = evidence?.moving?.body === 'Moon' ? lunarReflectionVersion : reflectionVersion;
-  if (!citation || citation.version !== version || !Object.hasOwn(readings, citation.context) ||
+  if (!citation || !Object.hasOwn(readings, citation.context) ||
       citation.context !== reviewedContext(evidence) ||
       JSON.stringify(citation.evidence) !== JSON.stringify(evidence)) return null;
-  return readings[citation.context] ?? null;
+  const { version, passage, question } = readings[citation.context];
+  return citation.version === version ? { passage, question } : null;
 }

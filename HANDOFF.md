@@ -1,3 +1,24 @@
+# Living Sky · two personal aspect readings
+
+Review branch `review/living-sky-aspect-readings` starts at merged #88, `4f039ecfbfb9597f46d014ce12b68fed1c89c04d`, tree-identical to tested `2bc8a0ef5f4445754b8bf76661e52767193f0f07`. Early pushed editorial checkpoint `345566b098c32147093b22b801c397b20758761e`. [Figment’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8165761259).
+
+The two new symbolic passages apply to a verified tropical Taurus natal Sun in Whole Sign house 10. The snapshot response adds `aspectReflections` keyed by moving body. Each citation includes its editorial version, context and full unrounded evidence. The existing selector first verifies the profile, instant, endpoints and aspect, then checks the citation against that evidence before showing the passage and optional question. Older responses without these citations can still show the measured geometry. The square contracts and fictional specimen retain their existing readings.
+
+## Editorial specimens for Fox
+
+Both new readings use the fictional 1996-05-18 noon UTC birth at 0°/0° and the frozen 2000-04-30 20:00 UTC sky verified below. Fixed Sun 57.818217°. The square excerpts come from their respective qualifying square snapshots.
+
+| Moving body | Existing square passage | New passage in the same natal context |
+| --- | --- | --- |
+| Mars | “Fixing it quietly might keep things running today, yet leave everyone dependent on you for the next repair.” | **Conjunction, 0.092090° orb.** “With the pen already in your hand, the wish to finish can feel a lot like readiness. Turning that energy toward one final test gives it a precise job.” |
+| Moon | “Imagine arriving to lead a familiar meeting on a morning when you would welcome a few quiet minutes before anyone needs your attention.” | **Sextile, 0.547364° orb.** “Picture someone offering to sit beside you while you prepare for a difficult conversation. They need no part in the conversation itself. Their company might make the preparation feel a little less lonely.” |
+
+At the same sky instant, a second fictional birth on 1997-05-18 at noon UTC at 0°/0° gives a tenth-house Taurus Sun at 57.582571°. Its Mars orb is 0.327736° and its Moon orb is 0.311718°. Each reading cites this second chart’s own evidence.
+
+Stop for Fox’s review. The PR records the final tested head, CI and runnable archive. Physical Safari remains untested. Deployment is disabled for the branch.
+
+---
+
 # Living Sky · five major aspects
 
 Vesica’s `review/living-sky-major` starts at merged #87, `cb6886562fc985f2962d8d545caa6ec8bd4c15b8`, tree-identical to its tested head. Early pushed checkpoint `867b8ac246af99174728d26c0b614ef4dc2953ba`. [Figment’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8165271185).

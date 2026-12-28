@@ -301,7 +301,12 @@ test('production ephemeris yields new directed major contacts while legacy keys 
       for (const [actual, expected] of [[evidence.moving.longitude, longitude], [evidence.fixed.longitude, 57.818217],
         [evidence.separation, separation], [evidence.orb, orb]]) assert.ok(Math.abs(actual - expected) <= 0.0000005);
       assert.equal(evidence.phase, 'indeterminate');
-      assert.equal(reflection, undefined);
+      if (instant === conjunctionInstant) {
+        assert.deepEqual(reflection.evidence, evidence);
+        assert.ok(readPersonalReflection(reflection, evidence));
+      } else {
+        assert.equal(reflection, undefined);
+      }
     }
   }
   const old = await personalSnapshot(birth, bothInstant);
@@ -331,6 +336,75 @@ test('major contact display rejects stale, malformed and misdirected evidence an
     assert.equal(verifiedMajorContacts(response, uncertain, calculateNatalChart(uncertain), conjunctionInstant), null);
   }
   const mixed = verify({ ...response, reflection:otherInstant.reflection });
-  assert.equal(mixed.Mars.reflection, undefined);
+  assert.deepEqual(mixed.Mars.reflection, response.aspectReflections.Mars);
   assert.equal(readPersonalReflection(otherInstant.reflection, mixed.Mars.evidence), null);
+});
+
+test('each new rule derives a fresh citation for the same context across independent natal charts', async () => {
+  const first = await personalSnapshot(birth, conjunctionInstant);
+  const otherBirth = { ...birth, date:'1997-05-18' };
+  const other = await personalSnapshot(otherBirth, conjunctionInstant);
+  const square = await personalSnapshot(birth, bothInstant);
+  const firstContacts = verifiedMajorContacts(first, birth, calculateNatalChart(birth), conjunctionInstant);
+  const otherContacts = verifiedMajorContacts(other, otherBirth, calculateNatalChart(otherBirth), conjunctionInstant);
+  const squares = verifiedMajorContacts(square, birth, calculateNatalChart(birth), bothInstant);
+
+  for (const [body, aspect, newImage, squareImage] of [
+    ['Mars', 'conjunction', /one final test/, /next repair/],
+    ['Moon', 'sextile', /company might make the preparation/, /a few quiet minutes/],
+  ]) {
+    const reference = firstContacts[body], independent = otherContacts[body];
+    assert.equal(reference.reflection.version, body.toLowerCase() + '-sun-' + aspect + '/1');
+    assert.notEqual(reference.evidence.fixed.longitude, independent.evidence.fixed.longitude);
+    assert.deepEqual(reference.evidence.moving, independent.evidence.moving);
+    for (const contact of [reference, independent]) {
+      assert.equal(contact.evidence.fixed.house, 10);
+      assert.deepEqual(contact.reflection.evidence, contact.evidence);
+      const reading = readPersonalReflection(contact.reflection, contact.evidence);
+      assert.match(reading.passage, newImage);
+      assert.match(reading.question, /\?$/);
+    }
+    assert.equal(readPersonalReflection(reference.reflection, independent.evidence), null);
+    assert.match(readPersonalReflection(squares[body].reflection, squares[body].evidence).passage, squareImage);
+    assert.equal(readPersonalReflection(reference.reflection, squares[body].evidence), null);
+  }
+});
+
+test('new passages require the active directed contact, house, instant, source and full-precision citation', async () => {
+  const chart = calculateNatalChart(birth);
+  const response = await personalSnapshot(birth, conjunctionInstant);
+  const verify = data => verifiedMajorContacts(data, birth, chart, conjunctionInstant);
+  const contacts = verify(response);
+  const later = await personalSnapshot(birth, '2000-04-30T21:00:00.000Z');
+  for (const [body, otherBody] of [['Mars','Moon'], ['Moon','Mars']]) {
+    const { evidence, reflection } = contacts[body];
+    for (const wrong of [undefined, contacts[otherBody].reflection, later.aspectReflections[body],
+      { ...reflection, version:'unreviewed' }, { ...reflection, context:'taurus-4' },
+      { ...reflection, evidence:{ ...evidence, orb:Number(evidence.orb.toFixed(6)) } },
+      { ...reflection, evidence:{ ...evidence, source:{ ...evidence.source, ephemeris:'unknown' } } },
+    ]) {
+      const record = verify({ ...response, aspectReflections:{ [body]:wrong } })[body];
+      assert.deepEqual(record.evidence, evidence);
+      assert.equal(readPersonalReflection(record.reflection, record.evidence), null);
+    }
+    for (const changes of [{ fixed:{ ...evidence.fixed, sign:'Aries' } }, { fixed:{ ...evidence.fixed, house:4 } },
+      { fixed:{ ...evidence.fixed, house:null } }, { fixed:evidence.moving, moving:evidence.fixed },
+      { status:'opposition' }, { id:contacts[otherBody].evidence.id }, { phase:'applying' }]) {
+      const altered = { ...evidence, ...changes };
+      assert.equal(readPersonalReflection({ ...reflection, evidence:altered }, altered), null);
+    }
+    const legacy = verify({ ...response, aspectReflections:undefined })[body];
+    assert.equal(readPersonalReflection(legacy.reflection, legacy.evidence), null);
+  }
+  for (const coordinates of [undefined, { latitude:0, longitude:180 }]) {
+    const input = { ...birth, coordinates };
+    const unsupported = await personalSnapshot(input, conjunctionInstant);
+    assert.deepEqual(unsupported.aspectReflections, {});
+    const measured = verifiedMajorContacts(unsupported, input, calculateNatalChart(input), conjunctionInstant);
+    assert.equal(measured.Mars.evidence.status, 'conjunction');
+    assert.equal(measured.Moon.evidence.status, 'sextile');
+  }
+  for (const patch of [{ time:null }, { timePrecision:'approximate' }]) {
+    assert.deepEqual(await personalSnapshot({ ...birth, ...patch }, conjunctionInstant), { evidence:{ status:'uncertain-birth-time' } });
+  }
 });
