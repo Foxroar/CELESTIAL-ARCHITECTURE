@@ -1,3 +1,24 @@
+# Living Sky · five major aspects
+
+Vesica’s `review/living-sky-major` starts at merged #87, `cb6886562fc985f2962d8d545caa6ec8bd4c15b8`, tree-identical to its tested head. Early pushed checkpoint `867b8ac246af99174728d26c0b614ef4dc2953ba`. [Figment’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8165271185).
+
+The new `majorContacts` collection is versioned separately from `personal-squares/2`. Its Mars and Moon entries reference the corresponding verified endpoints in that response. Each entry identifies the directed aspect and its measured geometry, or is null when none qualifies. The selector checks both entries against the active profile and the unrounded geometry before displaying either. The one-degree limit applies inclusively at 0°, 60°, 90°, 120° and 180°. Only qualifying square records can carry the existing reviewed readings.
+
+## Independent reference fixtures
+
+Fictional natal Sun at 57.8182165884°, calculated for 1996-05-18 12:00 UTC at 0°/0°. An independent hourly search called Astronomy Engine 2.1.19 directly outside the snapshot and its aspect helper. It used tropical geocentric ecliptic longitudes of date, `EclipticGeoMoon` for Moon and `Ecliptic(GeoVector(body, instant, true))` for Mars and Sun. The reference shorter arc was computed as 180° minus the absolute difference between 180° and the unsigned longitude difference. Six-decimal reference checks allow 0.0000005° for rounding. The production classification always uses full precision.
+
+| Frozen UTC instant | Contact | Moving longitude | Separation | Orb |
+| --- | --- | ---: | ---: | ---: |
+| 2000-04-30 20:00 | Mars conjunction natal Sun | 57.910307° | 0.092090° | 0.092090° |
+| 2000-04-30 20:00 | Moon sextile natal Sun | 357.270853° | 60.547364° | 0.547364° |
+| 2000-01-02 16:00 | Moon opposition natal Sun | 237.263668° | 179.445452° | 0.554548° |
+| 2000-01-07 17:00 | Moon trine natal Sun | 297.061087° | 120.757130° | 0.757130° |
+
+For the same birth at 2000-09-14 07:00 UTC, the selector switches between a reviewed Mars square (0.463361° orb) and a measurement-only Moon sextile (0.484849° orb). At 2000-01-02 15:00 UTC neither body qualifies. The browser suite also retains the prior simultaneous squares, the disabled-option keyboard check, stale-response isolation and exact return to Classic. The PR links exact-head CI and its runnable archive. Physical Safari remains untested. Deployment is disabled on this branch.
+
+---
+
 # Living Sky · first lunar contact
 
 Review branch `review/living-sky-lunar` starts at merged #86, `151a93465c27305cffeeddf0e9a2f8e4ae5737e0`, tree-identical to its tested head. Early remote checkpoint `17bc271828eb566f573d2b06d625c7a47f13bcdd`. [Figment’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8141185251).

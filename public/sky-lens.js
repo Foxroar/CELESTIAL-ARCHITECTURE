@@ -1,3 +1,4 @@
+import { majorContact, majorContactsVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
 import { hasMeasuredSquareGeometry, personalSquaresVersion, readPersonalReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
@@ -27,6 +28,31 @@ export function verifiedContacts(response, birth, chart, instantUtc) {
   return contacts;
 }
 
+// The versioned collection references the original measured endpoints by moving body.
+export function verifiedMajorContacts(response, birth, chart, instantUtc) {
+  const records = verifiedContacts(response, birth, chart, instantUtc);
+  const collection = response?.majorContacts;
+  if (!records || collection?.version !== majorContactsVersion || Object.keys(collection).length !== 3) return null;
+
+  const contacts = {};
+  for (const [body, { evidence, reflection }] of Object.entries(records)) {
+    const expected = majorContact(body, evidence.separation);
+    const entry = collection[body];
+    if (!expected) {
+      if (entry !== null) return null;
+      contacts[body] = null;
+      continue;
+    }
+    if (!entry || Object.keys(entry).length !== Object.keys(expected).length ||
+        !Object.entries(expected).every(([key, value]) => entry[key] === value)) return null;
+    // Square citations require the exact original evidence shape.
+    contacts[body] = entry.aspect === 'square' ? { evidence, reflection } : {
+      evidence: { ...evidence, ...entry, status: entry.aspect },
+    };
+  }
+  return contacts;
+}
+
 export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now = () => new Date()) {
   const find = id => dialog.querySelector('#sky-lens-' + id);
   const formatAngle = degrees => degrees.toFixed(6) + '°';
@@ -44,7 +70,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   };
   relation.addEventListener('click', () => select(relation.getAttribute('aria-pressed') !== 'true'));
 
-  function render({ fixed, moving, source, separation, orb, phase }) {
+  function render({ fixed, moving, source, separation, orb, phase, status: aspect, targetDegrees }) {
     const sun = projectLongitude(fixed.longitude, 180, view);
     const point = projectLongitude(moving.longitude, 244, view);
     const attrs = (id, values) => {
@@ -57,7 +83,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     attrs('moving-label', { x: point.x, y: point.y + 38 });
 
     find('moving-label').textContent = 'Moving ' + moving.body;
-    relation.textContent = moving.body + ' square Sun';
+    relation.textContent = moving.body + ' ' + aspect + ' Sun';
 
     const addFact = (list, label, value) => {
       const term = dialog.ownerDocument.createElement('dt');
@@ -72,7 +98,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     addFact(positions, 'Fixed natal Sun · ' + utc(source.natalUtc), formatAngle(fixed.longitude) + ' · ' + fixed.sign + house);
     addFact(positions, 'Moving ' + moving.body + ' · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
     addFact(measurements, 'Separation', formatAngle(separation));
-    addFact(measurements, 'Orb from an exact square', formatAngle(orb));
+    addFact(measurements, 'Orb from ' + aspect + ' (' + targetDegrees + '°)', formatAngle(orb));
     addFact(measurements, 'Motion phase', phase);
     addFact(measurements, 'Positions', [source.zodiac, source.frame, source.ephemeris].join(' · '));
     select(true);
@@ -87,7 +113,12 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     find('understand').textContent = 'Symbolic interpretation';
     find('interpretation').textContent = reading?.passage ?? '';
     find('question').textContent = reading?.question ?? '';
-    status.textContent = reading ? timestamp : timestamp + '. Personal interpretation not yet available for this context.';
+    status.textContent = timestamp;
+    if (!reading) {
+      status.textContent += evidence.status === 'square'
+        ? '. Personal interpretation not yet available for this context.'
+        : '. Measurement only. This aspect has no reviewed interpretation yet.';
+    }
   }
 
   const win = dialog.ownerDocument.defaultView;
@@ -129,7 +160,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     const current = profile;
     const { birth, chart } = current;
     title.textContent = 'The Living Sky · personal snapshot';
-    note.textContent = 'Moving Mars and Moon are each compared with your natal Sun at one sky instant. This lens includes squares within 1° of 90°.';
+    note.textContent = 'Moving Mars and Moon are each compared with your natal Sun at one sky instant. This lens uses a 1° window for conjunctions, sextiles, squares, trines and oppositions.';
     open(snapshot);
     status.hidden = false;
     if (!chart.birthTimeKnown) {
@@ -146,19 +177,22 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     try {
       const response = await postBirth('/api/living-sky', { birth, instantUtc }, request.signal);
       if (!isCurrent()) return;
-      const contacts = verifiedContacts(response, birth, chart, instantUtc);
+      const contacts = verifiedMajorContacts(response, birth, chart, instantUtc);
       if (!contacts) {
         status.textContent = 'The response could not be verified against this chart and sky instant. Open a new snapshot to try again.';
         return;
       }
-      const first = Object.keys(contacts).find(body => contacts[body].evidence.status === 'square');
+      const first = Object.keys(contacts).find(body => contacts[body]);
       if (!first) {
-        status.textContent = timestamp + '. Neither Mars nor Moon is within the square window to your natal Sun. This lens checks only those two contacts.';
+        status.textContent = timestamp + '. No close major contact in this two-body lens.';
         return;
       }
       for (const option of choice.options) {
-        option.disabled = contacts[option.value].evidence.status !== 'square';
-        option.textContent = option.value + ' square natal Sun' + (option.disabled ? ' · outside 1°' : '');
+        const contact = contacts[option.value];
+        option.disabled = !contact;
+        option.textContent = contact
+          ? option.value + ' ' + contact.evidence.status + ' natal Sun'
+          : option.value + ' · outside all five windows';
       }
       choice.value = first;
       picker.hidden = false;

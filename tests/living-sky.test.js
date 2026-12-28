@@ -1,4 +1,5 @@
-import { verifiedContacts } from '../public/sky-lens.js';
+import { majorContact } from '../public/transit-aspects.js';
+import { verifiedContacts, verifiedMajorContacts } from '../public/sky-lens.js';
 import { readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
@@ -256,4 +257,80 @@ test('the selector rejects incompatible, partial, cross-profile and mixed-instan
     const input = { ...birth, ...patch };
     assert.equal(verifiedContacts(response, input, calculateNatalChart(input), bothInstant), null);
   }
+});
+
+test('major transit windows use the unrounded shorter arc at all centers and inclusive edges', () => {
+  const measure = (a, b) => majorContact('Moon', shortestSeparation(a, b));
+  for (const [aspect, target] of [['conjunction', 0], ['sextile', 60], ['square', 90], ['trine', 120], ['opposition', 180]]) {
+    for (const offset of [-1, 0, 1]) {
+      const result = measure(0, (360 + target + offset) % 360);
+      assert.equal(result.aspect, aspect);
+      assert.equal(result.targetDegrees, target);
+      assert.equal(result.orb, Math.abs(offset));
+    }
+    for (const offset of [-1.0000001, 1.0000001]) assert.equal(measure(0, (360 + target + offset) % 360), null);
+  }
+  assert.equal(measure(359.75, 0.25).orb, 0.5);
+  assert.equal(measure(359.75, 179.75).orb, 0);
+  for (const separation of [NaN, null, Infinity, -1, 180.1]) assert.equal(majorContact('Mars', separation), null);
+  assert.equal(majorContact('Sun', 90), null);
+});
+
+const conjunctionInstant = '2000-04-30T20:00:00.000Z';
+test('production ephemeris yields new directed major contacts while legacy keys remain square-specific', async () => {
+  const chart = calculateNatalChart(birth);
+  // Independent direct ephemeris calls, rounded to six decimal places. See HANDOFF.
+  for (const [instant, fixtures] of [
+    [conjunctionInstant, [
+      ['Mars', 'conjunction', 57.910307, 0.092090, 0.092090],
+      ['Moon', 'sextile', 357.270853, 60.547364, 0.547364],
+    ]],
+    ['2000-01-02T16:00:00.000Z', [['Moon', 'opposition', 237.263668, 179.445452, 0.554548]]],
+    ['2000-01-07T17:00:00.000Z', [['Moon', 'trine', 297.061087, 120.757130, 0.757130]]],
+    ['2000-01-02T15:00:00.000Z', []],
+  ]) {
+    const response = await personalSnapshot(birth, instant);
+    assert.equal(response.evidence.status, 'outside-orb');
+    assert.equal(response.moonSquareSun.evidence.status, 'outside-orb');
+    const contacts = verifiedMajorContacts(response, birth, chart, instant);
+    assert.equal(Object.values(contacts).filter(Boolean).length, fixtures.length);
+    for (const [body, aspect, longitude, separation, orb] of fixtures) {
+      const { evidence, reflection } = contacts[body];
+      assert.equal(evidence.status, aspect);
+      assert.equal(evidence.id, 'transit-' + body.toLowerCase() + '-' + aspect + '-natal-sun');
+      for (const [actual, expected] of [[evidence.moving.longitude, longitude], [evidence.fixed.longitude, 57.818217],
+        [evidence.separation, separation], [evidence.orb, orb]]) assert.ok(Math.abs(actual - expected) <= 0.0000005);
+      assert.equal(evidence.phase, 'indeterminate');
+      assert.equal(reflection, undefined);
+    }
+  }
+  const old = await personalSnapshot(birth, bothInstant);
+  const { Mars, Moon } = verifiedMajorContacts(old, birth, chart, bothInstant);
+  assert.deepEqual(Mars.evidence, old.evidence);
+  assert.deepEqual(Moon, old.moonSquareSun);
+  for (const record of [Mars, Moon]) assert.ok(readPersonalReflection(record.reflection, record.evidence));
+});
+
+test('major contact display rejects stale, malformed and misdirected evidence and never borrows a square reading', async () => {
+  const response = await personalSnapshot(birth, conjunctionInstant);
+  const chart = calculateNatalChart(birth);
+  const verify = data => verifiedMajorContacts(data, birth, chart, conjunctionInstant);
+  const c = response.majorContacts;
+  for (const collection of [null, { ...c, version: 'future' }, { ...c, Mars: null }, { ...c, Moon: c.Mars },
+    { ...c, Venus: c.Mars }, { ...c, Moon: undefined },
+    ...Object.entries({ id:'natal-sun-sextile-transit-moon', aspect:'square', targetDegrees:90,
+      limitDegrees:6, units:'radians', separation:60, orb:0 }).map(([key, value]) => ({ ...c, Moon:{ ...c.Moon, [key]:value } })),
+  ]) assert.equal(verify({ ...response, majorContacts:collection }), null);
+  const otherInstant = await personalSnapshot(birth, bothInstant);
+  assert.equal(verify({ ...response, majorContacts:otherInstant.majorContacts }), null);
+  assert.equal(verify({ ...response, moonSquareSun:otherInstant.moonSquareSun }), null);
+  const otherBirth = { ...birth, coordinates:{ latitude:0, longitude:180 } };
+  assert.equal(verifiedMajorContacts(response, otherBirth, calculateNatalChart(otherBirth), conjunctionInstant), null);
+  for (const patch of [{ time:null }, { timePrecision:'approximate' }]) {
+    const uncertain = { ...birth, ...patch };
+    assert.equal(verifiedMajorContacts(response, uncertain, calculateNatalChart(uncertain), conjunctionInstant), null);
+  }
+  const mixed = verify({ ...response, reflection:otherInstant.reflection });
+  assert.equal(mixed.Mars.reflection, undefined);
+  assert.equal(readPersonalReflection(otherInstant.reflection, mixed.Mars.evidence), null);
 });
