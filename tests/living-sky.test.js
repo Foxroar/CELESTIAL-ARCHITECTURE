@@ -1,3 +1,4 @@
+import { readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
 import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
@@ -95,7 +96,7 @@ async function requestSnapshot(body, method = 'POST') {
   return response;
 }
 
-test('personal snapshot uses the requested UTC instant and confirmed chart with no stored interpretation', async () => {
+test('personal snapshot uses the requested UTC instant and confirmed chart without storing a reading', async () => {
   const instantUtc = sky.toISOString();
   const { body, statusCode, headers } = await requestSnapshot({ birth, instantUtc, privateNote: 'ignored' });
   assert.equal(statusCode, 200);
@@ -129,4 +130,63 @@ test('snapshot rejects invalid instants and local times and withholds evidence f
     assert.equal(response.body.evidence.source.natalUtc, '2023-11-05T' + utc + ':00.000Z');
     assert.equal(response.body.evidence.source.coordinates, null);
   }
+});
+
+const personalSnapshot = async (input = birth, instantUtc = sky.toISOString()) =>
+  (await requestSnapshot({ birth: input, instantUtc })).body;
+
+test('the same measured square changes its symbolic focus with the actual natal house', async () => {
+  const publicLife = await personalSnapshot();
+  const home = await personalSnapshot({ ...birth, coordinates: { latitude: 0, longitude: 180 } });
+  assert.deepEqual(home.evidence.moving, publicLife.evidence.moving);
+  assert.equal(home.evidence.fixed.longitude, publicLife.evidence.fixed.longitude);
+  assert.equal(home.evidence.orb, publicLife.evidence.orb);
+  for (const [snapshot, house, example, question] of [
+    [publicLife, 10, /how the fix works/, /carry on without you/],
+    [home, 4, /Clearing a crowded table/, /still felt like yours/],
+  ]) {
+    const { evidence, reflection } = snapshot;
+    assert.equal(evidence.fixed.house, house);
+    assert.equal(reflection.version, 'mars-sun-square/1');
+    assert.deepEqual(reflection.evidence, evidence);
+    const text = readPersonalReflection(reflection, evidence);
+    assert.match(text.passage, example);
+    assert.match(text.question, question);
+    assert.notEqual(text.passage, browserSample.symbolicInterpretation);
+  }
+  assert.equal(readPersonalReflection(home.reflection, publicLife.evidence), null);
+  const independent = await personalSnapshot({ ...birth, date: '1997-05-18' });
+  assert.equal(independent.evidence.fixed.house, 10);
+  assert.notEqual(independent.evidence.fixed.longitude, publicLife.evidence.fixed.longitude);
+  assert.match(readPersonalReflection(independent.reflection, independent.evidence).passage, /next repair/);
+  assert.equal(readPersonalReflection(publicLife.reflection, independent.evidence), null);
+  const later = await personalSnapshot(birth, '2000-01-01T13:00:00.000Z');
+  assert.notEqual(later.evidence.moving.longitude, publicLife.evidence.moving.longitude);
+  assert.ok(readPersonalReflection(later.reflection, later.evidence));
+  assert.equal(readPersonalReflection(publicLife.reflection, later.evidence), null);
+});
+
+test('unsupported evidence, swapped roles and altered citations cannot supply a passage', async () => {
+  const { evidence, reflection } = await personalSnapshot();
+  for (const input of [
+    { ...birth, coordinates: undefined }, { ...birth, coordinates: { latitude: 0, longitude: 90 } },
+    { ...birth, time: null }, { ...birth, timePrecision: 'approximate' }, { ...birth, date: '1996-05-23' },
+  ]) {
+    const response = await requestSnapshot({ birth: input, instantUtc: sky.toISOString(), evidence, reflection });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.reflection, undefined);
+    assert.equal(readPersonalReflection(reflection, response.body.evidence), null);
+  }
+  for (const altered of [
+    { ...evidence, fixed: evidence.moving, moving: evidence.fixed },
+    { ...evidence, orb: 0 }, { ...evidence, phase: 'applying' },
+    { ...evidence, source: { ...evidence.source, coordinates: { latitude: 1, longitude: 0 } } },
+    { ...evidence, fixed: { ...evidence.fixed, factId: 'placement-mars' } },
+    { ...evidence, moving: { ...evidence.moving, instantUtc: '2000-01-02T12:00:00.000Z' } },
+  ]) {
+    assert.equal(readPersonalReflection(reflection, altered), null);
+    assert.equal(readPersonalReflection({ ...reflection, evidence: altered }, evidence), null);
+  }
+  assert.equal(readPersonalReflection({ ...reflection, version: 'unreviewed' }, evidence), null);
+  assert.equal(readPersonalReflection({ ...reflection, context: 'taurus-4' }, evidence), null);
 });

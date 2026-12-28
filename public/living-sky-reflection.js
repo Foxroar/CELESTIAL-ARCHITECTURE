@@ -10,9 +10,9 @@ const readings = {
   },
 };
 
-const version = 'mars-sun-square/1';
+export const reflectionVersion = 'mars-sun-square/1';
 
-function reviewedContext(evidence) {
+export function reviewedContext(evidence) {
   const { source, fixed, moving } = evidence ?? {};
   if (evidence?.status !== 'square' || evidence.units !== 'degrees' || evidence.phase !== 'indeterminate' ||
       evidence.targetDegrees !== 90 || evidence.limitDegrees !== 1 || !Number.isFinite(evidence.orb) ||
@@ -24,15 +24,9 @@ function reviewedContext(evidence) {
   return Object.hasOwn(readings, key) ? key : null;
 }
 
-// The API issues a citation from the measurement it just made. Carry that
-// complete provenance through the response, including the two independent UTCs.
-export function citePersonalReflection(evidence) {
-  const context = reviewedContext(evidence);
-  return context ? { version, context, evidence } : null;
-}
-
 export function readPersonalReflection(citation, evidence) {
-  if (!citation || citation.version !== version || citation.context !== reviewedContext(evidence) ||
+  if (!citation || citation.version !== reflectionVersion || !Object.hasOwn(readings, citation.context) ||
+      citation.context !== reviewedContext(evidence) ||
       JSON.stringify(citation.evidence) !== JSON.stringify(evidence)) return null;
   return readings[citation.context] ?? null;
 }

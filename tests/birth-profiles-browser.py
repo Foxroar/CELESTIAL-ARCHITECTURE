@@ -42,7 +42,9 @@ try:
      data=req.post_data_json
      if data.get('place')=='No Match':
       return route.fulfill(json={'places':[]})
-     return route.fulfill(json={'places':[{'label':'Synthetic city','timeZone':'UTC','coordinates':{'latitude':0,'longitude':0}}]})
+     places={'Synthetic east':180,'Synthetic quarter':90}
+     label=data.get('place') if data.get('place') in places else 'Synthetic city'
+     return route.fulfill(json={'places':[{'label':label,'timeZone':'UTC','coordinates':{'latitude':0,'longitude':places.get(label,0)}}]})
     if req.url.endswith('/api/natal') and req.method=='POST':
      data=req.post_data_json
      if hold_b and data.get('date')==B and not data.get('review'):
@@ -839,13 +841,13 @@ try:
    expect(page.locator('#sky-lens-status')).to_contain_text('No close Mars–Sun square in this limited lens')
    expect(page.locator('#sky-lens-layout')).to_be_hidden()
    page.get_by_role('button',name='Close Sky Lens').tap()
-   def confirm_snapshot_profile(date):
+   def confirm_snapshot_profile(date, place='Synthetic city'):
     page.get_by_role('link',name='Birth',exact=True).tap()
     page.locator('#birth-clear').tap()
     page.locator('#birth-date').fill(date)
     page.locator('#birth-time').fill('12:00')
-    page.locator('#birth-place').fill('Synthetic city')
-    page.get_by_role('option',name='Synthetic city').tap()
+    page.locator('#birth-place').fill(place)
+    page.get_by_role('option',name=place).tap()
     expect(page.locator('#natal-title')).to_have_text('Your natal chart')
    confirm_snapshot_profile('1996-05-18')
    select.select_option('placement-mars')
@@ -859,7 +861,9 @@ try:
    expect(personal).to_contain_text('0.145682°')
    expect(personal).to_contain_text('1996-05-18 12:00:00 UTC')
    expect(personal).to_contain_text('2000-01-01 12:00:00 UTC')
-   expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+   expect(personal.get_by_role('heading',name='Symbolic interpretation')).to_be_visible()
+   expect(personal.locator('#sky-lens-interpretation')).to_contain_text('dependent on you for the next repair')
+   expect(personal.locator('#sky-lens-question')).to_contain_text('carry on without you?')
    assert snapshot_requests[-1]=={'birth':{'date':'1996-05-18','time':'12:00','timePrecision':'exact',
                                             'timeZone':'UTC','coordinates':{'latitude':0,'longitude':0}},
                                    'instantUtc':'2000-01-01T12:00:00.000Z'}
@@ -883,13 +887,25 @@ try:
     page.wait_for_function('typeof window.releaseSnapshot === "function"')
     page.keyboard.press('Escape')
     expect(snapshot).to_be_focused()
-    confirm_snapshot_profile('2003-04-10')
+    confirm_snapshot_profile('1996-05-18','Synthetic east')
     page.evaluate('window.restoreSnapshotFetch()')
     snapshot.tap()
-    expect(page.locator('#sky-lens-status')).to_contain_text('No close Mars–Sun square')
+    expect(personal.locator('#sky-lens-positions')).to_contain_text('Whole Sign house 4')
+    expect(personal.locator('#sky-lens-interpretation')).to_contain_text('Clearing a crowded table')
     page.evaluate('window.releaseSnapshot()')
-    expect(page.locator('#sky-lens-layout')).to_be_hidden()
-    expect(page.locator('#sky-lens-status')).to_contain_text('No close Mars–Sun square')
+    expect(personal.locator('#sky-lens-interpretation')).not_to_contain_text('next repair')
+    expect(personal.locator('#sky-lens-question')).to_contain_text('still felt like yours?')
+    page.keyboard.press('Escape')
+    confirm_snapshot_profile('1996-05-18','Synthetic quarter')
+    snapshot.tap()
+    expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.145682°')
+    expect(personal.locator('#sky-lens-status')).to_contain_text('Personal interpretation not yet available')
+    expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+    page.keyboard.press('Escape')
+    confirm_snapshot_profile('2003-04-10')
+    snapshot.tap()
+    expect(personal.locator('#sky-lens-status')).to_contain_text('No close Mars–Sun square')
+    expect(personal.locator('#sky-lens-layout')).to_be_hidden()
     page.keyboard.press('Escape')
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).not_to_contain_text('personal snapshot')
