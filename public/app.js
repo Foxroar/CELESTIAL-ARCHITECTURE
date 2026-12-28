@@ -603,6 +603,7 @@ let currentFace = 0;
 let openFace = null;
 let selectedPlace;
 let primaryInput;
+let skyLens;
 let primaryPlaceLabel='';
 let loadedProfile;
 let primaryForm;
@@ -904,6 +905,7 @@ function clearChart() {
   $('#chart-reflection-tools').hidden=true; $('#chart-reflection-tools').open=false; $('#chart-reflection-content').replaceChildren();
   if (profileDialog.open) profileDialog.close();
   primaryInput = undefined;
+  skyLens?.setProfile();
   primaryPlaceLabel='';
   $('#birth-profile-consent').checked=false;
   $('#chart-profile-status').textContent='';
@@ -1134,6 +1136,7 @@ function buildTalentStudy(talents, growth, facts) {
 }
 
 function renderNatal({ chart, result }, { example = false } = {}) {
+  skyLens.setProfile(example ? null : primaryInput, chart);
   clearLessonOrigin();
   axisEvidence = angleLearningEvidence(chart, result);
   const nodes = nodeLearningEvidence(chart, result);
@@ -1773,7 +1776,7 @@ for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submi
 updateConvergenceIntake();
 renderBirthProfiles();
 drawOpeningWheel($('#opening-wheel'));
-mountSkyLens($('#sky-lens'), $('#open-sky-lens'), viewport);
+skyLens = mountSkyLens($('#sky-lens'), $('#open-sky-lens'), $('#open-sky-snapshot'), viewport, postBirth);
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();
 learning = mountLearning($('#learn'), { renderLessonBridge, leaveBridgeLesson: clearLessonOrigin });

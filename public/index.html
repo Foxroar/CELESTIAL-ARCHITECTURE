@@ -6,11 +6,11 @@
   <meta name="description" content="Explore the relationship between strengths, shadows and conscious action.">
   <title>Celestial Architecture · The Art of Conscious Becoming</title>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/instrument.css?v=sky-lens-1">
+  <link rel="stylesheet" href="/instrument.css?v=sky-snapshot-1">
   <link rel="stylesheet" href="/personal-natal-portrait.css?v=4">
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
-  <script type="module" src="/app.js?v=sky-lens-1"></script>
+  <script type="module" src="/app.js?v=sky-snapshot-1"></script>
 </head>
 <body class="workspace-app">
   <noscript>Celestial Architecture requires JavaScript to open the drawing instrument.</noscript>
@@ -180,6 +180,7 @@
         <h2 id="natal-title" tabindex="-1">Chronosphere</h2>
       </div>
       <button id="open-sky-lens" type="button" aria-haspopup="dialog" hidden>The Living Sky · sample</button>
+      <button id="open-sky-snapshot" type="button" aria-haspopup="dialog" hidden>Compare my chart with the sky now</button>
       <div id="chart-profile-actions" class="workspace-actions" hidden>
         <button id="chart-save-birth-profile" type="button" class="primary" data-save-birth-profile hidden>Save birth profile</button>
         <button type="button" data-open-birth-library>Saved profiles</button>
@@ -686,7 +687,8 @@
       <form method="dialog"><button autofocus>Close Sky Lens</button></form>
     </header>
     <p id="sky-lens-note">A fictional natal chart and a pinned sky from the past. This specimen is separate from your chart.</p>
-    <div class="sky-lens-layout">
+    <p id="sky-lens-status" role="status" hidden></p>
+    <div class="sky-lens-layout" id="sky-lens-layout">
       <svg viewBox="0 0 600 600" aria-hidden="true">
         <circle class="sky-lens-fixed-ring" cx="300" cy="300" r="180"/>
         <circle class="sky-lens-moving-ring" cx="300" cy="300" r="244"/>
@@ -702,10 +704,12 @@
         <button id="sky-lens-relation" type="button" aria-pressed="true" aria-controls="sky-lens-evidence">Mars square Sun</button>
         <div id="sky-lens-evidence">
           <dl id="sky-lens-measurements"></dl>
-          <h3>Understand</h3>
-          <p id="sky-lens-interpretation"></p>
-          <h3>Reflect <small>Optional</small></h3>
-          <p id="sky-lens-question"></p>
+          <div id="sky-lens-reflection">
+            <h3>Understand</h3>
+            <p id="sky-lens-interpretation"></p>
+            <h3>Reflect <small>Optional</small></h3>
+            <p id="sky-lens-question"></p>
+          </div>
         </div>
       </div>
     </div>
