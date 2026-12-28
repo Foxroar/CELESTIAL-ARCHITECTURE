@@ -1,18 +1,7 @@
-# Review checkpoint — three-planet Threads of the Chart
+# Convergence review · Mars–Mercury pilot
 
-Vesica owns `review/measured-three-planet-thread`. Base is merged #79 at `16ee8f5ed1fd602e84e15eaa0a6154f049769fc3`, tree-identical to its reviewed head `a440c30704a3a6911b502a983a334ea1af72a1fe`. The first working branch checkpoint is `17e5b60ed41b48cbd176206eab92d54a1c3eb21e`. The PR and exact-head Actions run record final verification.
+Sage owns the existing branch `review/convergence-mars-mercury` after [Figment’s recovery handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8135119924). Base `960b08649668e1339c9b205cc3f3cebb9ebafa28` matches the reviewed #80 tree. Vesica’s checkpoint `78ae4690a8b9174bfe20b5a8326cbb00f49da093` remains in the branch history with its original application changes.
 
-The Portrait tries the existing named signature and external bridge first. When that path has no reading, it can use two measured major aspects within 4° of exact sharing a single planet. Each aspect and both timed placements must match calculated reading sources and appear in that aspect theme’s evidence. House context requires a cited matching Whole Sign house. The selector prefers a personal shared planet, then the smaller of the candidates’ widest orbs, then the smaller narrow orb, then stable aspect IDs. This orders the examples without assigning personal importance. With insufficient evidence the existing Portrait stands on its own. Hidden Talents retains its existing rules.
+The pilot distinguishes the Mars owner’s initiative from the Mercury owner’s inquiry in verified square and trine contacts. The focused tests cover calculated placements and orb, role reversal, mismatched evidence and unknown time. The touch suite checks selected evidence, both painted endpoints and invalidation when Person A changes. See the [editorial verification](docs/convergence-mars-mercury-editorial.md) for excerpts and the swapped example.
 
-## Editorial specimens
-
-These synthetic inputs use noon UTC with coordinates (0, 0) except where indicated. Each goes through the natal calculator and reading engine.
-
-| Date | Measured relationships | What distinguishes the reading |
-| --- | --- | --- |
-| 2003-04-10 | Aries Sun trine Sagittarius Pluto and square Capricorn Mars | Revisiting the premise of a goal can help when the work of carrying it out puts that goal under pressure. It can also become a way to postpone the work. |
-| 2003-01-12 | Taurus Moon square Leo Jupiter and Aquarius Neptune | Familiar sources of reassurance meet two different demands. Encouraging one fragile idea may leave the wish to imagine a different community unanswered. |
-| 2003-06-04 | Gemini Sun sextile Leo Jupiter and trine Aquarius Neptune | Encouraging an idea can open space to picture a different arrangement. The ease of combining them can obscure whether they serve the same purpose. |
-| 2002-04-08, location omitted | Aries Sun conjunct Aries Mercury and trine Sagittarius Pluto | Speaking an idea and committing to it can happen together. Reconsidering who gives the idea authority may create room between the two. Both measured edges remain available without houses. |
-
-Compact iPad check for Fox: for the first specimen open Reading, trace each aspect into the Chronosphere, return, and compare the passage with the downloaded Portrait. Physical Safari acceptance remains with Fox. No deployment is requested.
+The review PR records the final SHA, CI, matching archives and physical iPad check. Keep the branch review-only with Git deployment disabled.

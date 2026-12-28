@@ -4,7 +4,7 @@ from pathlib import Path
 from subprocess import Popen
 from playwright.sync_api import sync_playwright, expect
 from urllib.request import urlopen
-import json, time, os, struct, subprocess, re, shutil
+import json, time, os, struct, subprocess, re, shutil, math
 root=Path(__file__).resolve().parents[1]
 origin='http://127.0.0.1:4179/'
 server=Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':'4179'})
@@ -598,6 +598,67 @@ try:
    page.get_by_role('link',name='Compass',exact=True).tap()
    assert page.locator('#compass-focus option[value="ascendant"]').count()==1
    page.get_by_role('link',name='Chart',exact=True).tap()
+   # Use real API calculations for two fictional comparisons via the sample entry.
+   page.get_by_role('link',name='Convergence',exact=True).tap()
+   expect(page.locator('#convergence-add-second')).to_be_disabled()
+   pair = page.locator('#convergence-result')
+   for date, aspect, sign in [('1996-05-18','square','Taurus'),('1997-10-18','trine','Libra')]:
+    primary={'date':'2000-01-01','time':'12:00','timeZone':'UTC'}
+    def calculated_pair(route):
+     assert route.request.post_data_json=={'example':True}
+     response=route.fetch(post_data={'first':primary,'second':{**primary,'date':date},'consent':True})
+     assert response.ok
+     route.fulfill(response=response,json={**response.json(),'example':True})
+    page.route('**/api/synastry',calculated_pair)
+    with page.expect_response(lambda response: response.url.endswith('/api/synastry')) as received:
+     page.locator('#convergence-sample').tap()
+    comparison=received.value.json()
+    menu=pair.locator('#convergence-contact')
+    expect(menu).to_be_visible()
+    contact=next(f for f in comparison['aspects'] if f['bodies']==['Mars','Mercury'] and f['type']==aspect)
+    wheel=pair.locator('canvas')
+    wheel.evaluate("""canvas => {
+      const ctx=canvas.getContext('2d'), arc=ctx.arc.bind(ctx);
+      window.pairEnds=[];
+      ctx.arc=(x,y,r,...args)=>{
+        if(r===9) window.pairEnds.push([x,y]);
+        arc(x,y,r,...args);
+      };
+    }""")
+    menu.select_option(contact['id'])
+    if w==834:
+     menu.press('ArrowUp')
+     assert menu.input_value()!=contact['id']
+     menu.press('ArrowDown')
+     expect(menu).to_have_value(contact['id'])
+    expect(wheel).to_have_attribute('aria-label',f"{contact['label']} · {contact['orb']:.2f}° orb")
+    expect(pair).to_contain_text(f'Mercury in {sign}')
+    pair.get_by_text('Strengths, tensions, and a practice',exact=True).tap()
+    pair.get_by_text('Sources',exact=True).tap()
+    expect(pair.get_by_text(f'B · Mercury in {sign}.',exact=False)).to_be_visible()
+    expect(pair.get_by_text('A · Mars in Aquarius.',exact=False)).to_be_visible()
+    endpoints=page.evaluate('window.pairEnds.slice(-2)')
+    points={p['id']:p for profile in comparison['profiles'] for p in profile['points']}
+    for (x,y),radius,id in zip(endpoints,[238,168],contact['pointIds'],strict=True):
+     assert abs(math.hypot(x-300,y-300)-radius)<1e-6
+     bearing=(math.degrees(math.atan2(y-300,x-300))+450)%360
+     assert abs(bearing-points[id]['longitude'])<1e-6
+    page.unroute('**/api/synastry',calculated_pair)
+    if aspect=='square':
+     page.locator('#convergence-clear').tap()
+     expect(menu).to_have_count(0)
+   # A different saved Person A must discard the previous comparison.
+   page.get_by_role('link',name='Chart',exact=True).tap()
+   page.get_by_role('button',name='Saved profiles',exact=True).tap()
+   page.get_by_role('button',name='Load and open chart: Synthetic B').tap()
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   page.get_by_role('link',name='Convergence',exact=True).tap()
+   expect(pair.locator('canvas')).to_have_count(0)
+   expect(page.locator('#convergence-permission')).not_to_be_checked()
+   page.get_by_role('link',name='Chart',exact=True).tap()
+   page.get_by_role('button',name='Saved profiles',exact=True).tap()
+   page.get_by_role('button',name='Load and open chart: Synthetic A').tap()
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
    page.locator('#chart-save-birth-profile').tap()
    page.locator('#birth-profile-name').fill('Renamed A')
    page.locator('#birth-profile-consent').check()

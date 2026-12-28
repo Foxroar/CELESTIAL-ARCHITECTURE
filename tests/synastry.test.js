@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateNatalChart, findMajorAspect } from '../lib/natal-chart.js';
-import { compareNatalCharts } from '../lib/synastry.js';
+import { compareNatalCharts, interpretContact } from '../lib/synastry.js';
 import handler from '../api/synastry.js';
 
 const first = { date: '2000-01-01', time: '12:00', timeZone: 'UTC', coordinates: { latitude: 51.4779, longitude: 0 } };
@@ -100,3 +100,53 @@ test('the synastry endpoint requires permission for personal data and keeps inpu
   assert.equal(sample.statusCode, 200);
   assert.equal(sample.body.example, true);
 });
+
+const pilotCases = [
+  { date: '1996-05-18', type: 'square', sign: 'Taurus', mechanism: 'close the choice before the question has been heard' },
+  { date: '1997-10-18', type: 'trine', sign: 'Libra', mechanism: 'Seeing the idea in action' },
+];
+
+for (const { date, type, sign, mechanism } of pilotCases) {
+  test(`Mars–Mercury ${type} uses measured placements and preserves the two roles when inputs reverse`, async () => {
+    const other = { ...first, date };
+    const compare = async (inputs, marsOwner, mercuryOwner) => {
+      const { aspects, result } = await compareNatalCharts(inputs);
+      assert.equal(result.status, 'ready');
+      const marsId = marsOwner + '-placement-mars';
+      const mercuryId = mercuryOwner + '-placement-mercury';
+      const fact = aspects.find(({ pointIds }) => pointIds.includes(marsId) && pointIds.includes(mercuryId));
+      const [mars, mercury] = [marsId, mercuryId].map(id => result.reading.sourceReferences.find(s => s.id === id));
+      assert.equal(fact.type, type);
+      const distance = Math.abs(mars.longitude - mercury.longitude);
+      const separation = Math.min(distance, 360 - distance);
+      assert.equal(fact.separation, separation);
+      assert.equal(fact.orb, Math.abs(separation - (type === 'square' ? 90 : 120)));
+      assert.equal(mars.sign, 'Aquarius');
+      assert.equal(mercury.sign, sign);
+      const theme = result.reading.themes.find(t => t.focusId === fact.id);
+      assert.ok(theme.revelation.startsWith(`Person ${marsOwner}’s Mars in Aquarius forms a ${type} to Person ${mercuryOwner}’s Mercury in ${sign}.`));
+      assert.ok(theme.revelation.includes(mechanism));
+      assert.ok([fact.id, marsId, mercuryId, 'traditional-synastry'].every(id => theme.evidenceReferences.includes(id)));
+
+      const sources = new Map(result.reading.sourceReferences.map(point => [point.id, point]));
+      const change = (id, patch) => new Map([...sources, [id, { ...sources.get(id), ...patch }]]);
+      assert.deepEqual(interpretContact(sources.get(fact.id), sources), theme);
+      assert.equal(interpretContact({ ...sources.get(fact.id), pointIds: [...fact.pointIds].reverse() }, sources), null);
+      assert.equal(interpretContact({ ...sources.get(fact.id), type: type === 'square' ? 'trine' : 'square' }, sources), null);
+      assert.equal(interpretContact(sources.get(fact.id), change(marsId, { person: mercuryOwner })), null);
+      assert.equal(interpretContact(sources.get(fact.id), change(mercuryId, { sign: 'Aries' })), null);
+      assert.equal(interpretContact(sources.get(fact.id), change(marsId, { kind: 'symbolism' })), null);
+      return theme;
+    };
+    const forward = await compare([first, other], 'A', 'B');
+    const reverse = await compare([other, first], 'B', 'A');
+    assert.equal(reverse.revelation, forward.revelation.replace(/Person ([AB])/g, (_, owner) => 'Person ' + (owner === 'A' ? 'B' : 'A')));
+    for (const field of ['gift', 'shadow', 'blindSpot', 'alchemy', 'direction', 'reflection', 'uncertainty']) {
+      assert.deepEqual(reverse[field], forward[field]);
+    }
+    const unknown = await compareNatalCharts([first, { ...other, time: null }]);
+    assert.deepEqual(unknown.aspects, []);
+    assert.deepEqual(unknown.overlays, []);
+    assert.equal(unknown.result.status, 'limited');
+  });
+}
