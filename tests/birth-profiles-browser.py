@@ -535,8 +535,9 @@ try:
    expect(page.locator('#chronosphere-point')).to_have_value(leading_id)
    # Leave an active lesson trip on the wheel, then change profiles below.
    page.get_by_role('link',name='Reading',exact=True).tap()
-   page.locator('#personal-natal-portrait .node-lesson-link').tap()
-   page.locator('#learn [data-find-node]').tap()
+   stale_id={834:'mean-lunar-node-axis',390:'descendant',1194:'imum-coeli'}[w]
+   page.locator(f'#personal-natal-portrait [data-lesson-focus="{stale_id}"]').tap()
+   page.locator(f'#learn [data-find-focus="{stale_id}"]').tap()
    expect(page.locator('#return-to-chart-reading')).to_be_visible()
    page.locator('#chronosphere-point').select_option(leading_id)
    original_wheel=page.locator('#chronosphere canvas').evaluate('(c)=>c.toDataURL()')
@@ -553,7 +554,8 @@ try:
    expect(page.locator('#personal-natal-portrait')).to_be_hidden()
    expect(page.locator('#chart-pattern')).to_be_hidden()
    assert page.locator('#personal-natal-portrait').inner_text()==''
-   assert page.locator('#learn [data-find-node]').count()==0
+   assert page.locator('#learn [data-find-focus]').count()==0
+   expect(page.locator('#learn-lesson').get_by_role('heading',name='Your calculated axis')).to_have_count(0)
    assert not re.search('[☊☋] (North|South) Node in ',page.locator('#learn-lesson').text_content())
    assert sum(x.get('date')==B and not x.get('review') for x in calls)==before_b+1
    before_a=sum(x.get('date')==A and not x.get('review') for x in calls)

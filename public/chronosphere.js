@@ -595,7 +595,8 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
       context.restore();
       markers.forEach(({ longitude, glyph }, i) => {
         dot(context, anchors[i], 3, '#fff1c4');
-        drawChartTag(context, projectLongitude(longitude, 33, view), glyph, '#fff1c4', '15px serif');
+        const font = selected.kind === 'angle' ? '700 9px sans-serif' : '15px serif';
+        drawChartTag(context, projectLongitude(longitude, 33, view), glyph, '#fff1c4', font);
       });
     }
     drawPlanetNodes(context, getPlanetMarkers(model.points, view), selected, win.Path2D);
