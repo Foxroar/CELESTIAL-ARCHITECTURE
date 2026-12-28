@@ -1,3 +1,4 @@
+import { verifiedContacts } from '../public/sky-lens.js';
 import { readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
@@ -189,4 +190,70 @@ test('unsupported evidence, swapped roles and altered citations cannot supply a 
   }
   assert.equal(readPersonalReflection({ ...reflection, version: 'unreviewed' }, evidence), null);
   assert.equal(readPersonalReflection({ ...reflection, context: 'taurus-4' }, evidence), null);
+});
+
+const bothInstant = '2000-09-12T00:00:00.000Z';
+
+test('one natal Sun and one frozen instant yield two independent directed square decisions', async () => {
+  const chart = calculateNatalChart(birth);
+  for (const [instant, marsStatus, moonStatus] of [
+    [bothInstant, 'square', 'square'],
+    [sky.toISOString(), 'square', 'outside-orb'],
+    ['2000-01-10T04:00:00.000Z', 'outside-orb', 'square'],
+    ['2000-01-02T15:00:00.000Z', 'outside-orb', 'outside-orb'],
+  ]) {
+    const response = await personalSnapshot(birth, instant);
+    const { Mars, Moon } = verifiedContacts(response, birth, chart, instant);
+    assert.equal(Mars.evidence.status, marsStatus);
+    assert.equal(Moon.evidence.status, moonStatus);
+    assert.deepEqual(Mars.evidence, measureMarsSun(birth, new Date(instant)));
+    assert.deepEqual(Moon.evidence.fixed, Mars.evidence.fixed);
+    assert.deepEqual(Moon.evidence.source, Mars.evidence.source);
+    assert.equal(Moon.evidence.moving.instantUtc, instant);
+    assert.equal(Boolean(Moon.reflection), moonStatus === 'square');
+    assert.equal(Boolean(Mars.reflection), marsStatus === 'square');
+  }
+});
+
+test('the lunar reading cites actual lunar geometry and only its reviewed natal house', async () => {
+  const { moonSquareSun: moon, ...mars } = await personalSnapshot(birth, bothInstant);
+  // Direct geocentric tropical ephemeris calls independent of the snapshot path; see HANDOFF.
+  const e = moon.evidence;
+  for (const [actual, reference] of [[e.fixed.longitude, 57.818217], [e.moving.longitude, 328.689248],
+    [e.separation, 89.128969], [e.orb, 0.871031]]) assert.ok(Math.abs(actual - reference) <= 0.0000005);
+  assert.equal(moon.reflection.version, 'moon-sun-square/1');
+  assert.match(readPersonalReflection(moon.reflection, e).passage, /a few quiet minutes/);
+  assert.equal(readPersonalReflection(moon.reflection, mars.evidence), null);
+  assert.equal(readPersonalReflection(mars.reflection, e), null);
+  const later = await personalSnapshot(birth, '2000-01-10T04:00:00.000Z');
+  assert.equal(readPersonalReflection(moon.reflection, later.moonSquareSun.evidence), null);
+  for (const coordinates of [undefined, { latitude: 0, longitude: 180 }]) {
+    const input = { ...birth, coordinates };
+    const snapshot = await personalSnapshot(input, bothInstant);
+    assert.ok(verifiedContacts(snapshot, input, calculateNatalChart(input), bothInstant));
+    assert.equal(snapshot.moonSquareSun.evidence.status, 'square');
+    assert.equal(snapshot.moonSquareSun.reflection, undefined);
+  }
+});
+
+test('the selector rejects incompatible, partial, cross-profile and mixed-instant contact sets', async () => {
+  const chart = calculateNatalChart(birth);
+  const response = await personalSnapshot(birth, bothInstant);
+  const moon = response.moonSquareSun.evidence;
+  const verify = data => verifiedContacts(data, birth, chart, bothInstant);
+  const other = await personalSnapshot({ ...birth, coordinates: { latitude: 0, longitude: 180 } }, bothInstant);
+  const later = await personalSnapshot(birth, sky.toISOString());
+  for (const data of [
+    { ...response, version: 'unsupported' }, { ...response, moonSquareSun: undefined },
+    { ...response, moonSquareSun: other.moonSquareSun }, { ...response, moonSquareSun: later.moonSquareSun },
+    { ...response, moonSquareSun: { evidence: response.evidence } },
+  ]) assert.equal(verify(data), null);
+  for (const changes of [
+    { fixed: moon.moving, moving: moon.fixed }, { status: 'outside-orb' }, { separation: 90 }, { orb: 0 },
+    { moving: { ...moon.moving, longitude: moon.moving.longitude + 1 } }, { units: 'radians' },
+  ]) assert.equal(verify({ ...response, moonSquareSun: { evidence: { ...moon, ...changes } } }), null);
+  for (const patch of [{ time: null }, { timePrecision: 'approximate' }]) {
+    const input = { ...birth, ...patch };
+    assert.equal(verifiedContacts(response, input, calculateNatalChart(input), bothInstant), null);
+  }
 });
