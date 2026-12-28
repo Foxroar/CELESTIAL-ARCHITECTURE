@@ -28,10 +28,15 @@ export default async function handler(req, res) {
         if (reflection) aspectReflections[body] = reflection;
       }
     }
-    const pairedReflection = citePairedReflection(aspectReflections);
+    const marsSquareSun = citePersonalContact(Mars);
+    const moonSquareSun = citePersonalContact(Moon);
+    const pairedReflection = citePairedReflection({
+      Mars: marsSquareSun.reflection ?? aspectReflections.Mars,
+      Moon: moonSquareSun.reflection ?? aspectReflections.Moon,
+    });
     // Keep the original Mars evidence and citation at the top level for existing clients.
     return json(res, 200, {
-      version: personalSquaresVersion, ...citePersonalContact(Mars), moonSquareSun: citePersonalContact(Moon),
+      version: personalSquaresVersion, ...marsSquareSun, moonSquareSun,
       majorContacts, aspectReflections, temporalPhases, ...(pairedReflection && { pairedReflection }),
     });
   } catch (error) {
