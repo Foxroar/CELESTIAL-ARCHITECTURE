@@ -899,7 +899,7 @@ try:
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
    expect(select).to_have_value('placement-mars')
    assert page.evaluate('JSON.stringify(localStorage)')==storage
-   # One reviewed Mars square and a measurement-only Moon sextile share this snapshot.
+   # A Mars square and a separately cited Moon sextile share this second instant.
    page.clock.set_fixed_time(datetime(2000,9,14,7,tzinfo=timezone.utc))
    snapshot.tap()
    expect(personal.locator('#sky-lens-interpretation')).to_contain_text('next repair')
@@ -910,9 +910,8 @@ try:
    expect(personal.locator('#sky-lens-positions')).to_contain_text('357.333367°')
    expect(personal.locator('#sky-lens-measurements')).to_contain_text('Orb from sextile (60°)')
    expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.484849°')
-   expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
-   expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
-   expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
+   expect(personal.locator('#sky-lens-interpretation')).to_contain_text('company might make the preparation')
+   expect(personal.locator('#sky-lens-question')).to_contain_text('what kind of presence')
    line=personal.locator('#sky-lens-contact')
    angle=math.radians(357.3333671525496)
    assert abs(float(line.get_attribute('x2'))-(300+244*math.sin(angle)))<.0001
@@ -925,6 +924,46 @@ try:
    page.get_by_role('button',name='Close Sky Lens').tap()
    expect(snapshot).to_be_focused()
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
+   # Both new readings at one real instant, using the same selector and evidence card.
+   page.clock.set_fixed_time(datetime(2000,4,30,20,tzinfo=timezone.utc))
+   snapshot.tap()
+   expect(picker).to_have_value('Mars')
+   request_count=len(snapshot_requests)
+   for body,aspect,longitude,orb,excerpt,question in [
+     ('Mars','conjunction',57.910306961,'0.092090°','the wish to finish','what one test'),
+     ('Moon','sextile',357.270852743,'0.547364°','company might make the preparation','what kind of presence'),
+     ('Mars','conjunction',57.910306961,'0.092090°','the wish to finish','what one test')]:
+    picker.select_option(body)
+    expect(personal.locator('#sky-lens-moving-label')).to_have_text('Moving '+body)
+    button=personal.get_by_role('button',name=body+' '+aspect+' Sun')
+    expect(button).to_be_visible()
+    expect(personal.locator('#sky-lens-positions')).to_contain_text('2000-04-30 20:00:00 UTC')
+    expect(personal.locator('#sky-lens-positions')).to_contain_text(f'{longitude:.6f}°')
+    expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
+    expect(personal.locator('#sky-lens-interpretation')).to_contain_text(excerpt)
+    expect(personal.locator('#sky-lens-question')).to_contain_text(question)
+    line=personal.locator('#sky-lens-contact')
+    angle=math.radians(longitude)
+    assert abs(float(line.get_attribute('x2'))-(300+244*math.sin(angle)))<.0001
+    assert abs(float(line.get_attribute('y2'))-(300-244*math.cos(angle)))<.0001
+    button.tap()
+    expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+    button.tap()
+    expect(personal.locator('#sky-lens-reflection')).to_be_visible()
+   assert len(snapshot_requests)==request_count
+   personal.get_by_role('button',name='Close Sky Lens').tap()
+   expect(snapshot).to_be_focused()
+   assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
+   expect(select).to_have_value('placement-mars')
+   assert page.evaluate('JSON.stringify(localStorage)')==storage
+   # A measured trine in the same profile still has no symbolic reading.
+   page.clock.set_fixed_time(datetime(2000,1,7,17,tzinfo=timezone.utc))
+   snapshot.tap()
+   expect(personal.get_by_role('button',name='Moon trine Sun')).to_be_visible()
+   expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
+   expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+   expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
+   personal.get_by_role('button',name='Close Sky Lens').tap()
    page.clock.set_fixed_time(datetime(2000,1,10,4,tzinfo=timezone.utc))
    snapshot.tap()
    expect(picker).to_have_value('Moon')
@@ -934,7 +973,8 @@ try:
    expect(personal.locator('#sky-lens-interpretation')).to_contain_text('a few quiet minutes')
    page.get_by_role('button',name='Close Sky Lens').tap()
    if w==834:
-    # Hold the response after the server computes it, so abort alone cannot pass this test.
+    # Hold both new readings while switching to another profile and sky instant.
+    page.clock.set_fixed_time(datetime(2000,4,30,20,tzinfo=timezone.utc))
     page.evaluate("""() => {
       const send=window.fetch;
       window.fetch=async (...args)=>{

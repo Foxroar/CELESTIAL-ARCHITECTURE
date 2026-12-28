@@ -20,3 +20,8 @@ export function majorContact(body, separation) {
   }
   return null;
 }
+
+// Retain the complete endpoint/source record when attaching a non-square measurement.
+export function aspectEvidence(endpoints, contact) {
+  return { ...endpoints, ...contact, status: contact.aspect };
+}
