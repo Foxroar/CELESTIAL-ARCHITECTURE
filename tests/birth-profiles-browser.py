@@ -1009,15 +1009,37 @@ try:
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
    expect(select).to_have_value('placement-mars')
    assert page.evaluate('JSON.stringify(localStorage)')==storage
-   # A measured trine in the same profile still has no symbolic reading.
-   page.clock.set_fixed_time(datetime(2000,1,7,17,tzinfo=timezone.utc))
-   snapshot.tap()
-   expect(personal.get_by_role('button',name='Moon trine Sun')).to_be_visible()
-   expect(together).to_be_hidden()
-   expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
-   expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
-   expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
-   personal.get_by_role('button',name='Close Sky Lens').tap()
+   # The two new contacts use the individual picker and never appear in Together.
+   for day,hour,aspect,orb,excerpt,question in [
+    (7,17,'trine','0.757130°','setting them out feels almost restful','easy rhythm'),
+    (2,16,'opposition','0.554548°','how you’re doing','others have counted on you')]:
+    page.clock.set_fixed_time(datetime(2000,1,day,hour,tzinfo=timezone.utc))
+    before=len(snapshot_requests)
+    if w==834: snapshot.press('Enter')
+    else: snapshot.tap()
+    expect(picker).to_have_value('Moon')
+    expect(picker.locator('option[value="Mars"]')).to_have_js_property('disabled',True)
+    picker.press('ArrowUp')
+    expect(picker).to_have_value('Moon')
+    button=personal.get_by_role('button',name='Moon '+aspect+' Sun')
+    expect(button).to_be_visible()
+    expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
+    expect(together).to_be_hidden()
+    expect(personal.locator('#sky-lens-reflection')).to_be_visible()
+    expect(personal.locator('#sky-lens-interpretation')).to_contain_text(excerpt)
+    expect(personal.locator('#sky-lens-question')).to_contain_text(question)
+    if w==834: button.press('Space')
+    else: button.tap()
+    expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+    button.tap()
+    expect(personal.locator('#sky-lens-reflection')).to_be_visible()
+    assert len(snapshot_requests)==before+1
+    if w==834: page.keyboard.press('Escape')
+    else: personal.get_by_role('button',name='Close Sky Lens').tap()
+    expect(snapshot).to_be_focused()
+    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
+    expect(select).to_have_value('placement-mars')
+    assert page.evaluate('JSON.stringify(localStorage)')==storage
    page.clock.set_fixed_time(datetime(2000,1,10,4,tzinfo=timezone.utc))
    snapshot.tap()
    expect(picker).to_have_value('Moon')

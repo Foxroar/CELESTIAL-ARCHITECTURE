@@ -548,3 +548,56 @@ test('dual-square synthesis uses the original square citations and the current p
     assert.equal((await personalSnapshot({ ...birth, ...patch }, bothInstant)).pairedReflection, undefined);
   }
 });
+
+test('Moon trine and opposition cite each current chart independently and remain individual readings', async () => {
+  const secondBirth = { ...birth, time: '12:10' };
+  const chart = calculateNatalChart(birth);
+  const secondChart = calculateNatalChart(secondBirth);
+  const fixtures = [
+    ['trine', '2000-01-07T17:00:00.000Z', 0.7638191012980542, /setting them out feels almost restful/, /easy rhythm/],
+    ['opposition', '2000-01-02T16:00:00.000Z', 0.5612376593849149, /how you’re doing/, /others have counted on you/],
+  ];
+  for (const [aspect, instant, secondOrb, image, question] of fixtures) {
+    const response = await personalSnapshot(birth, instant);
+    const { Moon: first } = verifiedMajorContacts(response, birth, chart, instant);
+    const secondResponse = await personalSnapshot(secondBirth, instant);
+    const { Moon: second } = verifiedMajorContacts(secondResponse, secondBirth, secondChart, instant);
+
+    // Direct Astronomy Engine geocentric Sun and Moon calls for the independent birth.
+    assert.ok(Math.abs(second.evidence.fixed.longitude - 57.82490587195077) < 1e-10);
+    assert.ok(Math.abs(second.evidence.orb - secondOrb) < 1e-10);
+    assert.equal(second.evidence.source.natalUtc, '1996-05-18T12:10:00.000Z');
+    assert.notDeepEqual(first.reflection, second.reflection);
+    for (const record of [first, second]) {
+      assert.equal(record.evidence.fixed.house, 10);
+      assert.equal(record.evidence.moving.instantUtc, instant);
+      assert.equal(record.reflection.version, 'moon-sun-' + aspect + '/1');
+      const reading = readPersonalReflection(record.reflection, record.evidence);
+      assert.match(reading.passage, image);
+      assert.match(reading.question, question);
+    }
+    assert.equal(response.pairedReflection, undefined);
+    assert.equal(secondResponse.pairedReflection, undefined);
+    assert.equal(verifiedMajorContacts(secondResponse, birth, chart, instant), null);
+    assert.equal(readPersonalReflection(second.reflection, first.evidence), null);
+
+    const { reflection, evidence } = first;
+    for (const altered of [
+      { ...evidence, moving: { ...evidence.moving, instantUtc: conjunctionInstant } },
+      { ...evidence, moving: { ...evidence.moving, body: 'Mars' } },
+      { ...evidence, fixed: evidence.moving, moving: evidence.fixed },
+      { ...evidence, fixed: { ...evidence.fixed, sign: 'Aries' } },
+      { ...evidence, fixed: { ...evidence.fixed, house: 4 } },
+      { ...evidence, orb: 0 },
+    ]) {
+      assert.equal(readPersonalReflection({ ...reflection, evidence: altered }, evidence), null);
+    }
+    assert.equal(readPersonalReflection(undefined, evidence), null);
+    assert.equal(readPersonalReflection({ ...reflection, version: 'future' }, evidence), null);
+    for (const patch of [{ time: null }, { timePrecision: 'approximate' },
+      { coordinates: undefined }, { coordinates: { latitude: 0, longitude: 180 } }]) {
+      const unsupported = await personalSnapshot({ ...birth, ...patch }, instant);
+      assert.equal(unsupported.aspectReflections?.Moon, undefined);
+    }
+  }
+});

@@ -1,3 +1,20 @@
+# Living Sky · The Moon’s complementary rhythms
+
+Review branch `review/moon-complementary-rhythms` starts at merged #92, `c0fb79bd349b81058ab63cb499de9ecc2af9e760`, tree-identical to tested `3eeb1dcbb787ac543f076986da1a3bbb38846945`. Recovery checkpoint `12d69f6c5fbdfc8c613a92031691cf730f64d1c3`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8168027903)
+
+The two versioned individual readings require a moving Moon and the same confirmed tropical Taurus Sun in Whole Sign house 10 as the verified snapshot. The existing individual selector and citation path serve both readings.
+
+| Frozen UTC sky | Contact and measured orb | Editorial specimen |
+| --- | --- | --- |
+| 2000-01-07 17:00 | Moon trine Sun · 0.757130° | “You know where the chairs go, and setting them out feels almost restful.” |
+| 2000-01-02 16:00 | Moon opposition Sun · 0.554548° | “You might keep the check-in you promised and tell someone you trust what you’d like for yourself afterward.” |
+
+The fictional fixture is 1996-05-18 noon UTC at 0°/0°. An independent 12:10 UTC birth at the same place has the same sign and house with Sun 57.8249058720°. Direct Astronomy Engine positions give orbs of 0.7638191012980542° and 0.5612376593849149° in table order. Each reading is bound to its actual profile and sky instant.
+
+The draft PR records exact-head CI and matching ZIPs. Physical iPad Safari remains pending. Git deployment is disabled for this review branch.
+
+---
+
 # Living Sky · contrasting Two Currents
 
 Review branch `review/contrasting-two-currents` starts at merged #91, `3bbeb3fd560570b947e419d443a4a61f7dabea65`, tree-identical to tested `6cded4e92f1c8044837771c5e9419943e190f62b`. Early pushed checkpoint `c7084338bca2ed93bb7b76861a81a83c2cc8d453`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8167425944).
