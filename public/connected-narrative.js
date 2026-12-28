@@ -1,4 +1,5 @@
-import { buildAspectNarrative } from './aspect-narrative.js';
+import { placementExpression, houseExpression } from './placement-expression.js';
+import { aspectOrbText, buildAspectNarrative } from './aspect-narrative.js';
 
 // One evidence-linked reflection, not a diagnosis, forecast or rarity ranking.
 // This presentation does not calculate any new chart geometry.
@@ -32,7 +33,9 @@ const relation={
 };
 
 export function buildConnectedNarrative(chart,result){
-  if(chart?.birthTimeKnown!==true || result?.status!=='ready')return null;
+  if (chart?.birthTimeKnown !== true || result?.status !== 'ready' ||
+      !Array.isArray(chart.facts) || !Array.isArray(result.reading?.sourceReferences) ||
+      !Array.isArray(result.reading.themes)) return null;
   const facts=chart.facts, byId=new Map(facts.map(f=>[f.id,f]));
   const source=new Map(result.reading.sourceReferences.map(s=>[s.id,s]));
   const themes=new Map(result.reading.themes.map(t=>[t.focusId,t]));
@@ -74,5 +77,90 @@ export function buildConnectedNarrative(chart,result){
       };
     }
   }
-  return null;
+  if (result.reading.scope === 'illustrative') return null;
+  return threePlanetThread(facts, byId, themes, sectors, measured);
+}
+
+const personal = new Set(['Sun', 'Moon', 'Mercury', 'Venus', 'Mars']);
+const geometry = {
+  conjunction: { family: 'fusion', response: 'can bring an immediate impulse to' },
+  sextile: { family: 'resource', response: 'may offer a deliberate opening to' },
+  trine: { family: 'resource', response: 'may make it feel natural to' },
+  square: { family: 'tension', response: 'can bring a competing need to' },
+  opposition: { family: 'tension', response: 'may bring another perspective into view, especially when you need to' },
+};
+
+function threePlanetThread(facts, byId, themes, sectors, measured) {
+  // Each prospect uses two reviewed aspects within 4°, the close-pair limit
+  // used for talent trials. Choose a personal center first, then minimize the
+  // wider orb, then the narrower orb. Stable fact IDs settle numerical ties.
+  const neighbors = new Map();
+  for (const edge of facts) {
+    if (edge.kind !== 'aspect' || !aspectKinds.has(edge.type) || !Number.isFinite(edge.orb) || edge.orb > 4 ||
+        !Array.isArray(edge.bodies) || edge.bodies.length !== 2 || !edge.bodies.every(body => Object.hasOwn(situations, body)) ||
+        !measured(edge.id)) continue;
+    const theme = themes.get(edge.id);
+    const cites = id => theme?.evidenceReferences?.includes(id);
+    const members = edge.bodies.map(body => byId.get('placement-' + body.toLowerCase()));
+    if (edge.label !== edge.bodies.join(' ' + edge.type + ' ') || theme?.title !== edge.label ||
+        !cites(edge.id) || !members.every(p => p?.kind === 'placement' &&
+        Number.isFinite(p.longitude) && Number.isFinite(p.degree) && cites(p.id) && measured(p.id))) continue;
+    const reading = buildAspectNarrative(edge, members, sectors.filter(h => cites(h.id)));
+    if (!reading) continue;
+    for (const member of reading.evidence.placements) {
+      const other = reading.evidence.placements.find(p => p.body !== member.body);
+      if (!neighbors.has(member.body)) neighbors.set(member.body, []);
+      neighbors.get(member.body).push({edge, member, other, theme});
+    }
+  }
+  const order = (a,b) => a.edge.orb - b.edge.orb || a.edge.id.localeCompare(b.edge.id);
+  const candidates = [];
+  for (const links of neighbors.values()) {
+    links.sort(order);
+    const [first] = links;
+    const second = links.find(link => link.other.body !== first.other.body && link.edge.id !== first.edge.id);
+    if (second) candidates.push({first, second});
+  }
+  candidates.sort((a,b) => Number(personal.has(b.first.member.body)) - Number(personal.has(a.first.member.body)) ||
+    a.second.edge.orb - b.second.edge.orb || a.first.edge.orb - b.first.edge.orb ||
+    a.first.edge.id.localeCompare(b.first.edge.id) || a.second.edge.id.localeCompare(b.second.edge.id));
+  if (!candidates.length) return null;
+  return describeChain(candidates[0]);
+}
+
+const commonConcern = {
+  Sun: 'the purpose you want this choice to serve', Moon: 'what would help you feel settled',
+  Mercury: 'what you need to understand or communicate', Venus: 'what you value in the exchange',
+  Mars: 'the action you are prepared to take', Jupiter: 'the possibility you want to explore',
+  Saturn: 'the commitment you can sustain', Uranus: 'the change you want room to try',
+  Neptune: 'the ideal you are trying to express', Pluto: 'which terms you have the power to change',
+};
+const planetName = body => body === 'Sun' || body === 'Moon' ? 'the ' + body : body;
+
+function describeChain({first, second}) {
+  const center = first.member;
+  const [a,b] = [first, second].sort((x,y) => geometry[x.edge.type].family.localeCompare(geometry[y.edge.type].family));
+  const [left,right] = [a.other, b.other];
+  const style = p => placementExpression[p.body][p.sign];
+  const concern = commonConcern[center.body];
+  const joint = {
+    'fusion-fusion': 'All three impulses may arrive in the same moment. Giving each one a name can reveal which part of the response actually needs action.',
+    'fusion-resource': `The opening through ${planetName(right.body)} may give you enough room to separate your own response from the impulse that comes bundled with ${planetName(left.body)}.`,
+    'fusion-tension': `Pressure from ${planetName(right.body)} may expose a distinction that is easy to miss. You can meet the need expressed by ${planetName(center.body)} without taking the familiar response of ${planetName(left.body)} as a given.`,
+    'resource-resource': `One route may prepare the ground for the other. When you weigh ${concern}, the first impulse may make it easier to act on the second. Their ease can also make it tempting to assume that both serve the same end.`,
+    'resource-tension': `When ${planetName(right.body)} puts ${concern} under pressure, the response that comes through ${planetName(left.body)} can buy you time to choose. It becomes a blind spot if that easier response leaves the original demand unanswered.`,
+    'tension-tension': `Settling the demand expressed by ${planetName(left.body)} may leave the one expressed by ${planetName(right.body)} unanswered. Coming back to ${concern} can help you see what each response would protect, and what it might cost.`,
+  };
+  const edges = [a,b];
+  const placements = [{...center, house: center.house || second.member.house}, left, right];
+  const position = p => p.body + ' in ' + p.sign + (p.house ? ' · House ' + p.house : '');
+  return {
+    edges: edges.map(({edge,theme}) => ({id: edge.id, label: edge.label, orb: aspectOrbText(edge.orb), theme})),
+    title: left.body + ' and ' + right.body + ' meet through ' + planetName(center.body),
+    why: 'Both measured aspects involve ' + planetName(center.body) + ' and fall within 4° of their respective angles.',
+    livedExample: `Consider ${situations[center.body][0]}. With ${planetName(center.body)} in ${center.sign}, you may ${style(center)}. In that same situation, ${planetName(left.body)} in ${left.sign} ${geometry[a.edge.type].response} ${style(left)}, while ${planetName(right.body)} in ${right.sign} ${geometry[b.edge.type].response} ${style(right)}. ${joint[geometry[a.edge.type].family + '-' + geometry[b.edge.type].family]}`,
+    placementContext: placements.map(position).join('  /  ') + (placements[0].house ? '. ' + houseExpression[center.body][placements[0].house - 1] : '.'),
+    integration: `Next time you are ${situations[center.body][0]}, try to ${situations[left.body][1]}. Notice whether it becomes easier or harder to ${situations[right.body][1]}. Keep one concrete observation about what happened.`,
+    evidenceIds: [...new Set([...edges.map(e => e.edge.id), ...placements.map(p => p.id), ...placements.filter(p => p.house).map(p => 'house-' + p.house)])],
+  };
 }

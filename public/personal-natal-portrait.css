@@ -56,5 +56,5 @@
 .portrait-houses section { margin-block: 1.2rem; }
 @media print {
   .portrait-houses h5 { break-after: avoid; }
-  .portrait-houses .workspace-actions { display: none; }
+  .thread-navigation, .portrait-houses .workspace-actions { display: none; }
 }

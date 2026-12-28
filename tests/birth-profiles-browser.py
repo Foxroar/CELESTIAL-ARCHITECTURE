@@ -635,6 +635,52 @@ try:
    expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
    requests=[x for x in calls if x.get('date')=='2023-11-05' and not x.get('review')]
    assert len(requests)==1 and requests[0].get('occurrence')=='later',requests
+   # A calculated chart without an eligible signature bridge has two real trace targets.
+   page.goto(origin+'#birth-details')
+   page.reload()
+   page.locator('#birth-entry-mode').tap()
+   page.locator('#birth-date').fill('2003-04-10')
+   page.locator('#birth-time').fill('12:00')
+   page.locator('#birth-place').fill('Synthetic city')
+   page.get_by_role('option',name='Synthetic city').tap()
+   expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+   page.get_by_role('link',name='Reading',exact=True).tap()
+   thread=page.locator('.connected-narrative')
+   expect(thread).to_contain_text('Pluto and Mars meet through')
+   expect(page.locator('#personal-natal-portrait')).to_contain_text('One possible symbolic thread')
+   expect(page.locator('.portrait-optional-reflection')).to_contain_text('One possible thread')
+   for label,focus_id,measurement in [('Sun trine Pluto','aspect-sun-pluto','Measured trine · 0.35° orb'),
+                                      ('Sun square Mars','aspect-sun-mars','Measured square · 2.79° orb')]:
+    trace=thread.get_by_role('link',name='Trace '+label+' in the Chronosphere')
+    trace.tap()
+    expect(page.locator('#chronosphere-point')).to_have_value(focus_id)
+    expect(page.locator('[data-chronosphere-detail]')).to_contain_text(measurement)
+    page.get_by_role('button',name='Return to this reading').tap()
+    expect(trace).to_be_focused()
+   compass=thread.get_by_role('link',name='Explore Sun square Mars in the Compass')
+   compass.tap()
+   expect(page.locator('#compass-return-reading')).to_be_visible()
+   page.locator('#compass-return-reading').tap()
+   expect(compass).to_be_focused()
+   assert thread.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+   if w==834:
+    copy=thread.locator('p').all_text_contents()
+    trial=page.locator('.portrait-optional-reflection h5').first.locator('xpath=following-sibling::p[1]').text_content()
+    with page.expect_download() as exported:
+     page.get_by_role('button',name='Download report (HTML)').tap()
+    html=unescape(Path(exported.value.path()).read_text())
+    assert all(line in html for line in [*copy,trial])
+    page.evaluate("window.print=()=>{}")
+    page.get_by_role('button',name='Print / Save PDF').tap()
+    pdf=page.pdf(format='A4',print_background=True)
+    if shutil.which('pdftotext'):
+     printed=' '.join(subprocess.run(['pdftotext','-','-'],input=pdf,capture_output=True,check=True).stdout.decode().split())
+     # The kicker is uppercased and letter-spaced in print.
+     def print_letters(text):
+      return ''.join(text.casefold().split())
+     assert all(print_letters(line) in print_letters(printed) for line in [*copy,trial])
+     assert 'Trace Sun trine Pluto in the Chronosphere' not in printed
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
    assert not errors,errors
    print(f'{w}×{h}: wheel-first, sample, known/unknown profile, save permission, auto-entry, stale B→A, portrait, signatures, Compass, update, deletion, Garden passed',flush=True)
    page.close()

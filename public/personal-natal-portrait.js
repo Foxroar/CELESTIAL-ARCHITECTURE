@@ -170,14 +170,24 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     const n=report.connectedNarrative;
     const story=el('section',null,'portrait-signature connected-narrative');
     story.append(el('p','Symbolic interpretation · measured chart evidence','portrait-report-kicker'),
-      el('h4','One connected thread in your chart'),el('p',n.patternTitle,'portrait-position'),
-      el('p',n.kind+' · '+n.aspectTitle+' · '+n.anchor+' ↔ '+n.partner,'portrait-aspect-label'),
-      el('p',n.why),el('h5','How these qualities might coexist'),el('p',n.livedExample), el('p',n.placementContext));
+      el('h4','One connected thread in your chart'),el('p',n.title ?? n.patternTitle,'portrait-position'));
     const links=el('div',null,'workspace-actions');
-    if(traceChartFact)links.append(traceChartFact(n.patternId,'Trace the pattern in the Chronosphere'),traceChartFact(n.aspectId,'Trace the measured aspect in the Chronosphere'));
-    if(openChartReading)links.append(openChartReading(n.bridgeTheme,'Explore this aspect in the Compass'));
+    if (n.edges) {
+      links.classList.add('thread-navigation');
+      for (const edge of n.edges) {
+        story.append(el('p',edge.label+' · '+edge.orb+' orb','portrait-aspect-label'));
+        if(traceChartFact)links.append(traceChartFact(edge.id,'Trace '+edge.label+' in the Chronosphere'));
+        if(openChartReading)links.append(openChartReading(edge.theme,'Explore '+edge.label+' in the Compass'));
+      }
+    } else {
+      story.append(el('p',n.kind+' · '+n.aspectTitle+' · '+n.anchor+' ↔ '+n.partner,'portrait-aspect-label'));
+      if(traceChartFact)links.append(traceChartFact(n.patternId,'Trace the pattern in the Chronosphere'),traceChartFact(n.aspectId,'Trace the measured aspect in the Chronosphere'));
+      if(openChartReading)links.append(openChartReading(n.bridgeTheme,'Explore this aspect in the Compass'));
+    }
+    story.append(el('p',n.why),el('h5','How these qualities might coexist'),el('p',n.livedExample),el('p',n.placementContext));
     story.append(links);root.append(story);
-  } else if(report.signature){
+  }
+  if(report.signature && (!report.connectedNarrative || report.connectedNarrative.edges)){
     const essence=el('section',null,'portrait-signature');
     essence.append(el('p','One possible symbolic thread','portrait-report-kicker'),el('h4',report.signature.title),el('p',report.signature.text));
     root.append(essence);
@@ -270,7 +280,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     reflection.append(el('h5',label),...unique.map(value=>el('p',value)));
   };
   if(report.connectedNarrative)appendPractice('One reversible experiment',report.connectedNarrative.integration);
-  else appendPractice('One possible thread',report.signature?.second);
+  if(!report.connectedNarrative || report.connectedNarrative.edges)appendPractice('One possible thread',report.signature?.second);
   for(const chapter of report.chapters)if(!chapter.axis)appendPractice(chapter.name,chapter.approach,chapter.reflection,chapter.aspect?.practice);
   const garden=el('a','Continue in the Garden');garden.href='#garden';reflection.append(garden);
   root.append(reflection);
