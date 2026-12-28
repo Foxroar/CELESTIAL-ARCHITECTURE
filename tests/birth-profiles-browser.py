@@ -799,6 +799,7 @@ try:
    else: opener.tap()
    lens=page.get_by_role('dialog',name='The Living Sky · sample')
    expect(lens).to_be_visible()
+   expect(lens.locator('#sky-lens-together')).to_be_hidden()
    for fact in ['1996-05-18 12:00:00 UTC','2000-01-01 12:00:00 UTC','57.818217°',
                 '327.963899°','89.854318°','0.145682°','indeterminate','Whole Sign house 10',
                 'promising the finished result too soon','while keeping your larger commitment open']:
@@ -929,6 +930,19 @@ try:
    snapshot.tap()
    expect(picker).to_have_value('Mars')
    request_count=len(snapshot_requests)
+   together=personal.locator('#sky-lens-together')
+   summary=together.locator('summary')
+   combined=together.get_by_role('heading',name='Two currents, one reflection')
+   expect(summary).to_be_visible()
+   expect(combined).to_be_hidden()
+   if w==834: summary.press('Enter')
+   else: summary.tap()
+   expect(combined).to_be_visible()
+   facts=together.locator('#sky-lens-pair-facts')
+   expect(facts).to_have_text(re.compile(r'Mars conjunction natal Sun.*0\.092090° orb · Moving away.*Moon sextile natal Sun.*0\.547364° orb · Approaching exact',re.S))
+   expect(together.locator('#sky-lens-pair-passage')).to_contain_text('room for both gestures')
+   expect(together.locator('#sky-lens-pair-question')).to_contain_text('what kind of company')
+   assert together.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
    for body,aspect,longitude,orb,excerpt,question in [
      ('Mars','conjunction',57.910306961,'0.092090°','the wish to finish','what one test'),
      ('Moon','sextile',357.270852743,'0.547364°','company might make the preparation','what kind of presence'),
@@ -955,6 +969,14 @@ try:
     expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
     button.tap()
     expect(personal.locator('#sky-lens-reflection')).to_be_visible()
+   expect(combined).to_be_visible()
+   expect(picker).to_have_value('Mars')
+   summary.press('Space')
+   expect(combined).to_be_hidden()
+   expect(summary).to_be_focused()
+   if w==834: summary.press('Enter')
+   else: summary.tap()
+   expect(combined).to_be_visible()
    assert len(snapshot_requests)==request_count
    personal.get_by_role('button',name='Close Sky Lens').tap()
    expect(snapshot).to_be_focused()
@@ -965,6 +987,7 @@ try:
    page.clock.set_fixed_time(datetime(2000,1,7,17,tzinfo=timezone.utc))
    snapshot.tap()
    expect(personal.get_by_role('button',name='Moon trine Sun')).to_be_visible()
+   expect(together).to_be_hidden()
    expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
    expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
    expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
@@ -1000,6 +1023,8 @@ try:
     expect(personal.locator('#sky-lens-positions')).to_contain_text('Whole Sign house 4')
     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('Clearing a crowded table')
     page.evaluate('window.releaseSnapshot()')
+    expect(together).to_be_hidden()
+    expect(together.locator('#sky-lens-pair-passage')).to_be_empty()
     expect(picker).to_have_value('Mars')
     expect(personal.locator('#sky-lens-positions')).to_contain_text('2000-01-01 12:00:00 UTC')
     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('Clearing a crowded table')
