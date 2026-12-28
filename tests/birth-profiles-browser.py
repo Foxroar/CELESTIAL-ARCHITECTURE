@@ -372,12 +372,21 @@ try:
    assert page.locator('.portrait-optional-reflection').get_attribute('open') is None
    assert page.locator('.portrait-chapter .portrait-reflection').count()==0
    aspect_trace=page.get_by_role('link',name='Trace the measured aspect in the Chronosphere')
+   def reading_position(link):
+    link.evaluate("(el)=>{el.scrollIntoView({block:'start'});document.querySelector('#content').scrollTop-=80;el.focus({preventScroll:true})}")
+    return page.url,page.locator('#content').evaluate('el=>el.scrollTop')
+   def check_position(position,link):
+    expect(link).to_be_focused()
+    assert page.url==position[0]
+    actual=page.locator('#content').evaluate('el=>el.scrollTop')
+    assert abs(actual-position[1])<=2,(position[1],actual)
+   position=reading_position(aspect_trace)
    aspect_trace.tap()
    expect(page.locator('#chronosphere-point')).to_have_value('aspect-mars-pluto')
    expect(page.locator('#return-to-chart-reading')).to_be_visible()
    expect(page.locator('[data-chronosphere-detail]')).to_contain_text('0.20°')
    page.get_by_role('button',name='Return to this reading').tap()
-   expect(aspect_trace).to_be_focused()
+   check_position(position,aspect_trace)
    expect(page.locator('.connected-narrative')).to_be_visible()
    houses=page.locator('.portrait-houses')
    assert houses.get_attribute('open') is None and houses.locator('section').count()==12
@@ -713,17 +722,31 @@ try:
    for label,focus_id,measurement in [('Sun trine Pluto','aspect-sun-pluto','Measured trine · 0.35° orb'),
                                       ('Sun square Mars','aspect-sun-mars','Measured square · 2.79° orb')]:
     trace=thread.get_by_role('link',name='Trace '+label+' in the Chronosphere')
+    position=reading_position(trace)
     trace.tap()
     expect(page.locator('#chronosphere-point')).to_have_value(focus_id)
     expect(page.locator('[data-chronosphere-detail]')).to_contain_text(measurement)
     page.get_by_role('button',name='Return to this reading').tap()
-    expect(trace).to_be_focused()
+    check_position(position,trace)
    compass=thread.get_by_role('link',name='Explore Sun square Mars in the Compass')
    compass.tap()
    expect(page.locator('#compass-return-reading')).to_be_visible()
    page.locator('#compass-return-reading').tap()
    expect(compass).to_be_focused()
+   mars_glyph=page.locator('.portrait-chapter-heading h5').filter(has_text='Mars').locator('.portrait-planet-glyph')
+   assert mars_glyph.evaluate('e=>getComputedStyle(e).color')=='rgb(255, 168, 153)'
    assert thread.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+   page.get_by_role('link',name='Learn',exact=True).tap()
+   page.locator('[data-track="intermediate"]').tap()
+   page.get_by_role('button',name='Aspects and orbs',exact=True).tap()
+   study=page.get_by_role('link',name='Explore an aspect in the Chronosphere')
+   position=reading_position(study)
+   study.press('Enter')
+   expect(page.locator('#chronosphere-point')).to_have_value('aspect-sun-mars')
+   expect(page.locator('[data-chronosphere-detail]')).to_contain_text('Measured square · 2.79° orb')
+   page.get_by_role('button',name='Return to Aspects and orbs').tap()
+   check_position(position,study)
+   page.get_by_role('link',name='Reading',exact=True).tap()
    if w==834:
     copy=thread.locator('p').all_text_contents()
     trial=page.locator('.portrait-optional-reflection h5').first.locator('xpath=following-sibling::p[1]').text_content()

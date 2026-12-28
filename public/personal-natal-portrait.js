@@ -1,3 +1,4 @@
+import { planetColors } from './chronosphere.js';
 import { anglePairFor } from './angle-learning.js';
 import { nodeAxisId, nodeEnds } from './node-learning.js';
 import { renderChartSignatures } from './chart-signatures.js';
@@ -200,6 +201,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     const section=el('section',null,'portrait-chapter');
     const head=el('header',null,'portrait-chapter-heading');
     const label=el('div');const title=el('h5');const glyph=el('span',chapter.glyph,'portrait-planet-glyph');glyph.setAttribute('aria-hidden','true');
+    if (planetColors[chapter.name]) glyph.style.setProperty('--planet-color', planetColors[chapter.name]);
     title.append(glyph,doc.createTextNode(chapter.name));label.append(title,el('p',chapter.subtitle,'portrait-chapter-subtitle'));
     const position=el('p', chapter.id==='mean-lunar-node-axis' ? 'Mean lunar nodes' :
       combine(chapter.signGlyph,chapter.sign,chapter.degree,chapter.house?'· House '+chapter.house:''),'portrait-position');

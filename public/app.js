@@ -46,8 +46,12 @@ let learning;
 
 function syncChartReturn() {
   const button = $('#return-to-chart-reading');
-  const fromLesson = lessonOrigin?.route === '#learn';
-  button.textContent = fromLesson ? (lessonOrigin.id === nodeAxisId ? 'Return to Mean Lunar Nodes' : 'Return to the angle lesson') : 'Return to this reading';
+  button.textContent = 'Return to this reading';
+  if (lessonOrigin?.route === '#learn') {
+    const lesson = lessonOrigin.control.dataset.lessonId === 'aspects-and-orbs' ? 'Aspects and orbs' :
+      lessonOrigin.id === nodeAxisId ? 'Mean Lunar Nodes' : 'the angle lesson';
+    button.textContent = 'Return to ' + lesson;
+  }
   button.hidden = !(lessonOrigin || readingOrigin);
 }
 
@@ -125,14 +129,15 @@ function renderLessonBridge(root, id) {
 function clearReadingOrigin(){ readingOrigin=undefined; $('#return-to-chart-reading').hidden=true; $('#compass-return-reading')?.remove(); }
 function rememberReadingOrigin(link){
   if(!['#natal-reading','#natal-placements'].includes(activeRoute))return;
-  readingOrigin=link; $('#return-to-chart-reading').hidden=false;
+  readingOrigin={link,route:activeRoute,scroll:viewport.scrollTop}; $('#return-to-chart-reading').hidden=false;
 }
 function returnToReading(){
   const origin=readingOrigin;
   clearReadingOrigin();
-  if(!origin?.isConnected)return;
-  navigateWorkspace('#natal-reading');
-  origin.scrollIntoView({block:'center'}); origin.focus({preventScroll:true});
+  if(!origin?.link.isConnected)return;
+  navigateWorkspace(origin.route);
+  origin.link.focus({preventScroll:true});
+  viewport.scrollTop=origin.scroll;
 }
 $('#return-to-chart-reading').addEventListener('click', () => lessonOrigin ? restoreLessonOrigin() : returnToReading());
 
@@ -181,6 +186,10 @@ document.addEventListener('click', (event) => {
     viewport.focus({ preventScroll: true });
   } else if (Object.hasOwn(routes, link.hash)) {
     event.preventDefault();
+    if (activeRoute === '#learn' && link.dataset.lessonId === 'aspects-and-orbs') {
+      const aspect = $('#chronosphere-point optgroup[label="Aspects"] option:checked');
+      if (aspect) captureLessonOrigin(link, aspect.value);
+    }
     navigateWorkspace(link.hash);
   }
 });
@@ -356,7 +365,7 @@ function renderCompass() {
     ...(theme.focusId === nodeAxisId || anglePairFor(theme.focusId) ? [axisLessonEntry(theme.focusId)] : []),
     ...(study.personal ? [details, gardenLink] : [optionalPractice, details]),
   );
-  if(readingOrigin?.isConnected){const back=element('button','Return to this reading',{type:'button',id:'compass-return-reading'});back.addEventListener('click',returnToReading);themePanel.prepend(back);}
+  if(readingOrigin?.link.isConnected){const back=element('button','Return to this reading',{type:'button',id:'compass-return-reading'});back.addEventListener('click',returnToReading);themePanel.prepend(back);}
   setCompassPerspective(perspective);
   themePanel.setAttribute('aria-label', natalCompass ? 'Natal interpretation' : 'Illustrative interpretation');
   if (natalCompass) {
