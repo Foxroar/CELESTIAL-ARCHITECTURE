@@ -46,8 +46,12 @@ let learning;
 
 function syncChartReturn() {
   const button = $('#return-to-chart-reading');
-  const fromLesson = lessonOrigin?.route === '#learn';
-  button.textContent = fromLesson ? (lessonOrigin.id === nodeAxisId ? 'Return to Mean Lunar Nodes' : 'Return to the angle lesson') : 'Return to this reading';
+  button.textContent = 'Return to this reading';
+  if (lessonOrigin?.route === '#learn') {
+    const lesson = lessonOrigin.control.dataset.lessonId === 'aspects-and-orbs' ? 'Aspects and orbs' :
+      lessonOrigin.id === nodeAxisId ? 'Mean Lunar Nodes' : 'the angle lesson';
+    button.textContent = 'Return to ' + lesson;
+  }
   button.hidden = !(lessonOrigin || readingOrigin);
 }
 
@@ -182,6 +186,10 @@ document.addEventListener('click', (event) => {
     viewport.focus({ preventScroll: true });
   } else if (Object.hasOwn(routes, link.hash)) {
     event.preventDefault();
+    if (activeRoute === '#learn' && link.dataset.lessonId === 'aspects-and-orbs') {
+      const aspect = $('#chronosphere-point optgroup[label="Aspects"] option:checked');
+      if (aspect) captureLessonOrigin(link, aspect.value);
+    }
     navigateWorkspace(link.hash);
   }
 });

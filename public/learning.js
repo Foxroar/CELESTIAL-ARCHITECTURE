@@ -67,7 +67,7 @@ export function mountLearning(root, { renderLessonBridge, leaveBridgeLesson } = 
   }
 
   function openLesson(lesson, { focus = true, entryId } = {}) {
-    if (!entryId && bridgeSlots.length) leaveBridgeLesson?.();
+    if (!entryId && activeLesson) leaveBridgeLesson?.();
     activeLesson = lesson;
     bridgeSlots = [];
     function bridgeFor(id) {
@@ -81,7 +81,7 @@ export function mountLearning(root, { renderLessonBridge, leaveBridgeLesson } = 
     const practice = element('section', undefined, { class: 'learn-practice' });
     practice.append(element('h4', 'Try it'), element('p', lesson.practice));
     if (lesson.link && doc.getElementById(lesson.link[1].slice(1))) {
-      practice.append(element('a', lesson.link[0], { href: lesson.link[1] }));
+      practice.append(element('a', lesson.link[0], { href: lesson.link[1], 'data-lesson-id': lesson.id }));
     }
 
     const form = element('form');

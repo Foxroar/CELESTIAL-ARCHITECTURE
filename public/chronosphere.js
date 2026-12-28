@@ -34,7 +34,7 @@ const planetGlyphs = {
   Neptune: 'M12 2.2v20 M7.7 17.4h8.6 M4 4v3.5q0 5.2 8 5.2t8-5.2V4 M2 6l2-2 2 2 M18 6l2-2 2 2 M10 4.3l2-2.1 2 2.1',
   Pluto: 'M6.7 21.2V3.1h6q5.1 0 5.1 4.5t-5.1 4.5h-6 M6.7 21.2h12',
 };
-const planetColors = {
+export const planetColors = {
   Sun: '#ffd597', Moon: '#e9ecff', Mercury: '#d4b6ff', Venus: '#ffbbba', Mars: '#ffa899',
   Jupiter: '#f6c78e', Saturn: '#e4d396', Uranus: '#a6e7e5', Neptune: '#a7caff', Pluto: '#e6baf0',
 };

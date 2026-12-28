@@ -15,7 +15,7 @@
 .portrait-chapter{padding:1.4rem 0;border-bottom:1px solid #ac94684a}
 .portrait-chapter-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
 .portrait-chapter-heading h5{display:flex;align-items:center;gap:.65rem;font-family:Georgia,serif;font-size:1.5rem;line-height:1.2;color:#f4e0b2;margin:0}
-.portrait-planet-glyph{font-size:1.65rem;color:#e6ca87}
+.portrait-planet-glyph{font-size:1.65rem;color:var(--planet-color,#e6ca87)}
 .portrait-chapter-subtitle{color:#c2b696;font-size:.9rem!important;margin:.22rem 0 .65rem}
 .portrait-position{color:#badbd7;font-size:1rem;font-weight:600;text-align:right;line-height:1.35;margin:.2rem 0;overflow-wrap:anywhere}
 .portrait-report p{line-height:1.7;max-width:83ch}
