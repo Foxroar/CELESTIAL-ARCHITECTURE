@@ -2,7 +2,7 @@ import { aspectEvidence, majorContact, majorContactsVersion } from '../public/tr
 import { json, readJson } from '../lib/json-request.js';
 import { BirthInputError } from '../lib/natal-chart.js';
 import { citePersonalContact, personalSquaresVersion } from '../public/living-sky-reflection.js';
-import { measurePersonalSquares } from '../lib/living-sky.js';
+import { measurePersonalSquares, measureTemporalPhase } from '../lib/living-sky.js';
 
 export default async function handler(req, res) {
   const input = await readJson(req, res);
@@ -17,10 +17,12 @@ export default async function handler(req, res) {
     if (!Mars) return json(res, 200, { evidence: { status: 'uncertain-birth-time' } });
     const majorContacts = { version: majorContactsVersion };
     const aspectReflections = {};
+    const temporalPhases = {};
     for (const endpoints of [Mars, Moon]) {
       const body = endpoints.moving.body;
       const contact = majorContact(body, endpoints.separation);
       majorContacts[body] = contact;
+      if (contact) temporalPhases[body] = measureTemporalPhase(endpoints, contact);
       if (contact && contact.aspect !== 'square') {
         const { reflection } = citePersonalContact(aspectEvidence(endpoints, contact));
         if (reflection) aspectReflections[body] = reflection;
@@ -29,7 +31,7 @@ export default async function handler(req, res) {
     // Keep the original Mars evidence and citation at the top level for existing clients.
     return json(res, 200, {
       version: personalSquaresVersion, ...citePersonalContact(Mars), moonSquareSun: citePersonalContact(Moon),
-      majorContacts, aspectReflections,
+      majorContacts, aspectReflections, temporalPhases,
     });
   } catch (error) {
     if (error instanceof BirthInputError) return json(res, 400, { message: error.message, code: error.code });

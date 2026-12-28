@@ -1,3 +1,4 @@
+import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { majorContact } from '../public/transit-aspects.js';
 import { verifiedContacts, verifiedMajorContacts } from '../public/sky-lens.js';
 import { readPersonalReflection } from '../public/living-sky-reflection.js';
@@ -406,5 +407,62 @@ test('new passages require the active directed contact, house, instant, source a
   }
   for (const patch of [{ time:null }, { timePrecision:'approximate' }]) {
     assert.deepEqual(await personalSnapshot({ ...birth, ...patch }, conjunctionInstant), { evidence:{ status:'uncertain-birth-time' } });
+  }
+});
+
+test('temporal evidence follows the selected contact and fixed natal Sun at real sampled instants', async () => {
+  // Independent Astronomy Engine calls: Ecliptic(GeoVector(Mars, time, true))
+  // and EclipticGeoMoon(time). Each longitude below is rounded to eight decimals.
+  for (const [instant, date, cases] of [
+    [conjunctionInstant, birth.date, [
+      ['Mars','separating',[57.90541440,57.91030696,57.91519949]],
+      ['Moon','applying',[357.17850748,357.27085274,357.36321912]]]],
+    [bothInstant, birth.date, [
+      ['Mars','applying',[146.82855545,146.83294768,146.83733990]],
+      ['Moon','separating',[328.60425060,328.68924753,328.77425466]]]],
+    ['2003-07-29T07:40:00.000Z','1996-02-29',[
+      ['Mars','indeterminate',[340.13408092,340.13408111,340.13408065]]]],
+  ]) {
+    const input = { ...birth, date };
+    const response = await personalSnapshot(input, instant);
+    const contacts = verifiedMajorContacts(response, input, calculateNatalChart(input), instant);
+    for (const [body, verdict, expected] of cases) {
+      const evidence = contacts[body].evidence;
+      const phase = verifiedTemporalPhase(response.temporalPhases[body], evidence);
+      assert.equal(phase.verdict, verdict);
+      for (const [i,sample] of phase.samples.entries()) {
+        assert.ok(Math.abs(sample.longitude - expected[i]) <= 0.000000005);
+        const separation = 180 - Math.abs(180 - Math.abs(expected[i] - evidence.fixed.longitude));
+        assert.ok(Math.abs(sample.separation - separation) <= 0.000000005);
+        assert.ok(Math.abs(sample.orb - Math.abs(separation - evidence.targetDegrees)) <= 0.000000005);
+        assert.equal(Date.parse(sample.instantUtc), Date.parse(instant) + (i - 1) * 600000);
+      }
+      assert.equal(evidence.phase, 'indeterminate');
+    }
+  }
+});
+
+test('missing, stale, mixed or corrupted phase sidecars cannot supply a displayed verdict', async () => {
+  const response = await personalSnapshot(birth, conjunctionInstant);
+  const chart = calculateNatalChart(birth);
+  const evidence = verifiedMajorContacts(response, birth, chart, conjunctionInstant).Mars.evidence;
+  const good = response.temporalPhases.Mars;
+  const later = await personalSnapshot(birth, '2000-04-30T20:01:00.000Z');
+  for (const change of [
+    x => { x.version = 'future'; }, x => { x.contactId = response.temporalPhases.Moon.contactId; },
+    x => { x.source.natalUtc = '1997-05-18T12:00:00.000Z'; }, x => { x.fixed.house = 4; },
+    x => { x.samples[0] = later.temporalPhases.Mars.samples[0]; },
+    x => { x.samples[2].orb += 0.01; }, x => { x.samples[0].longitude = NaN; },
+    x => { x.samples[1].longitude += 0.1; }, x => { x.verdict = 'applying'; },
+  ]) {
+    const invalid = structuredClone(good);
+    change(invalid);
+    assert.equal(verifiedTemporalPhase(invalid, evidence), null);
+  }
+  assert.equal(verifiedTemporalPhase(undefined, evidence), null);
+  assert.deepEqual((await personalSnapshot(birth, '2000-01-02T15:00:00.000Z')).temporalPhases, {});
+  for (const patch of [{time:null},{timePrecision:'approximate'}]) {
+    const result = await requestSnapshot({ birth:{...birth,...patch}, instantUtc:conjunctionInstant });
+    assert.equal(result.body.temporalPhases, undefined);
   }
 });

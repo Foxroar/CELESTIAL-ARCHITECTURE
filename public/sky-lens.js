@@ -1,3 +1,4 @@
+import { verifiedTemporalPhase } from './transit-phase.js';
 import { aspectEvidence, majorContact, majorContactsVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
 import { hasMeasuredSquareGeometry, personalSquaresVersion, readPersonalReflection } from './living-sky-reflection.js';
@@ -70,7 +71,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   };
   relation.addEventListener('click', () => select(relation.getAttribute('aria-pressed') !== 'true'));
 
-  function render({ fixed, moving, source, separation, orb, phase, status: aspect, targetDegrees }) {
+  function render({ fixed, moving, source, separation, orb, phase, status: aspect, targetDegrees }, temporal) {
     const sun = projectLongitude(fixed.longitude, 180, view);
     const point = projectLongitude(moving.longitude, 244, view);
     const attrs = (id, values) => {
@@ -91,6 +92,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
       term.textContent = label;
       detail.textContent = value;
       list.append(term, detail);
+      return detail;
     };
     positions.replaceChildren();
     measurements.replaceChildren();
@@ -99,15 +101,29 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     addFact(positions, 'Moving ' + moving.body + ' · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
     addFact(measurements, 'Separation', formatAngle(separation));
     addFact(measurements, 'Orb from ' + aspect + ' (' + targetDegrees + '°)', formatAngle(orb));
-    addFact(measurements, 'Motion phase', phase);
+    const labels = { applying: 'Approaching exact', separating: 'Moving away', indeterminate: 'Indeterminate' };
+    const phaseDetail = addFact(measurements, 'Motion phase', temporal === undefined ? phase : labels[temporal?.verdict ?? 'indeterminate']);
+    if (temporal) {
+      const details = dialog.ownerDocument.createElement('details');
+      const summary = dialog.ownerDocument.createElement('summary');
+      summary.textContent = 'Measured orbs · ten-minute intervals';
+      details.append(summary);
+      for (const sample of temporal.samples) {
+        const row = dialog.ownerDocument.createElement('p');
+        row.textContent = utc(sample.instantUtc) + ' · ' + formatAngle(sample.orb) + ' from exact' +
+          ' · longitude ' + formatAngle(sample.longitude) + ' · separation ' + formatAngle(sample.separation);
+        details.append(row);
+      }
+      phaseDetail.append(details);
+    }
     addFact(measurements, 'Positions', [source.zodiac, source.frame, source.ephemeris].join(' · '));
     select(true);
     layout.hidden = false;
   }
 
-  function showPersonalContact(contact, timestamp) {
+  function showPersonalContact(contact, timestamp, temporalPhases) {
     const { evidence } = contact;
-    render(evidence);
+    render(evidence, verifiedTemporalPhase(temporalPhases?.[evidence.moving.body], evidence));
     const reading = readPersonalReflection(contact.reflection, evidence);
     reflection.hidden = !reading;
     find('understand').textContent = 'Symbolic interpretation';
@@ -196,8 +212,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
       }
       choice.value = first;
       picker.hidden = false;
-      choice.onchange = () => showPersonalContact(contacts[choice.value], timestamp);
-      showPersonalContact(contacts[first], timestamp);
+      choice.onchange = () => showPersonalContact(contacts[choice.value], timestamp, response.temporalPhases);
+      showPersonalContact(contacts[first], timestamp, response.temporalPhases);
     } catch {
       if (isCurrent()) status.textContent = timestamp + '. The snapshot could not be loaded. Open a new snapshot to try again.';
     } finally {
