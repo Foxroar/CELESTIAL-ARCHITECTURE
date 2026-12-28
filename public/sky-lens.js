@@ -1,7 +1,7 @@
 import { verifiedTemporalPhase } from './transit-phase.js';
 import { aspectEvidence, majorContact, majorContactsVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
-import { hasMeasuredSquareGeometry, personalSquaresVersion, readPersonalReflection } from './living-sky-reflection.js';
+import { hasMeasuredSquareGeometry, personalSquaresVersion, readPairedReflection, readPersonalReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
 
 function matchesSnapshot(evidence, birth, chart, instantUtc, body) {
@@ -63,6 +63,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   const sampleNote = note.textContent, sampleTitle = title.textContent;
   const layout = find('layout'), reflection = find('reflection'), relation = find('relation');
   const picker = find('picker'), choice = find('choice');
+  const together = find('together'), pairFacts = find('pair-facts');
+  const phaseLabels = { applying: 'Approaching exact', separating: 'Moving away', indeterminate: 'Indeterminate' };
   const positions = find('positions'), measurements = find('measurements');
   const select = selected => {
     relation.setAttribute('aria-pressed', String(selected));
@@ -70,6 +72,29 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     find('evidence').hidden = !selected;
   };
   relation.addEventListener('click', () => select(relation.getAttribute('aria-pressed') !== 'true'));
+
+  const addFact = (list, label, value) => {
+    const term = dialog.ownerDocument.createElement('dt');
+    const detail = dialog.ownerDocument.createElement('dd');
+    term.textContent = label;
+    detail.textContent = value;
+    list.append(term, detail);
+    return detail;
+  };
+
+  function showTogether(response, contacts) {
+    const reading = readPairedReflection(response.pairedReflection, contacts);
+    if (!reading) return;
+    for (const { evidence } of Object.values(contacts)) {
+      const { moving, status, orb } = evidence;
+      const detail = addFact(pairFacts, moving.body + ' ' + status + ' natal Sun', formatAngle(orb) + ' orb');
+      const phase = verifiedTemporalPhase(response.temporalPhases?.[moving.body], evidence);
+      if (phase) detail.textContent += ' · ' + phaseLabels[phase.verdict];
+    }
+    find('pair-passage').textContent = reading.passage;
+    find('pair-question').textContent = reading.question;
+    together.hidden = false;
+  }
 
   function render({ fixed, moving, source, separation, orb, phase, status: aspect, targetDegrees }, temporal) {
     const sun = projectLongitude(fixed.longitude, 180, view);
@@ -86,14 +111,6 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     find('moving-label').textContent = 'Moving ' + moving.body;
     relation.textContent = moving.body + ' ' + aspect + ' Sun';
 
-    const addFact = (list, label, value) => {
-      const term = dialog.ownerDocument.createElement('dt');
-      const detail = dialog.ownerDocument.createElement('dd');
-      term.textContent = label;
-      detail.textContent = value;
-      list.append(term, detail);
-      return detail;
-    };
     positions.replaceChildren();
     measurements.replaceChildren();
     const house = fixed.house ? ' · ' + source.houseSystem + ' house ' + fixed.house : '';
@@ -101,8 +118,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     addFact(positions, 'Moving ' + moving.body + ' · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
     addFact(measurements, 'Separation', formatAngle(separation));
     addFact(measurements, 'Orb from ' + aspect + ' (' + targetDegrees + '°)', formatAngle(orb));
-    const labels = { applying: 'Approaching exact', separating: 'Moving away', indeterminate: 'Indeterminate' };
-    const phaseDetail = addFact(measurements, 'Motion phase', temporal === undefined ? phase : labels[temporal?.verdict ?? 'indeterminate']);
+    const phaseDetail = addFact(measurements, 'Motion phase', temporal === undefined ? phase : phaseLabels[temporal?.verdict ?? 'indeterminate']);
     if (temporal) {
       const details = dialog.ownerDocument.createElement('details');
       const summary = dialog.ownerDocument.createElement('summary');
@@ -149,6 +165,11 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     openingUrl = win.location.href;
     scrollTop = viewport.scrollTop;
     picker.hidden = true;
+    together.hidden = true;
+    together.open = false;
+    pairFacts.replaceChildren();
+    find('pair-passage').textContent = '';
+    find('pair-question').textContent = '';
     choice.onchange = null;
     status.textContent = '';
     status.hidden = true;
@@ -214,6 +235,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
       picker.hidden = false;
       choice.onchange = () => showPersonalContact(contacts[choice.value], timestamp, response.temporalPhases);
       showPersonalContact(contacts[first], timestamp, response.temporalPhases);
+      showTogether(response, contacts);
     } catch {
       if (isCurrent()) status.textContent = timestamp + '. The snapshot could not be loaded. Open a new snapshot to try again.';
     } finally {

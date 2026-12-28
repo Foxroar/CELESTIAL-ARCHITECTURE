@@ -745,3 +745,8 @@ body.workspace-app {
 #open-sky-snapshot { min-height: 44px; margin-block-end: .5rem; -webkit-tap-highlight-color: transparent; }
 #sky-lens-layout[hidden] { display: none; }
 @media print { #open-sky-snapshot { display: none !important; } }
+
+#sky-lens-together { margin-block-start: 1rem; border-top: 1px solid var(--gold); }
+#sky-lens-together summary { cursor: pointer; min-height: 44px; padding-block: .65rem; color: var(--gold); }
+#sky-lens-together h4 { margin-block: 1rem .4rem; }
+#sky-lens-together p { margin-block-start: .4rem; }
