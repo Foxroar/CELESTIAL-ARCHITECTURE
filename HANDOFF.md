@@ -1,3 +1,24 @@
+# Living Sky · sampled temporal phase
+
+Sage recovered from merged #89 at `c3c3515f04dd5a6eac14aa215a78c9ac5939b921`, identical to tested `9debc3db917550ac2e0ace577c5ce9eb1d92584a`. Branch `review/living-sky-temporal-phase`. Early pushed geometry checkpoint `ddaf29121bae8737a7e0156bba9bde5de76dedd7`. [Figment’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8166118529).
+
+At one requested personal snapshot, measure the qualifying Moon or Mars longitude ten minutes before and after the central instant. Hold the natal Sun, directed body and target angle fixed. Sample orbs may extend beyond the one-degree selection window. Use unrounded degrees throughout. Signed shorter steps must agree in direction, exceed 0.0001° and stay below 1° per ten minutes. All three samples must stay on the same side of the oriented exact point, farther than 0.0001° from exact. Absolute residuals must decrease on both sides for applying or increase on both for separating by more than that tolerance. These are conservative sampling thresholds, not an estimate of ephemeris accuracy. Three samples cannot establish monotonic motion at every intervening instant.
+
+### Evidence specimen
+
+Fictional birth at noon UTC, 1996-05-18, 0°/0°. Fixed Sun 57.818217°. For the sky at 2000-04-30 20:00 UTC, choose either contact in the existing selector and expand its measured orbs. The single response supplies all three samples; each row in the lens includes the UTC instant, moving longitude, separation and orb.
+
+| Contact | Orb 19:50 | Orb 20:00 | Orb 20:10 | Verdict |
+|---|---:|---:|---:|---|
+| Mars conjunction Sun | 0.087198° | 0.092090° | 0.096983° | Moving away |
+| Moon sextile Sun | 0.639709° | 0.547364° | 0.454997° | Approaching exact |
+
+The same birth on 2000-09-12 00:00 UTC has two qualifying squares with the opposite verdicts for those bodies. Independent direct Astronomy Engine references for both instants are in the tests. A third fictional case uses the natal Sun for 1996-02-29 noon UTC, same location. On 2003-07-29 at 07:30, 07:40 and 07:50 UTC the moving Mars longitudes were 340.13408092°, 340.13408111°, 340.13408065°. This near-station reversal gives Indeterminate.
+
+The versioned phase record is separate from the five reviewed readings and legacy geometry. Missing or unverifiable records give no directional label or sample details. The pinned single-instant sample keeps its original indeterminate phase. Stop here for Fox's review; see the PR for final head, CI and archives. Physical Safari and safe-preview synchronization remain pending.
+
+---
+
 # Living Sky · two personal aspect readings
 
 Review branch `review/living-sky-aspect-readings` starts at merged #88, `4f039ecfbfb9597f46d014ce12b68fed1c89c04d`, tree-identical to tested `2bc8a0ef5f4445754b8bf76661e52767193f0f07`. Early pushed editorial checkpoint `345566b098c32147093b22b801c397b20758761e`. [Figment’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8165761259).

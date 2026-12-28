@@ -16,7 +16,7 @@ function signedArc(difference) {
 }
 
 export function sampledPhase(longitudes, fixed, target) {
-  if (longitudes.length !== 3 || ![...longitudes, fixed].every(x => Number.isFinite(x) && x >= 0 && x < 360) ||
+  if (!Array.isArray(longitudes) || longitudes.length !== 3 || ![...longitudes, fixed].every(x => Number.isFinite(x) && x >= 0 && x < 360) ||
       ![0,60,90,120,180].includes(target)) return 'indeterminate';
   // Follow the SAME oriented exact point on both sides of the central instant.
   const branch = signedArc(longitudes[1] - fixed) >= 0 ? target : -target;
@@ -48,9 +48,9 @@ export function verifiedTemporalPhase(record, evidence) {
       samples[1].instantUtc !== moving.instantUtc) return null;
   const center = Date.parse(moving.instantUtc);
   for (const [i, sample] of samples.entries()) {
+    const expectedTime = new Date(center + (i - 1) * phaseIntervalMs);
     if (!Number.isFinite(sample?.longitude) || sample.longitude < 0 || sample.longitude >= 360 ||
-        !Number.isFinite(center) || typeof sample.instantUtc !== 'string' ||
-        Date.parse(sample.instantUtc) !== center + (i - 1) * phaseIntervalMs) return null;
+        !Number.isFinite(expectedTime.getTime()) || sample.instantUtc !== expectedTime.toISOString()) return null;
     const expected = phaseSample(sample.instantUtc, sample.longitude, fixed.longitude, contact.targetDegrees);
     if (sample.orb !== expected.orb || sample.separation !== expected.separation) return null;
   }
