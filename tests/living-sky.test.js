@@ -100,7 +100,8 @@ test('personal snapshot uses the requested UTC instant and confirmed chart with 
   const { body, statusCode, headers } = await requestSnapshot({ birth, instantUtc, privateNote: 'ignored' });
   assert.equal(statusCode, 200);
   assert.equal(headers['Cache-Control'], 'no-store');
-  assert.deepEqual(body, { evidence: pinnedMarsSunEvidence() });
+  assert.deepEqual(body.evidence, pinnedMarsSunEvidence());
+  assert.deepEqual(body.reflection.evidence, body.evidence);
   assert.equal(reflectPinnedMarsSun(body.evidence).evidence.status, 'square');
   const otherChart = await requestSnapshot({ birth: { ...birth, date: '2003-04-10' }, instantUtc });
   const otherTime = await requestSnapshot({ birth, instantUtc: '2000-06-01T12:00:00.000Z' });
