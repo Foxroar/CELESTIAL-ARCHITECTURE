@@ -599,7 +599,7 @@ try:
    assert page.locator('#compass-focus option[value="ascendant"]').count()==1
    page.get_by_role('link',name='Chart',exact=True).tap()
    # Use real API calculations for two fictional comparisons via the sample entry.
-   page.get_by_role('link',name='Convergence',exact=True).tap()
+   page.get_by_role('link',name='The Convergence',exact=True).tap()
    expect(page.locator('#convergence-add-second')).to_be_disabled()
    pair = page.locator('#convergence-result')
    for date, aspect, sign in [('1996-05-18','square','Taurus'),('1997-10-18','trine','Libra')]:
@@ -652,7 +652,7 @@ try:
    page.get_by_role('button',name='Saved profiles',exact=True).tap()
    page.get_by_role('button',name='Load and open chart: Synthetic B').tap()
    expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
-   page.get_by_role('link',name='Convergence',exact=True).tap()
+   page.get_by_role('link',name='The Convergence',exact=True).tap()
    expect(pair.locator('canvas')).to_have_count(0)
    expect(page.locator('#convergence-permission')).not_to_be_checked()
    page.get_by_role('link',name='Chart',exact=True).tap()
