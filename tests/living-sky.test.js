@@ -1,7 +1,7 @@
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { majorContact } from '../public/transit-aspects.js';
 import { verifiedContacts, verifiedMajorContacts } from '../public/sky-lens.js';
-import { readPersonalReflection } from '../public/living-sky-reflection.js';
+import { readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
 import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
@@ -464,5 +464,21 @@ test('missing, stale, mixed or corrupted phase sidecars cannot supply a displaye
   for (const patch of [{time:null},{timePrecision:'approximate'}]) {
     const result = await requestSnapshot({ birth:{...birth,...patch}, instantUtc:conjunctionInstant });
     assert.equal(result.body.temporalPhases, undefined);
+  }
+});
+
+test('paired reading cites both reviewed contacts anew for each qualifying profile', async () => {
+  for (const [date, orbs] of [[birth.date, ['0.092090','0.547364']], ['1997-05-18',['0.327736','0.311718']]]) {
+    const input = { ...birth, date };
+    const response = await personalSnapshot(input, conjunctionInstant);
+    const contacts = verifiedMajorContacts(response, input, calculateNatalChart(input), conjunctionInstant);
+    const citation = response.pairedReflection;
+    assert.equal(citation.version, 'two-currents/1');
+    for (const [i, body] of ['Mars','Moon'].entries()) {
+      assert.deepEqual(citation[body], contacts[body].reflection);
+      assert.equal(citation[body].evidence.source.natalUtc.slice(0,10), date);
+      assert.equal(citation[body].evidence.orb.toFixed(6), orbs[i]);
+    }
+    assert.match(readPairedReflection(citation, contacts).question, /company/);
   }
 });
