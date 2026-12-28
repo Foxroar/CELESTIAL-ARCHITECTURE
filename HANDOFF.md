@@ -1,3 +1,15 @@
+# Living Sky · Longer Rhythms: first Jupiter contact
+
+Review branch `review/living-sky-jupiter` starts at merged #93, `a6c9c67e5c1c5970863c612ca752786ea166b64d`, tree-identical to tested `d98cfd1dee822b41fc22f45d4cf488b7fd6f0fd7`. Recovery checkpoint `0fe4e2c0621ac241233506a11763f2a95c89ff76`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8168276087)
+
+The separate `jupiter-sun-conjunction/1` record carries geometry and provenance for an exact-time personal snapshot. The existing selector adds the option only after validating the record and keeps Mars or Moon first when either qualifies. This proof provides the measured contact alone.
+
+The fictional natal birth is 1996-05-18 noon UTC at 0°/0°. Direct Astronomy Engine 2.1.19 calls to `Ecliptic(GeoVector(body, date, true)).elon` give natal Sun 57.81821658836558°. At 2000-06-19 16:00 UTC Jupiter is 57.71746746829021°, giving 0.10074912007537051° separation and orb from exact conjunction. Moon also qualifies at that instant. At 12:00 UTC the same day Jupiter qualifies alone at 0.1373054672553593° from exact. At 2000-01-01 12:00 UTC Jupiter is 25.254199844874247°, 32.56401674349134° away, and the sidecar is null. The UI displays rounded values.
+
+The draft PR records exact-head CI and matching ZIPs. Physical iPad Safari remains untested. Git deployment is disabled for the branch.
+
+---
+
 # Living Sky · The Moon’s complementary rhythms
 
 Review branch `review/moon-complementary-rhythms` starts at merged #92, `c0fb79bd349b81058ab63cb499de9ecc2af9e760`, tree-identical to tested `3eeb1dcbb787ac543f076986da1a3bbb38846945`. Recovery checkpoint `12d69f6c5fbdfc8c613a92031691cf730f64d1c3`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8168027903)
