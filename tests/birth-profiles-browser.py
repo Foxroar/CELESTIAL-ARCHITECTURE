@@ -1,4 +1,5 @@
 """Touch-sized end-to-end tests with synthetic dates/places only."""
+from datetime import datetime, timezone
 from html import unescape
 from pathlib import Path
 from subprocess import Popen
@@ -831,7 +832,7 @@ try:
    page.get_by_role('link',name='Reading',exact=True).tap()
    assert page.locator('#personal-natal-portrait').get_by_text('The Living Sky · sample').count()==0
    # Run the actual snapshot route with an injected clock and two confirmed profiles.
-   page.clock.set_fixed_time(946728000000)  # 2000-01-01 12:00:00 UTC
+   page.clock.set_fixed_time(datetime(2000,1,1,12,tzinfo=timezone.utc))
    page.get_by_role('link',name='Chart',exact=True).tap()
    snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
    snapshot.tap()
