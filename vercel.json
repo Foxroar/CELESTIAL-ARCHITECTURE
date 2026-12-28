@@ -1,5 +1,5 @@
 {
-  "git": { "deploymentEnabled": { "review/twelve-house-readings": false, "review/mean-node-learn": false, "review/angle-axes-learn": false, "review/threads-hidden-talents": false } },
+  "git": { "deploymentEnabled": { "review/twelve-house-readings": false, "review/mean-node-learn": false, "review/angle-axes-learn": false, "review/threads-hidden-talents": false, "review/measured-three-planet-thread": false } },
   "framework": null,
   "outputDirectory": "public",
   "functions": {
