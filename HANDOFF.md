@@ -1,7 +1,5 @@
-# Convergence review · Mars–Mercury pilot
+# Evidence and Precision readiness
 
-Sage owns the existing branch `review/convergence-mars-mercury` after [Figment’s recovery handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8135119924). Base `960b08649668e1339c9b205cc3f3cebb9ebafa28` matches the reviewed #80 tree. Vesica’s checkpoint `78ae4690a8b9174bfe20b5a8326cbb00f49da093` remains in the branch history with its original application changes.
+Sage owns `review/evidence-precision-readiness`. The merge of #81 at `0fc0ed321949a754d02c05d7c1f52338412bcc10` has the identical tree to tested head `cf568a82d178099e105fa6445fb0f154472133a6`. Its [passing CI](https://github.com/Foxroar/CELESTIAL-ARCHITECTURE/actions/runs/52200546933) supplies the baseline, including report exports, role reversal and unknown-time behavior.
 
-The pilot distinguishes the Mars owner’s initiative from the Mercury owner’s inquiry in verified square and trine contacts. The focused tests cover calculated placements and orb, role reversal, mismatched evidence and unknown time. The touch suite checks selected evidence, both painted endpoints and invalidation when Person A changes. See the [editorial verification](docs/convergence-mars-mercury-editorial.md) for excerpts and the swapped example.
-
-The review PR records the final SHA, CI, matching archives and physical iPad check. Keep the branch review-only with Git deployment disabled.
+Follow the [continuous runway](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8137637174). Verify precise reading returns with the existing fictional fixtures, compare presentation and portable evidence, prepare the Precision specimen, and hand off one pinned-instant proof at the Astra boundary. Keep Classic and chart calculations intact. No deployment.
