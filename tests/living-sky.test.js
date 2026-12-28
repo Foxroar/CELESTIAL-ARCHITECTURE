@@ -601,3 +601,23 @@ test('Moon trine and opposition cite each current chart independently and remain
     }
   }
 });
+
+test('Jupiter conjunction is measured separately against the same fixed Sun', async () => {
+  const instant = '2000-06-19T16:00:00.000Z';
+  const response = await personalSnapshot(birth, instant);
+  const { version, evidence } = response.jupiterSun;
+  assert.equal(version, 'jupiter-sun-conjunction/1');
+  assert.deepEqual(evidence.fixed, response.evidence.fixed);
+  assert.deepEqual(evidence.source, response.evidence.source);
+  assert.deepEqual([evidence.moving.body, evidence.moving.layer, evidence.moving.instantUtc], ['Jupiter', 'transit', instant]);
+  // Direct Astronomy Engine Ecliptic(GeoVector(body, date, true)) references.
+  assert.ok(Math.abs(evidence.fixed.longitude - 57.81821658836558) < 1e-12);
+  assert.ok(Math.abs(evidence.moving.longitude - 57.71746746829021) < 1e-12);
+  assert.ok(Math.abs(evidence.orb - 0.10074912007537051) < 1e-12);
+  assert.equal(evidence.separation, evidence.orb);
+  assert.deepEqual(Object.keys(response.majorContacts), ['version', 'Mars', 'Moon']);
+  assert.equal(response.temporalPhases.Jupiter, undefined);
+  assert.equal(response.aspectReflections.Jupiter, undefined);
+  assert.equal(response.pairedReflection, undefined);
+  assert.equal((await personalSnapshot()).jupiterSun, null);
+});
