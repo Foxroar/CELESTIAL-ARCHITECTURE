@@ -33,6 +33,8 @@ const assets = {
   '/alchemical-compass.svg': ['alchemical-compass.svg', 'image/svg+xml'],
   '/reading-practice.js': ['reading-practice.js', 'text/javascript'],
   '/convergence.js': ['convergence.js', 'text/javascript'],
+  '/sky-lens.js': ['sky-lens.js', 'text/javascript'],
+  '/sky-lens-sample.js': ['sky-lens-sample.js', 'text/javascript'],
   '/chronosphere.js': ['chronosphere.js', 'text/javascript'],
   '/instrument.css': ['instrument.css', 'text/css'],
   '/instrument-stone.webp': ['instrument-stone.webp', 'image/webp'],

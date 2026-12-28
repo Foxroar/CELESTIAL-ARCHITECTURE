@@ -312,6 +312,13 @@ try:
    page.locator('#chronosphere-point').select_option(stable)
    expect(page.locator('[data-chronosphere-detail]')).to_contain_text('exact degree and house unavailable')
    expect(page.locator('[data-planet-next]')).to_be_hidden()
+   unknown_opener=page.get_by_role('button',name='The Living Sky · sample')
+   unknown_opener.tap()
+   expect(page.locator('#sky-lens-positions')).to_contain_text('1996-05-18')
+   page.get_by_role('button',name='Close Sky Lens').tap()
+   expect(unknown_opener).to_be_focused()
+   expect(page.locator('#chronosphere-point')).to_have_value(stable)
+   expect(page.locator('[data-chronosphere-detail]')).to_contain_text('exact degree and house unavailable')
    save_current('Synthetic B')
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Your birth time is uncertain')
@@ -320,7 +327,7 @@ try:
     with page.expect_download() as unknown_report:
      page.get_by_role('button',name='Download report (HTML)').tap()
     unknown_doc=Path(unknown_report.value.path()).read_text()
-    assert 'One connected thread in your chart' not in unknown_doc and 'One reversible experiment' not in unknown_doc
+    assert all(text not in unknown_doc for text in ['One connected thread in your chart','One reversible experiment','The Living Sky · sample'])
     page.evaluate("window.print=()=>{}")
     page.get_by_role('button',name='Print / Save PDF').tap()
     unknown_pdf=page.pdf(format='A4',print_background=True)
@@ -765,8 +772,58 @@ try:
      assert all(print_letters(line) in print_letters(printed) for line in [*copy,trial])
      assert 'Trace Sun trine Pluto in the Chronosphere' not in printed
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+   # The fixed Sky Lens uses its own anchors and never mutates the current wheel.
+   page.get_by_role('link',name='Chart',exact=True).tap()
+   wheel=page.locator('#chronosphere canvas')
+   select=page.locator('#chronosphere-point')
+   select.select_option('placement-mars')
+   classic=wheel.evaluate('el=>el.toDataURL()')
+   opener=page.get_by_role('button',name='The Living Sky · sample')
+   opener.scroll_into_view_if_needed()
+   chart_scroll=page.locator('#content').evaluate('el=>el.scrollTop')
+   chart_url=page.url
+   count=len(calls)
+   storage=page.evaluate('JSON.stringify(localStorage)')
+   if w==834: opener.press('Enter')
+   else: opener.tap()
+   lens=page.get_by_role('dialog',name='The Living Sky · sample')
+   expect(lens).to_be_visible()
+   for fact in ['1996-05-18 12:00:00 UTC','2000-01-01 12:00:00 UTC','57.818217°',
+                '327.963899°','89.854318°','0.145682°','indeterminate','Whole Sign house 10',
+                'promising the finished result too soon','while keeping your larger commitment open']:
+    expect(lens).to_contain_text(fact)
+   assert lens.evaluate("""el=>{
+     const line=el.querySelector('line');
+     const [fixed,moving]=[el.querySelector('#sky-lens-fixed'),el.querySelector('#sky-lens-moving')];
+     const near=(a,b)=>Math.abs(a-b)<0.0001;
+     const project=(lon,r)=>[300+r*Math.sin(lon*Math.PI/180),300-r*Math.cos(lon*Math.PI/180)];
+     const [x1,y1]=project(57.8182165883656,180),[x2,y2]=project(327.96389907790285,244);
+     return near(line.x1.baseVal.value,x1)&&near(line.y1.baseVal.value,y1)&&
+       near(line.x2.baseVal.value,x2)&&near(line.y2.baseVal.value,y2)&&
+       near(fixed.cx.baseVal.value,x1)&&near(fixed.cy.baseVal.value,y1)&&
+       near(moving.x.baseVal.value+9,x2)&&near(moving.y.baseVal.value+9,y2)&&
+       el.scrollWidth<=el.clientWidth+1;
+   }""")
+   relation=lens.get_by_role('button',name='Mars square Sun')
+   if w==834: relation.press('Space')
+   else: relation.tap()
+   expect(relation).to_have_attribute('aria-pressed','false')
+   expect(lens.locator('#sky-lens-evidence')).to_be_hidden()
+   expect(lens.locator('#sky-lens-contact')).to_have_css('visibility','hidden')
+   relation.tap()
+   expect(relation).to_have_attribute('aria-pressed','true')
+   if w==834: page.keyboard.press('Escape')
+   else: lens.get_by_role('button',name='Close Sky Lens').tap()
+   expect(lens).to_be_hidden()
+   expect(opener).to_be_focused()
+   assert page.url==chart_url and abs(page.locator('#content').evaluate('el=>el.scrollTop')-chart_scroll)<=2
+   expect(select).to_have_value('placement-mars')
+   assert wheel.evaluate('el=>el.toDataURL()')==classic
+   assert len(calls)==count and page.evaluate('JSON.stringify(localStorage)')==storage
+   page.get_by_role('link',name='Reading',exact=True).tap()
+   assert page.locator('#personal-natal-portrait').get_by_text('The Living Sky · sample').count()==0
    assert not errors,errors
-   print(f'{w}×{h}: wheel-first, sample, known/unknown profile, save permission, auto-entry, stale B→A, portrait, signatures, Compass, update, deletion, Garden passed',flush=True)
+   print(f'{w}×{h}: wheel-first, sample, known/unknown profile, save permission, auto-entry, stale B→A, portrait, signatures, Compass, update, deletion, Garden, Sky Lens passed',flush=True)
    page.close()
   browser.close()
 finally:
