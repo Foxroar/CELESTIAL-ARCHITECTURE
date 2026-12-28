@@ -82,16 +82,32 @@ export function readPersonalReflection(citation, evidence) {
   return citation.version === version ? { passage, question } : null;
 }
 
+const pairedReadings = {
+  'two-currents/1': {
+    marsContext: 'transit-mars-conjunction-natal-sun-taurus-10',
+    moonContext: 'transit-moon-sextile-natal-sun-taurus-10',
+      passage: 'Picture a piece of work you’re almost ready to put your name to. You might know exactly which detail deserves one last check. Someone who has watched you work might offer to sit with you while you make it. There can be room for both gestures at the same table. You keep the care and judgment that make the work yours, and you get to accept a little company for the final stretch.',
+      question: 'What part would you like to see through yourself, and what kind of company would feel welcome?',
+  },
+  'two-currents-dual-square/1': {
+    marsContext: 'taurus-10',
+    moonContext: 'moon-taurus-10',
+    passage: 'Picture the same snag turning up in work people rely on you to keep steady. You can already see how to fix it, but after a long meeting you may need a moment before you can explain what keeps going wrong. Give yourself that pause. When you come back, you could show a colleague where the snag begins and agree on who will take the next repair. You can care about the work and still be clear about how much of it you can carry.',
+    question: 'After you have had a moment to settle, what part of the next repair could you ask someone else to take on?',
+  },
+};
+
 // Each component carries the full-precision evidence used by its own reviewed reading.
 export function citePairedReflection({ Mars, Moon }) {
-  if (Mars?.context !== 'transit-mars-conjunction-natal-sun-taurus-10' ||
-      Moon?.context !== 'transit-moon-sextile-natal-sun-taurus-10' ||
-      !readPersonalReflection(Mars, Mars.evidence) || !readPersonalReflection(Moon, Moon.evidence)) return null;
+  const match = Object.entries(pairedReadings).find(([, reading]) =>
+    Mars?.context === reading.marsContext && Moon?.context === reading.moonContext);
+  if (!match || !readPersonalReflection(Mars, Mars.evidence) ||
+      !readPersonalReflection(Moon, Moon.evidence)) return null;
   const a = Mars.evidence, b = Moon.evidence;
   if (a.moving.instantUtc !== b.moving.instantUtc ||
       JSON.stringify(a.fixed) !== JSON.stringify(b.fixed) ||
       JSON.stringify(a.source) !== JSON.stringify(b.source)) return null;
-  return { version: 'two-currents/1', Mars, Moon };
+  return { version: match[0], Mars, Moon };
 }
 
 export function readPairedReflection(citation, contacts) {
@@ -101,8 +117,6 @@ export function readPairedReflection(citation, contacts) {
       !readPersonalReflection(Moon.reflection, Moon.evidence)) return null;
   const expected = citePairedReflection({ Mars: Mars.reflection, Moon: Moon.reflection });
   if (!expected || JSON.stringify(citation) !== JSON.stringify(expected)) return null;
-  return {
-    passage: 'Picture a piece of work you’re almost ready to put your name to. You might know exactly which detail deserves one last check. Someone who has watched you work might offer to sit with you while you make it. There can be room for both gestures at the same table. You keep the care and judgment that make the work yours, and you get to accept a little company for the final stretch.',
-    question: 'What part would you like to see through yourself, and what kind of company would feel welcome?',
-  };
+  const { passage, question } = pairedReadings[expected.version];
+  return { passage, question };
 }

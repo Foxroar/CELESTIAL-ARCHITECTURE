@@ -894,6 +894,17 @@ try:
     x,y=300+244*math.sin(math.radians(longitude)),300-244*math.cos(math.radians(longitude))
     line=personal.locator('#sky-lens-contact')
     assert abs(float(line.get_attribute('x2'))-x)<.0001 and abs(float(line.get_attribute('y2'))-y)<.0001
+   together=personal.locator('#sky-lens-together')
+   summary=together.locator('summary')
+   if w==834: summary.press('Enter')
+   else: summary.tap()
+   expect(together.locator('#sky-lens-pair-facts')).to_have_text(re.compile(r'Mars square natal Sun.*0\.985269° orb · Approaching exact.*Moon square natal Sun.*0\.871031° orb · Moving away',re.S))
+   expect(together.locator('#sky-lens-pair-passage')).to_contain_text('agree on who will take the next repair')
+   expect(together.locator('#sky-lens-pair-question')).to_contain_text('what part of the next repair')
+   if w==834: summary.press('Space')
+   else: summary.tap()
+   expect(together.locator('#sky-lens-pair-passage')).to_be_hidden()
+   expect(picker).to_have_value('Mars')
    assert len(snapshot_requests)==request_count
    page.get_by_role('button',name='Close Sky Lens').tap()
    expect(snapshot).to_be_focused()
@@ -925,6 +936,21 @@ try:
    page.get_by_role('button',name='Close Sky Lens').tap()
    expect(snapshot).to_be_focused()
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
+   if w==834:
+    # Alter only the Moon phase sidecar in the otherwise valid dual-square snapshot.
+    def invalid_moon_phase(route):
+     result=route.fetch()
+     data=result.json()
+     data['temporalPhases']['Moon']['samples'][2]['orb'] += 0.01
+     route.fulfill(response=result,json=data)
+    page.route('**/api/living-sky',invalid_moon_phase)
+    page.clock.set_fixed_time(datetime(2000,9,12,0,tzinfo=timezone.utc))
+    snapshot.tap()
+    summary.tap()
+    expect(together.locator('#sky-lens-pair-facts')).to_have_text(re.compile(r'Mars square natal Sun.*Approaching exact.*Moon square natal Sun.*0\.871031° orb$',re.S))
+    expect(together.locator('#sky-lens-pair-passage')).to_contain_text('agree on who will take the next repair')
+    page.get_by_role('button',name='Close Sky Lens').tap()
+    page.unroute('**/api/living-sky',invalid_moon_phase)
    # Both new readings at one real instant, using the same selector and evidence card.
    page.clock.set_fixed_time(datetime(2000,4,30,20,tzinfo=timezone.utc))
    snapshot.tap()

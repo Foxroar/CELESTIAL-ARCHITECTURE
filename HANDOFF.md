@@ -1,3 +1,24 @@
+# Living Sky · contrasting Two Currents
+
+Review branch `review/contrasting-two-currents` starts at merged #91, `3bbeb3fd560570b947e419d443a4a61f7dabea65`, tree-identical to tested `6cded4e92f1c8044837771c5e9419943e190f62b`. Early pushed checkpoint `c7084338bca2ed93bb7b76861a81a83c2cc8d453`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8167425944).
+
+The original conjunction/sextile citation remains `two-currents/1`. The second pair uses `two-currents-dual-square/1` and references the original Mars and Moon square citations. Both require the same verified fixed Sun, source and sky instant. Motion directions are displayed only from their separately verified samples.
+
+## Editorial specimens
+
+Both examples use a fictional birth on 1996-05-18 at 12:00 UTC, coordinates 0°/0°, and a tropical Taurus Sun in Whole Sign house 10 at 57.8182165884°.
+
+| Frozen sky | Measured contacts | Symbolic excerpt |
+| --- | --- | --- |
+| 2000-04-30 20:00 UTC | Mars conjunction 0.092090° orb, moving away. Moon sextile 0.547364° orb, approaching exact. | “You keep the care and judgment that make the work yours, and you get to accept a little company for the final stretch.” |
+| 2000-09-12 00:00 UTC | Mars square 0.985269° orb, approaching exact. Moon square 0.871031° orb, moving away. | “Give yourself that pause. When you come back, you could show a colleague where the snag begins and agree on who will take the next repair.” |
+
+The independent 12:10 UTC birth gives the same Whole Sign house and a Sun at 57.8249058720°. Direct calls to Astronomy Engine 2.1.19 yield orbs of 0.991958° and 0.864342° at the same September sky instant. The app issues separate citations for that birth.
+
+The review PR carries exact-head CI and archives. Physical Safari remains untested. Git deployment is disabled for this branch.
+
+---
+
 # Living Sky · two currents, one reflection
 
 Vesica resumed `review/two-currents` at Sage’s checkpoint `f67885126feb1a65687a5970eef332d5fcab2449` from merged #90, `bd4cd7152b104ecb390ecf03396a15b4c0d04aae`. Early pushed UI checkpoint `cec3cd0914b178b41602c6cbf618758e3ff797d7`. [Data’s task](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8166383880).
