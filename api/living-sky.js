@@ -1,7 +1,7 @@
 import { json, readJson } from '../lib/json-request.js';
 import { BirthInputError } from '../lib/natal-chart.js';
-import { reviewedContext, reflectionVersion } from '../public/living-sky-reflection.js';
-import { measureMarsSun } from '../lib/living-sky.js';
+import { citePersonalContact, personalSquaresVersion } from '../public/living-sky-reflection.js';
+import { measurePersonalSquares } from '../lib/living-sky.js';
 
 export default async function handler(req, res) {
   const input = await readJson(req, res);
@@ -12,11 +12,12 @@ export default async function handler(req, res) {
     return json(res, 400, { message: 'Send confirmed birth details and a valid UTC snapshot instant.' });
   }
   try {
-    const evidence = measureMarsSun(birth, instant);
-    const context = reviewedContext(evidence);
-    // Issue citations only here, from the server's measurement of this request.
-    const reflection = context && { version: reflectionVersion, context, evidence };
-    return json(res, 200, reflection ? { evidence, reflection } : { evidence });
+    const { Mars, Moon } = measurePersonalSquares(birth, instant);
+    if (!Mars) return json(res, 200, { evidence: { status: 'uncertain-birth-time' } });
+    // Keep the original Mars evidence and citation at the top level for existing clients.
+    return json(res, 200, {
+      version: personalSquaresVersion, ...citePersonalContact(Mars), moonSquareSun: citePersonalContact(Moon),
+    });
   } catch (error) {
     if (error instanceof BirthInputError) return json(res, 400, { message: error.message, code: error.code });
     return json(res, 500, { message: 'The sky snapshot could not be calculated. Please try again.' });

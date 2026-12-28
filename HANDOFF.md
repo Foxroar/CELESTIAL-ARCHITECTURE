@@ -1,3 +1,26 @@
+# Living Sky · first lunar contact
+
+Review branch `review/living-sky-lunar` starts at merged #86, `151a93465c27305cffeeddf0e9a2f8e4ae5737e0`, tree-identical to its tested head. Early remote checkpoint `17bc271828eb566f573d2b06d625c7a47f13bcdd`. [Figment’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8141185251).
+
+The personal snapshot measures moving Mars and Moon against the same fixed natal Sun. The response adds version `personal-squares/2` and a separate `moonSquareSun` record. Legacy callers still read Mars from the top-level evidence and reflection. Both records must match the active profile, roles, geometry and UTC instant. Switching between qualifying contacts uses the frozen response. A qualifying lunar square with a Taurus Sun in Whole Sign house 10 has one original symbolic reading. Other lunar contexts show the measurement alone. The fictional specimen still uses its single pinned Mars reading.
+
+## Reproducible two-contact specimen
+
+Synthetic birth on 1996-05-18 at 12:00 UTC at 0° latitude and 0° longitude. Fixed Sun 57.8182165884°, Taurus, Whole Sign house 10. Frozen sky on 2000-09-12 at 00:00 UTC.
+
+| Moving body | Longitude | Shorter separation from natal Sun | Distance from square |
+| --- | ---: | ---: | ---: |
+| Mars | 146.8329476823° | 89.0147310939° | 0.9852689061° |
+| Moon | 328.6892475311° | 89.1289690573° | 0.8710309427° |
+
+Reference values were obtained directly from Astronomy Engine 2.1.19 outside the app. An hourly search used tropical geocentric ecliptic longitudes of date, `EclipticGeoMoon(instant).lon` for the Moon and `Ecliptic(GeoVector(body, instant, true)).elon` for the Sun and Mars. The search used the shorter arc and an inclusive one-degree window around 90°. For this same birth, 2000-01-01 12:00 UTC qualifies for Mars alone, January 10 at 04:00 UTC for Moon alone, and January 2 at 15:00 UTC for neither. These are independent calls to the same ephemeris.
+
+**Editorial comparison.** For Mars the existing passage considers repairing a process other people depend on and teaching a colleague to carry the repair forward. For Moon the reader arrives to lead a familiar meeting and wants a quiet moment before everyone needs their attention. Its optional question is “What small comfort would help you feel present before the next thing people count on you for?” Each passage appears under Symbolic interpretation with its own full measurement citation.
+
+Stop for Fox’s review at the two directed squares. The PR and Actions run identify the tested head and archive. Physical Safari remains untested. The review branch disables Git deployment.
+
+---
+
 # Living Sky · first personal interpretation
 
 Vesica owns `review/living-sky-reflection` from merged #85, `96df7bc326d2bb9434a7b5adba5bde74cc36997d`, tree-identical to tested `ca80c11162c012e1bfee1c835470a2f23a61d5ed`. Early remote checkpoint `daba451d454b1c7cd3e10d2b432447c9b3b58646`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8140990281).

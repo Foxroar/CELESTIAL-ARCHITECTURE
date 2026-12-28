@@ -1,15 +1,13 @@
 import { projectLongitude } from './chronosphere.js';
-import { readPersonalReflection } from './living-sky-reflection.js';
+import { hasMeasuredSquareGeometry, personalSquaresVersion, readPersonalReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
 
-function matchesSnapshot(evidence, birth, chart, instantUtc) {
+function matchesSnapshot(evidence, birth, chart, instantUtc, body) {
   const { fixed, moving, source } = evidence ?? {};
   const sun = chart.facts.find(fact => fact.id === 'placement-sun');
   const coordinates = birth.coordinates ?? null;
-  return sun && ['square', 'outside-orb'].includes(evidence?.status) &&
-    evidence.phase === 'indeterminate' && evidence.targetDegrees === 90 &&
-    [evidence.separation, evidence.orb, moving?.longitude].every(Number.isFinite) &&
-    moving?.instantUtc === instantUtc && moving.body === 'Mars' && moving.layer === 'transit' &&
+  return sun && hasMeasuredSquareGeometry(evidence) &&
+    moving.instantUtc === instantUtc && moving.body === body && moving.layer === 'transit' &&
     fixed?.factId === sun.id && fixed.body === 'Sun' && fixed.layer === 'natal' &&
     fixed.longitude === sun.longitude && fixed.sign === sun.sign && fixed.house === (sun.house ?? null) &&
     source?.natalUtc === chart.calculation.momentUtc && source.version === chart.version &&
@@ -20,6 +18,15 @@ function matchesSnapshot(evidence, birth, chart, instantUtc) {
       : source.coordinates === null);
 }
 
+export function verifiedContacts(response, birth, chart, instantUtc) {
+  if (response?.version !== personalSquaresVersion || !chart.birthTimeKnown) return null;
+  const contacts = { Mars: response, Moon: response.moonSquareSun };
+  for (const [body, contact] of Object.entries(contacts)) {
+    if (!matchesSnapshot(contact?.evidence, birth, chart, instantUtc, body)) return null;
+  }
+  return contacts;
+}
+
 export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now = () => new Date()) {
   const find = id => dialog.querySelector('#sky-lens-' + id);
   const formatAngle = degrees => degrees.toFixed(6) + '°';
@@ -28,6 +35,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   const note = find('note'), title = find('title'), status = find('status');
   const sampleNote = note.textContent, sampleTitle = title.textContent;
   const layout = find('layout'), reflection = find('reflection'), relation = find('relation');
+  const picker = find('picker'), choice = find('choice');
   const positions = find('positions'), measurements = find('measurements');
   const select = selected => {
     relation.setAttribute('aria-pressed', String(selected));
@@ -38,15 +46,18 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
 
   function render({ fixed, moving, source, separation, orb, phase }) {
     const sun = projectLongitude(fixed.longitude, 180, view);
-    const mars = projectLongitude(moving.longitude, 244, view);
+    const point = projectLongitude(moving.longitude, 244, view);
     const attrs = (id, values) => {
       for (const [key, value] of Object.entries(values)) find(id).setAttribute(key, value);
     };
     attrs('fixed', { cx: sun.x, cy: sun.y });
-    attrs('moving', { x: mars.x - 9, y: mars.y - 9 });
-    attrs('contact', { x1: sun.x, y1: sun.y, x2: mars.x, y2: mars.y });
+    attrs('moving', { x: point.x - 9, y: point.y - 9 });
+    attrs('contact', { x1: sun.x, y1: sun.y, x2: point.x, y2: point.y });
     attrs('sun-label', { x: sun.x, y: sun.y + 38 });
-    attrs('mars-label', { x: mars.x, y: mars.y + 38 });
+    attrs('moving-label', { x: point.x, y: point.y + 38 });
+
+    find('moving-label').textContent = 'Moving ' + moving.body;
+    relation.textContent = moving.body + ' square Sun';
 
     const addFact = (list, label, value) => {
       const term = dialog.ownerDocument.createElement('dt');
@@ -59,13 +70,24 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     measurements.replaceChildren();
     const house = fixed.house ? ' · ' + source.houseSystem + ' house ' + fixed.house : '';
     addFact(positions, 'Fixed natal Sun · ' + utc(source.natalUtc), formatAngle(fixed.longitude) + ' · ' + fixed.sign + house);
-    addFact(positions, 'Moving Mars · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
+    addFact(positions, 'Moving ' + moving.body + ' · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
     addFact(measurements, 'Separation', formatAngle(separation));
     addFact(measurements, 'Orb from an exact square', formatAngle(orb));
     addFact(measurements, 'Motion phase', phase);
     addFact(measurements, 'Positions', [source.zodiac, source.frame, source.ephemeris].join(' · '));
     select(true);
     layout.hidden = false;
+  }
+
+  function showPersonalContact(contact, timestamp) {
+    const { evidence } = contact;
+    render(evidence);
+    const reading = readPersonalReflection(contact.reflection, evidence);
+    reflection.hidden = !reading;
+    find('understand').textContent = 'Symbolic interpretation';
+    find('interpretation').textContent = reading?.passage ?? '';
+    find('question').textContent = reading?.question ?? '';
+    status.textContent = reading ? timestamp : timestamp + '. Personal interpretation not yet available for this context.';
   }
 
   const win = dialog.ownerDocument.defaultView;
@@ -79,6 +101,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     opener = button;
     openingUrl = win.location.href;
     scrollTop = viewport.scrollTop;
+    picker.hidden = true;
+    choice.onchange = null;
     status.textContent = '';
     status.hidden = true;
     layout.hidden = true;
@@ -105,7 +129,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     const current = profile;
     const { birth, chart } = current;
     title.textContent = 'The Living Sky · personal snapshot';
-    note.textContent = 'One measured comparison in the 1° Mars–Sun square window.';
+    note.textContent = 'Moving Mars and Moon are each compared with your natal Sun at one sky instant. This lens includes squares within 1° of 90°.';
     open(snapshot);
     status.hidden = false;
     if (!chart.birthTimeKnown) {
@@ -115,30 +139,31 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
 
     const instantUtc = now().toISOString();
     const timestamp = 'Sky instant · ' + utc(instantUtc);
-    status.textContent = timestamp + '. Measuring the contact…';
+    status.textContent = timestamp + '. Measuring both contacts…';
     const request = new AbortController();
     pending = request;
     const isCurrent = () => pending === request && dialog.open && profile === current && openingUrl === win.location.href;
     try {
-      const { evidence, reflection: citation } = await postBirth('/api/living-sky', { birth, instantUtc }, request.signal);
+      const response = await postBirth('/api/living-sky', { birth, instantUtc }, request.signal);
       if (!isCurrent()) return;
-      if (!matchesSnapshot(evidence, birth, chart, instantUtc)) {
+      const contacts = verifiedContacts(response, birth, chart, instantUtc);
+      if (!contacts) {
         status.textContent = 'The response could not be verified against this chart and sky instant. Open a new snapshot to try again.';
         return;
       }
-      status.textContent = evidence.status === 'square' ? timestamp : timestamp + '. No close Mars–Sun square in this limited lens.';
-      if (evidence.status === 'square') {
-        render(evidence);
-        const reading = readPersonalReflection(citation, evidence);
-        if (reading) {
-          find('understand').textContent = 'Symbolic interpretation';
-          find('interpretation').textContent = reading.passage;
-          find('question').textContent = reading.question;
-          reflection.hidden = false;
-        } else {
-          status.textContent = timestamp + '. Personal interpretation not yet available for this context.';
-        }
+      const first = Object.keys(contacts).find(body => contacts[body].evidence.status === 'square');
+      if (!first) {
+        status.textContent = timestamp + '. Neither Mars nor Moon is within the square window to your natal Sun. This lens checks only those two contacts.';
+        return;
       }
+      for (const option of choice.options) {
+        option.disabled = contacts[option.value].evidence.status !== 'square';
+        option.textContent = option.value + ' square natal Sun' + (option.disabled ? ' · outside 1°' : '');
+      }
+      choice.value = first;
+      picker.hidden = false;
+      choice.onchange = () => showPersonalContact(contacts[choice.value], timestamp);
+      showPersonalContact(contacts[first], timestamp);
     } catch {
       if (isCurrent()) status.textContent = timestamp + '. The snapshot could not be loaded. Open a new snapshot to try again.';
     } finally {
@@ -151,6 +176,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     cancel();
+    choice.onchange = null;
     if (openingUrl !== win.location.href || opener.closest('[hidden]')) return;
     opener.focus({ preventScroll: true });
     viewport.scrollTop = scrollTop;
