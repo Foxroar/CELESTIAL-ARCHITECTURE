@@ -52,3 +52,24 @@ test('both sides of the one-degree square window are inclusive', () => {
   for (const separation of [88.999999, 91.000001]) assert.equal(measureTransitSquare(0, separation).status, 'outside-orb');
   assert.deepEqual(measureTransitSquare(359, 89), { separation:90, orb:0, status:'square' });
 });
+
+test('the single reviewed reflection is bound to the calculated natal context, directed endpoints and instant', async () => {
+  const { reflectPinnedMarsSun } = await import('../lib/living-sky-specimen.js');
+  const evidence = measureMarsSun(birth, sky);
+  const reading = reflectPinnedMarsSun(evidence);
+  assert.deepEqual(reading.evidence, evidence);
+  assert.match(reading.interpretation, /Taurus Sun in the tenth house/);
+  assert.match(reading.interpretation, /square from moving Mars/);
+  assert.match(reading.question, /\?$/);
+
+  // Still inside the window an hour later, but the original passage cites a different instant.
+  const later = measureMarsSun(birth, new Date('2000-01-01T13:00:00Z'));
+  assert.equal(later.status, 'square');
+  for (const unsupported of [
+    later, measureMarsSun({...birth, date:'1996-05-23'}, sky),
+    measureMarsSun({...birth, time:null}, sky), measureMarsSun({...birth, coordinates:undefined}, sky),
+    { ...evidence, moving:evidence.fixed, fixed:evidence.moving },
+    { ...evidence, fixed:{...evidence.fixed, house:4} }, { ...evidence, orb:0 },
+    { ...evidence, source:{...evidence.source, coordinates:{latitude:1,longitude:0}} },
+  ]) assert.equal(reflectPinnedMarsSun(unsupported), null);
+});
