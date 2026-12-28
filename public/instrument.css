@@ -705,3 +705,37 @@ body.workspace-app {
 .chronosphere-chapter .placement-narrative + .placement-narrative,
 .chronosphere-chapter .eyebrow + .aspect-narrative,
 .chronosphere-chapter .aspect-narrative + .aspect-narrative { margin-block-start:.85rem; }
+
+/* The specimen lives beside Classic. The sample never paints into its canvas. */
+#sky-lens {
+  box-sizing: border-box;
+  width: min(58rem, calc(100% - 2rem));
+  max-height: 88dvh;
+  overflow: auto;
+  color: #f7ebd4;
+  background: radial-gradient(ellipse at top left, #162c3e, #0c1624 70%);
+  border: 1px solid #ad9566;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+#sky-lens::backdrop { background: rgb(5 9 18 / 78%); }
+#sky-lens header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+#sky-lens h2, #sky-lens h3 { margin: 0; color: var(--gold); }
+#sky-lens h3 small { font: inherit; font-size: .75em; color: var(--muted); }
+#sky-lens button { min-height: 44px; }
+#sky-lens-relation[aria-pressed="true"] { border-color: var(--gold); color: #ffe2a9; }
+.sky-lens-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+.sky-lens-layout svg { width: 100%; max-height: 53dvh; }
+.sky-lens-layout text { fill: #f7ebd4; font: 23px system-ui, sans-serif; paint-order: stroke; stroke: #101d2c; stroke-width: 7px; }
+.sky-lens-fixed-ring, .sky-lens-moving-ring { fill: none; stroke: #ad9566; stroke-width: 1.5; }
+.sky-lens-moving-ring { stroke: #8abec7; stroke-dasharray: 5 8; }
+#sky-lens-contact { stroke: #f1d19c; stroke-width: 3; }
+#sky-lens-fixed { fill: #f1d19c; }
+#sky-lens-moving { fill: #9de5e9; }
+#sky-lens dl { margin-block: .65rem 1rem; }
+#sky-lens dt { font-weight: 600; overflow-wrap: anywhere; }
+#sky-lens dd { margin: 0 0 .5rem; color: var(--muted); }
+@media (max-width: 41rem) {
+  .sky-lens-layout { grid-template-columns: minmax(0, 1fr); }
+  .sky-lens-layout svg { max-height: 34dvh; }
+}

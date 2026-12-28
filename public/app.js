@@ -12,6 +12,7 @@ import { canAutoOpenChart } from './birth-entry-flow.js';
 import { renderPersonalNatalPortrait } from './personal-natal-portrait.js?v=4';
 import { drawOpeningWheel, mountChronosphere } from './chronosphere.js';
 import { renderConvergence } from './convergence.js';
+import { mountSkyLens } from './sky-lens.js';
 
 const $ = (selector) => document.querySelector(selector);
 function element(tag, text, attrs = {}) {
@@ -1772,6 +1773,7 @@ for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submi
 updateConvergenceIntake();
 renderBirthProfiles();
 drawOpeningWheel($('#opening-wheel'));
+mountSkyLens($('#sky-lens'), $('#open-sky-lens'), viewport);
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();
 learning = mountLearning($('#learn'), { renderLessonBridge, leaveBridgeLesson: clearLessonOrigin });

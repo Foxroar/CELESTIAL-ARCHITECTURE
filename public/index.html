@@ -178,6 +178,7 @@
     <section id="natal-chart" class="room" data-workspace="natal-chart" aria-labelledby="natal-title">
       <div class="section-heading chart-top-heading">
         <h2 id="natal-title" tabindex="-1">Chronosphere</h2>
+        <button id="open-sky-lens" type="button" aria-haspopup="dialog" hidden>The Living Sky · sample</button>
       </div>
       <div id="chart-profile-actions" class="workspace-actions" hidden>
         <button id="chart-save-birth-profile" type="button" class="primary" data-save-birth-profile hidden>Save birth profile</button>
@@ -679,5 +680,35 @@
     </section>
   </main>
   </div>
+  <dialog id="sky-lens" aria-labelledby="sky-lens-title" aria-describedby="sky-lens-note">
+    <header>
+      <h2 id="sky-lens-title">The Living Sky · sample</h2>
+      <form method="dialog"><button autofocus>Close Sky Lens</button></form>
+    </header>
+    <p id="sky-lens-note">A fictional natal chart and a pinned sky from the past. This specimen is separate from your chart.</p>
+    <div class="sky-lens-layout">
+      <svg viewBox="0 0 600 600" aria-hidden="true">
+        <circle class="sky-lens-fixed-ring" cx="300" cy="300" r="180"/>
+        <circle class="sky-lens-moving-ring" cx="300" cy="300" r="244"/>
+        <line id="sky-lens-contact"/>
+        <circle id="sky-lens-fixed" r="10"/>
+        <rect id="sky-lens-moving" width="18" height="18" rx="2"/>
+        <text id="sky-lens-sun-label" text-anchor="middle">Fixed Sun</text>
+        <text id="sky-lens-mars-label" text-anchor="middle">Moving Mars</text>
+      </svg>
+      <div>
+        <h3>Observe</h3>
+        <dl id="sky-lens-positions"></dl>
+        <button id="sky-lens-relation" type="button" aria-pressed="true" aria-controls="sky-lens-evidence">Mars square Sun</button>
+        <div id="sky-lens-evidence">
+          <dl id="sky-lens-measurements"></dl>
+          <h3>Understand</h3>
+          <p id="sky-lens-interpretation"></p>
+          <h3>Reflect <small>Optional</small></h3>
+          <p id="sky-lens-question"></p>
+        </div>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

@@ -3,5 +3,12 @@ import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-s
 
 const evidence = pinnedMarsSunEvidence();
 const reflection = reflectPinnedMarsSun(evidence);
-console.log(JSON.stringify({ evidence, symbolicInterpretation: reflection?.interpretation ?? null,
-  optionalQuestion: reflection?.question ?? null }, null, 2));
+const specimen = { evidence, symbolicInterpretation: reflection?.interpretation ?? null,
+  optionalQuestion: reflection?.question ?? null };
+const json = JSON.stringify(specimen, null, 2);
+if (process.argv.includes('--browser')) {
+  if (!reflection) throw new Error('The pinned evidence no longer supports the reviewed reflection.');
+  console.log('// Generated with node examples/living-sky.mjs --browser.\nexport default ' + json + ';');
+} else {
+  console.log(json);
+}
