@@ -1,3 +1,5 @@
+import browserSample from '../public/sky-lens-sample.js';
+import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateNatalChart, shortestSeparation } from '../lib/natal-chart.js';
@@ -54,7 +56,6 @@ test('both sides of the one-degree square window are inclusive', () => {
 });
 
 test('the single reviewed reflection is bound to the calculated natal context, directed endpoints and instant', async () => {
-  const { reflectPinnedMarsSun } = await import('../lib/living-sky-specimen.js');
   const evidence = measureMarsSun(birth, sky);
   const reading = reflectPinnedMarsSun(evidence);
   assert.deepEqual(reading.evidence, evidence);
@@ -72,4 +73,13 @@ test('the single reviewed reflection is bound to the calculated natal context, d
     { ...evidence, fixed:{...evidence.fixed, house:4} }, { ...evidence, orb:0 },
     { ...evidence, source:{...evidence.source, coordinates:{latitude:1,longitude:0}} },
   ]) assert.equal(reflectPinnedMarsSun(unsupported), null);
+});
+
+test('the served sample matches all pinned evidence, its version and reviewed wording', () => {
+  const evidence = pinnedMarsSunEvidence();
+  const reflection = reflectPinnedMarsSun(evidence);
+  assert.ok(reflection);
+  assert.deepEqual(browserSample, {
+    evidence, symbolicInterpretation: reflection.interpretation, optionalQuestion: reflection.question,
+  });
 });

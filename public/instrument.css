@@ -739,3 +739,5 @@ body.workspace-app {
   .sky-lens-layout { grid-template-columns: minmax(0, 1fr); }
   .sky-lens-layout svg { max-height: 34dvh; }
 }
+#open-sky-lens { min-height: 44px; margin-block-end: .5rem; }
+@media print { #sky-lens, #open-sky-lens { display: none !important; } }
