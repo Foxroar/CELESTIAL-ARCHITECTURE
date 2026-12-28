@@ -902,7 +902,9 @@ try:
    page.clock.set_fixed_time(datetime(2000,1,10,4,tzinfo=timezone.utc))
    snapshot.tap()
    expect(picker).to_have_value('Moon')
-   expect(picker.locator('option[value="Mars"]')).to_be_disabled()
+   expect(picker.locator('option[value="Mars"]')).to_have_js_property('disabled',True)
+   picker.press('ArrowUp')
+   expect(picker).to_have_value('Moon')
    expect(personal.locator('#sky-lens-interpretation')).to_contain_text('a few quiet minutes')
    page.get_by_role('button',name='Close Sky Lens').tap()
    if w==834:
