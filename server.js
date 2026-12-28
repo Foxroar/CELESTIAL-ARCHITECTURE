@@ -3,9 +3,10 @@ import { readFile } from 'node:fs/promises';
 import reading from './api/reading.js';
 import natal from './api/natal.js';
 import synastry from './api/synastry.js';
+import livingSky from './api/living-sky.js';
 import places from './api/places.js';
 
-const routes = { '/api/reading': reading, '/api/natal': natal, '/api/places': places, '/api/synastry': synastry };
+const routes = { '/api/reading': reading, '/api/natal': natal, '/api/living-sky': livingSky, '/api/places': places, '/api/synastry': synastry };
 
 const assets = {
   '/': ['index.html', 'text/html'],

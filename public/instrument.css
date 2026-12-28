@@ -742,3 +742,6 @@ body.workspace-app {
 }
 #open-sky-lens { min-height: 44px; margin-block-end: .5rem; -webkit-tap-highlight-color: transparent; }
 @media print { #sky-lens, #open-sky-lens { display: none !important; } }
+#open-sky-snapshot { min-height: 44px; margin-block-end: .5rem; -webkit-tap-highlight-color: transparent; }
+#sky-lens-layout[hidden] { display: none; }
+@media print { #open-sky-snapshot { display: none !important; } }
