@@ -1041,7 +1041,7 @@ try:
     expect(select).to_have_value('placement-mars')
     assert page.evaluate('JSON.stringify(localStorage)')==storage
    # A separately verified Jupiter contact can coexist with Moon or qualify on its own.
-   jupiter_option=picker.locator('option[value="Jupiter"]')
+   jupiter_option=page.locator("#sky-lens-choice").locator('option[value="Jupiter"]')
    expect(jupiter_option).to_have_js_property('hidden',True)
    for hour,lon,orb in [(16,'57.717467°','0.100749°'),(12,'57.680911°','0.137305°')]:
     page.clock.set_fixed_time(datetime(2000,6,19,hour,tzinfo=timezone.utc))
