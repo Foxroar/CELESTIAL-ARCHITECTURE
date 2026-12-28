@@ -838,7 +838,7 @@ try:
    page.get_by_role('link',name='Chart',exact=True).tap()
    snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
    snapshot.tap()
-   expect(page.locator('#sky-lens-status')).to_contain_text('Neither Mars nor Moon is within the square window')
+   expect(page.locator('#sky-lens-status')).to_contain_text('No close major contact in this two-body lens')
    expect(page.locator('#sky-lens-layout')).to_be_hidden()
    page.get_by_role('button',name='Close Sky Lens').tap()
    def confirm_snapshot_profile(date, place='Synthetic city'):
@@ -899,6 +899,32 @@ try:
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
    expect(select).to_have_value('placement-mars')
    assert page.evaluate('JSON.stringify(localStorage)')==storage
+   # One reviewed Mars square and a measurement-only Moon sextile share this snapshot.
+   page.clock.set_fixed_time(datetime(2000,9,14,7,tzinfo=timezone.utc))
+   snapshot.tap()
+   expect(personal.locator('#sky-lens-interpretation')).to_contain_text('next repair')
+   request_count=len(snapshot_requests)
+   picker.press('ArrowDown')
+   expect(picker).to_have_value('Moon')
+   expect(personal.get_by_role('button',name='Moon sextile Sun')).to_be_visible()
+   expect(personal.locator('#sky-lens-positions')).to_contain_text('357.333367°')
+   expect(personal.locator('#sky-lens-measurements')).to_contain_text('Orb from sextile (60°)')
+   expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.484849°')
+   expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
+   expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+   expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
+   line=personal.locator('#sky-lens-contact')
+   angle=math.radians(357.3333671525496)
+   assert abs(float(line.get_attribute('x2'))-(300+244*math.sin(angle)))<.0001
+   assert abs(float(line.get_attribute('y2'))-(300-244*math.cos(angle)))<.0001
+   picker.press('ArrowUp')
+   expect(personal.get_by_role('button',name='Mars square Sun')).to_be_visible()
+   expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.463361°')
+   expect(personal.locator('#sky-lens-question')).to_contain_text('carry on without you?')
+   assert len(snapshot_requests)==request_count
+   page.get_by_role('button',name='Close Sky Lens').tap()
+   expect(snapshot).to_be_focused()
+   assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
    page.clock.set_fixed_time(datetime(2000,1,10,4,tzinfo=timezone.utc))
    snapshot.tap()
    expect(picker).to_have_value('Moon')
@@ -942,7 +968,7 @@ try:
     page.keyboard.press('Escape')
     confirm_snapshot_profile('2003-04-10')
     snapshot.tap()
-    expect(personal.locator('#sky-lens-status')).to_contain_text('Neither Mars nor Moon')
+    expect(personal.locator('#sky-lens-status')).to_contain_text('No close major contact in this two-body lens')
     expect(personal.locator('#sky-lens-layout')).to_be_hidden()
     page.keyboard.press('Escape')
    page.get_by_role('link',name='Reading',exact=True).tap()

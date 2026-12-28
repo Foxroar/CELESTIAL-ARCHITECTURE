@@ -1,3 +1,5 @@
+import { transitLimit, transitTargets } from './transit-aspects.js';
+
 // Original Western symbolic readings reviewed for the named contact and natal contexts below.
 const readings = {
   'moon-taurus-10': {
@@ -23,9 +25,9 @@ export function hasMeasuredSquareGeometry(evidence) {
   const { fixed, moving, separation, orb } = evidence ?? {};
   if (![fixed?.longitude, moving?.longitude].every(value => Number.isFinite(value) && value >= 0 && value < 360)) return false;
   const gap = Math.abs(moving.longitude - fixed.longitude);
-  return evidence.units === 'degrees' && evidence.targetDegrees === 90 && evidence.limitDegrees === 1 &&
+  return evidence.units === 'degrees' && evidence.targetDegrees === transitTargets.square && evidence.limitDegrees === transitLimit &&
     evidence.phase === 'indeterminate' && separation === Math.min(gap, 360 - gap) &&
-    orb === Math.abs(separation - 90) && evidence.status === (orb <= 1 ? 'square' : 'outside-orb');
+    orb === Math.abs(separation - transitTargets.square) && evidence.status === (orb <= transitLimit ? 'square' : 'outside-orb');
 }
 
 export function reviewedContext(evidence) {
