@@ -81,3 +81,28 @@ export function readPersonalReflection(citation, evidence) {
   const { version, passage, question } = readings[citation.context];
   return citation.version === version ? { passage, question } : null;
 }
+
+// Each component carries the full-precision evidence used by its own reviewed reading.
+export function citePairedReflection({ Mars, Moon }) {
+  if (Mars?.context !== 'transit-mars-conjunction-natal-sun-taurus-10' ||
+      Moon?.context !== 'transit-moon-sextile-natal-sun-taurus-10' ||
+      !readPersonalReflection(Mars, Mars.evidence) || !readPersonalReflection(Moon, Moon.evidence)) return null;
+  const a = Mars.evidence, b = Moon.evidence;
+  if (a.moving.instantUtc !== b.moving.instantUtc ||
+      JSON.stringify(a.fixed) !== JSON.stringify(b.fixed) ||
+      JSON.stringify(a.source) !== JSON.stringify(b.source)) return null;
+  return { version: 'two-currents/1', Mars, Moon };
+}
+
+export function readPairedReflection(citation, contacts) {
+  if (!citation || !contacts?.Mars || !contacts.Moon) return null;
+  const { Mars, Moon } = contacts;
+  if (!readPersonalReflection(Mars.reflection, Mars.evidence) ||
+      !readPersonalReflection(Moon.reflection, Moon.evidence)) return null;
+  const expected = citePairedReflection({ Mars: Mars.reflection, Moon: Moon.reflection });
+  if (!expected || JSON.stringify(citation) !== JSON.stringify(expected)) return null;
+  return {
+    passage: 'Picture a piece of work you’re almost ready to put your name to. You might know exactly which detail deserves one last check. Someone who has watched you work might offer to sit with you while you make it. There can be room for both gestures at the same table. You keep the care and judgment that make the work yours, and you get to accept a little company for the final stretch.',
+    question: 'What part would you like to see through yourself, and what kind of company would feel welcome?',
+  };
+}

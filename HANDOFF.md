@@ -1,3 +1,21 @@
+# Living Sky · two currents, one reflection
+
+Vesica resumed `review/two-currents` at Sage’s checkpoint `f67885126feb1a65687a5970eef332d5fcab2449` from merged #90, `bd4cd7152b104ecb390ecf03396a15b4c0d04aae`. Early pushed UI checkpoint `cec3cd0914b178b41602c6cbf618758e3ff797d7`. [Data’s task](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8166383880).
+
+The optional Together disclosure is inside the personal snapshot. It appears only after both individual contacts and the paired citation verify. It shows each orb and each verified sampled direction before the symbolic passage. Individual selection, phase details and closing behavior use the existing controls.
+
+## Editorial specimen
+
+Fictional natal chart at 0°/0°, 1996-05-18 12:00 UTC, Taurus Sun 57.818217° in Whole Sign house 10. At 2000-04-30 20:00 UTC the Mars conjunction is 0.092090° from exact and moving away. The Moon sextile is 0.547364° from exact and approaching exact. Both sampled directions are verified separately. The 1997-05-18 profile at the same coordinates and local time yields its own evidence and orbs of 0.327736° and 0.311718°.
+
+“Picture a piece of work you’re almost ready to put your name to. You might know exactly which detail deserves one last check. Someone who has watched you work might offer to sit with you while you make it. There can be room for both gestures at the same table.”
+
+Optional question. “What part would you like to see through yourself, and what kind of company would feel welcome?”
+
+The review PR records exact-head CI and archives. Physical Safari remains untested. Git deployment is disabled for this branch.
+
+---
+
 # Living Sky · sampled temporal phase
 
 Sage recovered from merged #89 at `c3c3515f04dd5a6eac14aa215a78c9ac5939b921`, identical to tested `9debc3db917550ac2e0ace577c5ce9eb1d92584a`. Branch `review/living-sky-temporal-phase`. Early pushed geometry checkpoint `ddaf29121bae8737a7e0156bba9bde5de76dedd7`. [Figment’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8166118529).
