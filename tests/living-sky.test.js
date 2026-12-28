@@ -302,12 +302,9 @@ test('production ephemeris yields new directed major contacts while legacy keys 
       for (const [actual, expected] of [[evidence.moving.longitude, longitude], [evidence.fixed.longitude, 57.818217],
         [evidence.separation, separation], [evidence.orb, orb]]) assert.ok(Math.abs(actual - expected) <= 0.0000005);
       assert.equal(evidence.phase, 'indeterminate');
-      if (instant === conjunctionInstant) {
-        assert.deepEqual(reflection.evidence, evidence);
-        assert.ok(readPersonalReflection(reflection, evidence));
-      } else {
-        assert.equal(reflection, undefined);
-      }
+      assert.equal(reflection.version, body.toLowerCase() + '-sun-' + aspect + '/1');
+      assert.deepEqual(reflection.evidence, evidence);
+      assert.ok(readPersonalReflection(reflection, evidence));
     }
   }
   const old = await personalSnapshot(birth, bothInstant);

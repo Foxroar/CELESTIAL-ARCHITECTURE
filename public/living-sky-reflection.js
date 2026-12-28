@@ -14,6 +14,16 @@ const readings = {
     passage: 'A Taurus Sun in the tenth house can describe the trust that grows when people see you turn up for a responsibility again and again. A sextile from the moving Moon offers an image of how that steadiness might be supported. Picture someone offering to sit beside you while you prepare for a difficult conversation. They need no part in the conversation itself. Their company might make the preparation feel a little less lonely. In this reading the opening is small, and you can decide whether that kind of company suits you.',
     question: 'If someone offered to keep you company while you prepared, what kind of presence would feel welcome?',
   },
+  'transit-moon-trine-natal-sun-taurus-10': {
+    version: 'moon-sun-trine/1',
+    passage: 'A Taurus Sun in the tenth house can speak to the steady care you bring to work others count on. In a symbolic reading, the Moon trine offers an image of that care coming easily. Picture preparing a room for a gathering you lead. You know where the chairs go, and setting them out feels almost restful. If there’s time left before people arrive, you might sit in the room you’ve made ready and enjoy the quiet.',
+    question: 'Where does your work already have an easy rhythm, and what would it feel like to leave a little room around it?',
+  },
+  'transit-moon-opposition-natal-sun-taurus-10': {
+    version: 'moon-sun-opposition/1',
+    passage: 'A Taurus Sun in the tenth house can speak to the reliability people know you for. The Moon’s opposition offers a way to look at that public role alongside a need you might express more easily in private. Imagine people turning to you for reassurance at the end of a difficult project, just when you wish someone would ask how you’re doing. You might keep the check-in you promised and tell someone you trust what you’d like for yourself afterward. Both kinds of care can matter.',
+    question: 'What would you like someone to ask you after a day when others have counted on you?',
+  },
   'moon-taurus-10': {
     version: 'moon-sun-square/1',
     passage: 'A Taurus Sun in the tenth house can give public commitments a steady rhythm. Others may know your work by the care you bring to it each time. In a symbolic reading, the moving Moon brings a shorter rhythm into that same scene. Imagine arriving to lead a familiar meeting on a morning when you would welcome a few quiet minutes before anyone needs your attention. The square gives that small, immediate need a place beside the role you have built over years. Taking a moment to settle can be part of how you show up for the work.',
