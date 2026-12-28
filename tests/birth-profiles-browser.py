@@ -413,6 +413,8 @@ try:
      page.get_by_role('button',name='Download report (HTML)').tap()
     known_doc=Path(known_report.value.path()).read_text()
     assert all(line in unescape(known_doc) for line in [*house_copy,last_house_copy,house_evidence])
+    context=next(x for x in story if 'give this relationship its particular style' in x)
+    assert context in unescape(known_doc)
     assert lived in known_doc and exercise in known_doc
     assert 'Mars trine Pluto' in known_doc and '0.20° orb' in known_doc and 'North Node' in known_doc
     page.evaluate("window.print=()=>{}")
@@ -425,6 +427,21 @@ try:
      assert 'Descendant in Taurus' in known_text and 'Imum Coeli in Aquarius' in known_text
      assert 'Mars trine Pluto' in known_text and '0.20° orb' in known_text
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+
+   page.get_by_role('link',name='Garden',exact=True).tap()
+   reflection_tools=page.locator('#chart-reflection-tools')
+   reflection_tools.locator(':scope > summary').tap()
+   talent_study=reflection_tools.locator('.talent-study')
+   talent_study.locator(':scope > summary').tap()
+   first_talent=next(t for t in payload['result']['reading']['themes'] if t['focusLabel']=='Hidden talent')
+   expect(talent_study).to_contain_text(first_talent['revelation'])
+   expect(talent_study).to_contain_text(first_talent['shadow'])
+   talent_study.get_by_text('From your chart',exact=True).tap()
+   expected_facts=[f for f in payload['chart']['facts'] if f['id'] in first_talent['evidenceReferences']]
+   expect(talent_study.locator('ul a')).to_have_count(len(expected_facts))
+   talent_study.locator(':scope > summary').tap()
+   reflection_tools.locator(':scope > summary').tap()
+   page.get_by_role('link',name='Reading',exact=True).tap()
 
    compass_trace=page.locator('.connected-narrative').get_by_role('link',name='Explore this aspect in the Compass')
    compass_trace.tap()

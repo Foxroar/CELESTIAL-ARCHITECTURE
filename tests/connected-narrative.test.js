@@ -51,7 +51,7 @@ test('controlled geometry fixture: same signature and pair, trine versus square 
  assert.equal(Math.min(raw,360-raw),90);
  const keep=c.facts.filter(f=>f.kind!=='pattern'||f.id===p.id).filter(f=>f.kind!=='aspect'||!f.bodies.includes('Mars'));
  const fixture={...c,facts:keep.map(f=>f.id===partner.id?adjusted:f).concat(edge)};
- const fixtureResult={...r,reading:{...r.reading,sourceReferences:r.reading.sourceReferences.map(s=>s.id===edge.id?{...s,type:'square',label:edge.label,orb:0}:s.id===partner.id?{...s,label:adjusted.label,sign:adjusted.sign}:s),themes:r.reading.themes.map(t=>t.focusId===edge.id?{...t,title:edge.label}:t)}};
+ const fixtureResult={...r,reading:{...r.reading,sourceReferences:r.reading.sourceReferences.map(s=>s.id===edge.id?{...s,type:'square',label:edge.label,orb:0}:s.id===partner.id?{...s,...adjusted,kind:'calculated'}:s),themes:r.reading.themes.map(t=>t.focusId===edge.id?{...t,title:edge.label}:t)}};
  const contrast=buildConnectedNarrative(fixture,fixtureResult);
  assert.equal(contrast.patternId,original.patternId);assert.equal(contrast.aspectId,original.aspectId);
  assert.equal(contrast.kind,'Additional tension');
@@ -61,4 +61,17 @@ test('controlled geometry fixture: same signature and pair, trine versus square 
  assert.match(b,/compete.*competing impulse.*separately.*conflict/);
  assert.doesNotMatch(a,/competing impulse/);assert.notEqual(original.integration,contrast.integration);
  assert.equal(original.anchor,contrast.anchor);assert.match(original.partner,/Mars/);assert.match(contrast.partner,/Mars/);
+});
+
+test('a thread carries the bridge’s sign and verified house context and rejects stale endpoints', async () => {
+  const chart = make('2000-08-16');
+  const result = await natalSynopsis(chart);
+  const thread = buildConnectedNarrative(chart, result);
+  const body = chart.facts.find(fact => fact.id === 'placement-mars');
+  assert.ok(thread.placementContext.includes(body.label));
+  assert.ok(thread.placementContext.includes('House ' + body.house));
+  assert.ok(thread.evidenceIds.includes('house-' + body.house));
+  const stale = structuredClone(result);
+  stale.reading.sourceReferences.find(fact => fact.id === body.id).longitude += 1;
+  assert.notEqual(buildConnectedNarrative(chart, stale)?.aspectId, thread.aspectId);
 });

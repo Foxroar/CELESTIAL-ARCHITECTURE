@@ -350,3 +350,22 @@ test('an untimed talent study offers stable placements without nodes or unsuppor
   assert.ok(talents.every(({ evidenceReferences }) => evidenceReferences.every((id) =>
     !/^(?:aspect-|house-|mean-lunar-node)/.test(id))));
 });
+
+test('a connected talent explains both placements and responds to the available chart context', async () => {
+  const input = { ...j2000, date: '2000-01-21', coordinates: { latitude: 40, longitude: -74 } };
+  const chart = calculateNatalChart(input);
+  const talent = (await natalSynopsis(chart)).reading.themes.find(t =>
+    t.focusLabel === 'Hidden talent' && t.evidenceReferences.some(id => id.startsWith('aspect-')));
+  const edge = chart.facts.find(f => f.kind === 'aspect' && talent.evidenceReferences.includes(f.id));
+  for (const body of edge.bodies) {
+    const placement = chart.facts.find(f => f.body === body);
+    assert.ok(talent.revelation.includes(placement.label));
+    assert.ok(talent.revelation.includes('House ' + placement.house));
+    assert.ok(talent.evidenceReferences.includes('house-' + placement.house));
+  }
+  const locationless = calculateNatalChart({ ...input, coordinates: undefined });
+  const other = (await natalSynopsis(locationless)).reading.themes.find(t => t.focusId === talent.focusId);
+  assert.doesNotMatch(other.revelation, /House \d/);
+  assert.notEqual(other.gift, talent.gift);
+  assert.equal(other.shadow, talent.shadow);
+});

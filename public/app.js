@@ -1074,13 +1074,21 @@ function buildTalentStudy(talents, growth, facts) {
 
   function revealTalent() {
     const talent = selectedTalent();
-    const anchor = talent.evidenceReferences.map((id) => facts.find((fact) => fact.id === id))
-      .find((fact) => fact?.kind === 'placement' || fact?.kind === 'pattern');
-    const evidence = element('p', anchor?.label ?? talent.revelation);
-    if (anchor) evidence.append(' · ', traceChartFact(anchor.id));
-    hypothesis.replaceChildren(element('h4', 'Chart evidence'), evidence,
+    const evidence = element('ul');
+    for (const id of talent.evidenceReferences) {
+      const fact = facts.find(item => item.id === id);
+      if (!fact) continue;
+      const label = fact.kind === 'aspect' ? `${fact.label} · ${fact.orb.toFixed(2)}° orb` : fact.label;
+      const item = element('li');
+      item.append(traceChartFact(id, label));
+      evidence.append(item);
+    }
+    const details = element('details');
+    details.append(element('summary', 'From your chart'), evidence);
+    hypothesis.replaceChildren(element('p', talent.revelation), details,
       element('h4', 'Possible strength'), element('p', talent.gift),
-      element('h4', 'Possible blind spot'), element('p', talent.blindSpot),
+      element('h4', 'Possible tension'), element('p', talent.shadow),
+      element('p', talent.alchemy),
       element('h4', 'Small experiment'), element('p', talent.direction.join(' ')),
       element('p', talent.reflection), openChartReading(talent, 'Explore the symbolism in the Compass'));
     worksheet.replaceChildren();
