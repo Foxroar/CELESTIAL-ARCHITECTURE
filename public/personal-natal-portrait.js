@@ -172,7 +172,7 @@ export function renderPersonalNatalPortrait({root, chart, result, wheel, birth, 
     story.append(el('p','Symbolic interpretation · measured chart evidence','portrait-report-kicker'),
       el('h4','One connected thread in your chart'),el('p',n.patternTitle,'portrait-position'),
       el('p',n.kind+' · '+n.aspectTitle+' · '+n.anchor+' ↔ '+n.partner,'portrait-aspect-label'),
-      el('p',n.why),el('h5','How these qualities might coexist'),el('p',n.livedExample));
+      el('p',n.why),el('h5','How these qualities might coexist'),el('p',n.livedExample), el('p',n.placementContext));
     const links=el('div',null,'workspace-actions');
     if(traceChartFact)links.append(traceChartFact(n.patternId,'Trace the pattern in the Chronosphere'),traceChartFact(n.aspectId,'Trace the measured aspect in the Chronosphere'));
     if(openChartReading)links.append(openChartReading(n.bridgeTheme,'Explore this aspect in the Compass'));

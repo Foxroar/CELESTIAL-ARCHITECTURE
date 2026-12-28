@@ -1,10 +1,8 @@
-# Review checkpoint · the two angle axes
+# Review checkpoint — Threads and Hidden Talents
 
-Sage owns `review/angle-axes-learn` in Foxroar/CELESTIAL-ARCHITECTURE. [Data’s task card](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8126498853) recommends Sol, medium reasoning, standard speed. Base `81ddb8ee21f1a8fd33452fb43c85206395c0c286` matches reviewed #77 exactly. All 143 baseline tests passed.
+Branch `review/threads-hidden-talents` starts at merged #78 `6853a037d7ee8d6eeaeb1687f77b10e9c23c33bd`, tree-identical to the tested `de47fd07a8ffc0b857f6ebccdb5ff2caf2ebc998`. Vesica owns this review.
 
-One Learn lesson connects each existing angle reading to its measured horizon or meridian pair, then returns to the same endpoint, perspective, scroll and control. The lesson stays available without personal evidence. The existing node lesson keeps its ID, progress and return path.
-
-- `public/angle-learning.js` resolves both calculated endpoints, their reading citations and the derived endpoint’s parent. Chart, Compass and Portrait reuse that result. The original chart calculations and traditional reading producers continue to supply the facts and interpretation.
-- `public/app.js` and `public/learning.js` reuse the lesson return state. `public/chronosphere.js` projects the selected pair on the existing wheel. The default wheel, hit targets and exported imprint retain their previous behavior.
-- Check all four origins, true bearings and high-latitude house distinctions, withheld or stale evidence, touch/keyboard return and prior node/report coverage. Human review has a [swapped-axis specimen](docs/angle-axes-editorial-contrast.md).
-- The PR records the exact tested head, CI and archive. Physical Safari remains an owner check. Stop at one review PR. Git deployment is disabled for this branch.
+- The Portrait thread still starts with an eligible signature and measured external aspect. The passage now carries the bridge’s particular sign and house context. Stale or mismatched chart facts invalidate that bridge.
+- Each Hidden Talents hypothesis uses an eligible measured pair when available. The pair supplies the possible strength, tension and constructive response. The existing trial now asks what happened between the two approaches. A placement can still support a narrower trial when a pair is unavailable.
+- Compare the synthetic Mars–Pluto trine with the controlled square fixture. The trine describes an available response and the square asks the reader to distinguish competing priorities. The real-chart locationless contrast retains both signs while withholding house context.
+- On iPad Safari, open the sample Portrait and trace the external aspect, compare the talent evidence and trial, then switch to an unknown-time chart and check the narrower reading. See the PR for exact-head tests and archives.

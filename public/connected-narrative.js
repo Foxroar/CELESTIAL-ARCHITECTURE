@@ -1,3 +1,5 @@
+import { buildAspectNarrative } from './aspect-narrative.js';
+
 // One evidence-linked reflection, not a diagnosis, forecast or rarity ranking.
 // This presentation does not calculate any new chart geometry.
 const situations={
@@ -34,7 +36,14 @@ export function buildConnectedNarrative(chart,result){
   const facts=chart.facts, byId=new Map(facts.map(f=>[f.id,f]));
   const source=new Map(result.reading.sourceReferences.map(s=>[s.id,s]));
   const themes=new Map(result.reading.themes.map(t=>[t.focusId,t]));
-  const measured=id=>byId.has(id)&&source.get(id)?.kind==='calculated';
+  const measured = id => {
+    const fact = byId.get(id), reference = source.get(id);
+    if (!fact || reference?.kind !== 'calculated') return false;
+    const fields = ['body', 'sign', 'longitude', 'degree', 'house', 'number', 'type', 'orb', 'bodies', 'evidenceIds'];
+    return fields.every(key => JSON.stringify(fact[key]) === JSON.stringify(reference[key]));
+  };
+  const sectors = chart.houseSystem === 'Whole Sign'
+    ? facts.filter(fact => fact.kind === 'house' && measured(fact.id)) : [];
   for(const pattern of facts.filter(f=>f.kind==='pattern'&&patterns.has(f.type))){
     const patternTheme=themes.get(pattern.id);
     if(!patternTheme||!measured(pattern.id)||!pattern.evidenceIds.every(measured))continue;
@@ -48,6 +57,9 @@ export function buildConnectedNarrative(chart,result){
       const partnerFact=facts.find(f=>f.kind==='placement'&&f.body===partner), anchorFact=facts.find(f=>f.kind==='placement'&&f.body===anchor);
       if(!situations[partner]||!situations[anchor]||!partnerFact||!anchorFact||!measured(partnerFact.id)||!measured(anchorFact.id))continue;
       const bridgeTheme=themes.get(edge.id);
+      if (![edge.id, anchorFact.id, partnerFact.id].every(id => bridgeTheme.evidenceReferences?.includes(id))) continue;
+      const reading = buildAspectNarrative(edge, [anchorFact, partnerFact], sectors);
+      if (!reading) continue;
       const bridge=relation[edge.type];
       const [setting]=situations[anchor], step=situations[partner][1];
       return {
@@ -55,8 +67,9 @@ export function buildConnectedNarrative(chart,result){
         anchor:anchorFact.label, partner:partnerFact.label, kind:bridge.kind,
         why:'This measured signature shares '+anchor+' with the external aspect to '+partner+'. The bridge is within the pilot’s 5° orb limit; this is one eligible connection, not a ranking of personal importance.',
         livedExample:'Consider '+setting+'. In the symbolic reading of this configuration, '+configurationContext[pattern.type]+'. '+bridge.describe(step),
+        placementContext: reading.context,
         integration:bridge.practice(step)+' Use this as a reflection, not a personality verdict or prediction.',
-        evidenceIds:[...new Set([pattern.id,...pattern.evidenceIds,edge.id,partnerFact.id,anchorFact.id])],
+        evidenceIds:[...new Set([pattern.id,...pattern.evidenceIds,edge.id,partnerFact.id,anchorFact.id,...reading.evidence.houseIds])],
         patternTheme,bridgeTheme,
       };
     }
