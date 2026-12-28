@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   if (input === undefined) return;
   const { birth, instantUtc } = input ?? {};
   const instant = typeof instantUtc === 'string' ? new Date(instantUtc) : null;
-  if (!birth || !instant || !Number.isFinite(instant.getTime()) || instant.toISOString() !== instantUtc) {
+  if (!birth || !/^\d{4}-/.test(instantUtc ?? '') || !instant || !Number.isFinite(instant.getTime()) || instant.toISOString() !== instantUtc) {
     return json(res, 400, { message: 'Send confirmed birth details and a valid UTC snapshot instant.' });
   }
   try {

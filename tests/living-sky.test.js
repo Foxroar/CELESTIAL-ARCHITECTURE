@@ -1,3 +1,4 @@
+import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
 import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
 import { test } from 'node:test';
@@ -82,4 +83,49 @@ test('the served sample matches all pinned evidence, its version and reviewed wo
   assert.deepEqual(browserSample, {
     evidence, symbolicInterpretation: reflection.interpretation, optionalQuestion: reflection.question,
   });
+});
+
+async function requestSnapshot(body, method = 'POST') {
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    end(value) { this.body = JSON.parse(value); },
+  };
+  await snapshotHandler({ method, headers: { 'content-type': 'application/json' }, body }, response);
+  return response;
+}
+
+test('personal snapshot uses the requested UTC instant and confirmed chart with no stored interpretation', async () => {
+  const instantUtc = sky.toISOString();
+  const { body, statusCode, headers } = await requestSnapshot({ birth, instantUtc, privateNote: 'ignored' });
+  assert.equal(statusCode, 200);
+  assert.equal(headers['Cache-Control'], 'no-store');
+  assert.deepEqual(body, { evidence: pinnedMarsSunEvidence() });
+  assert.equal(reflectPinnedMarsSun(body.evidence).evidence.status, 'square');
+  const otherChart = await requestSnapshot({ birth: { ...birth, date: '2003-04-10' }, instantUtc });
+  const otherTime = await requestSnapshot({ birth, instantUtc: '2000-06-01T12:00:00.000Z' });
+  assert.equal(otherChart.body.evidence.status, 'outside-orb');
+  assert.equal(otherTime.body.evidence.status, 'outside-orb');
+  assert.deepEqual(otherChart.body.evidence.moving, body.evidence.moving);
+  assert.deepEqual(otherTime.body.evidence.fixed, body.evidence.fixed);
+});
+
+test('snapshot rejects invalid instants and local times and withholds evidence for uncertain birth', async () => {
+  for (const instantUtc of [undefined, '2000-02-30T12:00:00.000Z', '2000-01-01T12:00:00-05:00', 'not a date']) {
+    assert.equal((await requestSnapshot({ birth, instantUtc })).statusCode, 400);
+  }
+  assert.equal((await requestSnapshot({ birth, instantUtc: sky.toISOString() }, 'GET')).statusCode, 405);
+  for (const uncertain of [{ time: null, timePrecision: 'unknown' }, { timePrecision: 'approximate' }]) {
+    const response = await requestSnapshot({ birth: { ...birth, ...uncertain }, instantUtc: sky.toISOString() });
+    assert.deepEqual(response.body, { evidence: { status: 'uncertain-birth-time' } });
+  }
+  const repeated = { date: '2023-11-05', time: '01:30', timeZone: 'America/New_York' };
+  const measure = birth => requestSnapshot({ birth, instantUtc: sky.toISOString() });
+  assert.equal((await measure(repeated)).body.code, 'repeated-time');
+  assert.equal((await measure({ ...repeated, date: '2023-03-12', time: '02:30' })).body.code, 'skipped-time');
+  for (const [occurrence, utc] of [['earlier','05:30'], ['later','06:30']]) {
+    const response = await measure({ ...repeated, occurrence });
+    assert.equal(response.body.evidence.source.natalUtc, '2023-11-05T' + utc + ':00.000Z');
+    assert.equal(response.body.evidence.source.coordinates, null);
+  }
 });

@@ -6,6 +6,8 @@ function matchesSnapshot(evidence, birth, chart, instantUtc) {
   const sun = chart.facts.find(fact => fact.id === 'placement-sun');
   const coordinates = birth.coordinates ?? null;
   return sun && ['square', 'outside-orb'].includes(evidence?.status) &&
+    evidence.phase === 'indeterminate' && evidence.targetDegrees === 90 &&
+    [evidence.separation, evidence.orb, moving?.longitude].every(Number.isFinite) &&
     moving?.instantUtc === instantUtc && moving.body === 'Mars' && moving.layer === 'transit' &&
     fixed?.factId === sun.id && fixed.body === 'Sun' && fixed.layer === 'natal' &&
     fixed.longitude === sun.longitude && fixed.sign === sun.sign && fixed.house === (sun.house ?? null) &&

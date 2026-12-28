@@ -319,6 +319,14 @@ try:
    expect(unknown_opener).to_be_focused()
    expect(page.locator('#chronosphere-point')).to_have_value(stable)
    expect(page.locator('[data-chronosphere-detail]')).to_contain_text('exact degree and house unavailable')
+   unknown_snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
+   snapshot_requests=[]
+   page.on('request', lambda req:snapshot_requests.append(req.post_data_json) if req.url.endswith('/api/living-sky') else None)
+   unknown_snapshot.tap()
+   expect(page.locator('#sky-lens-status')).to_contain_text('requires a confirmed exact birth time')
+   expect(page.locator('#sky-lens-layout')).to_be_hidden()
+   page.get_by_role('button',name='Close Sky Lens').tap()
+   assert not snapshot_requests
    save_current('Synthetic B')
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).to_contain_text('Your birth time is uncertain')
@@ -822,8 +830,70 @@ try:
    assert len(calls)==count and page.evaluate('JSON.stringify(localStorage)')==storage
    page.get_by_role('link',name='Reading',exact=True).tap()
    assert page.locator('#personal-natal-portrait').get_by_text('The Living Sky · sample').count()==0
+   # Run the actual snapshot route with an injected clock and two confirmed profiles.
+   page.clock.set_fixed_time(946728000000)  # 2000-01-01 12:00:00 UTC
+   page.get_by_role('link',name='Chart',exact=True).tap()
+   snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
+   snapshot.tap()
+   expect(page.locator('#sky-lens-status')).to_contain_text('No close Mars–Sun square in this limited lens')
+   expect(page.locator('#sky-lens-layout')).to_be_hidden()
+   page.get_by_role('button',name='Close Sky Lens').tap()
+   def confirm_snapshot_profile(date):
+    page.get_by_role('link',name='Birth',exact=True).tap()
+    page.locator('#birth-clear').tap()
+    page.locator('#birth-date').fill(date)
+    page.locator('#birth-time').fill('12:00')
+    page.locator('#birth-place').fill('Synthetic city')
+    page.get_by_role('option',name='Synthetic city').tap()
+    expect(page.locator('#natal-title')).to_have_text('Your natal chart')
+   confirm_snapshot_profile('1996-05-18')
+   select.select_option('placement-mars')
+   snapshot.scroll_into_view_if_needed()
+   classic_state=[page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]
+   storage=page.evaluate('JSON.stringify(localStorage)')
+   if w==834: snapshot.press('Enter')
+   else: snapshot.tap()
+   personal=page.get_by_role('dialog',name='The Living Sky · personal snapshot')
+   expect(personal).to_contain_text('89.854318°')
+   expect(personal).to_contain_text('0.145682°')
+   expect(personal).to_contain_text('1996-05-18 12:00:00 UTC')
+   expect(personal).to_contain_text('2000-01-01 12:00:00 UTC')
+   expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+   assert snapshot_requests[-1]=={'birth':{'date':'1996-05-18','time':'12:00','timePrecision':'exact',
+                                            'timeZone':'UTC','coordinates':{'latitude':0,'longitude':0}},
+                                   'instantUtc':'2000-01-01T12:00:00.000Z'}
+   page.get_by_role('button',name='Close Sky Lens').tap()
+   expect(snapshot).to_be_focused()
+   assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
+   expect(select).to_have_value('placement-mars')
+   assert page.evaluate('JSON.stringify(localStorage)')==storage
+   if w==834:
+    # Hold the response after the server computes it, so abort alone cannot pass this test.
+    page.evaluate("""() => {
+      const send=window.fetch;
+      window.fetch=async (...args)=>{
+        const result=await send(...args);
+        if(args[0]!=='/api/living-sky')return result;
+        return await new Promise(resolve=>{window.releaseSnapshot=()=>resolve(result);});
+      };
+      window.restoreSnapshotFetch=()=>{window.fetch=send};
+    }""")
+    snapshot.tap()
+    page.wait_for_function('typeof window.releaseSnapshot === "function"')
+    page.keyboard.press('Escape')
+    expect(snapshot).to_be_focused()
+    confirm_snapshot_profile('2003-04-10')
+    page.evaluate('window.restoreSnapshotFetch()')
+    snapshot.tap()
+    expect(page.locator('#sky-lens-status')).to_contain_text('No close Mars–Sun square')
+    page.evaluate('window.releaseSnapshot()')
+    expect(page.locator('#sky-lens-layout')).to_be_hidden()
+    expect(page.locator('#sky-lens-status')).to_contain_text('No close Mars–Sun square')
+    page.keyboard.press('Escape')
+   page.get_by_role('link',name='Reading',exact=True).tap()
+   expect(page.locator('#personal-natal-portrait')).not_to_contain_text('personal snapshot')
    assert not errors,errors
-   print(f'{w}×{h}: wheel-first, sample, known/unknown profile, save permission, auto-entry, stale B→A, portrait, signatures, Compass, update, deletion, Garden, Sky Lens passed',flush=True)
+   print(f'{w}×{h}: wheel-first, sample, known/unknown profile, save permission, auto-entry, stale B→A, portrait, signatures, Compass, update, deletion, Garden, sample and personal Sky Lens passed',flush=True)
    page.close()
   browser.close()
 finally:
