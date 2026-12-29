@@ -85,7 +85,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   const sampleNote = note.textContent, sampleTitle = title.textContent;
   const layout = find('layout'), reflection = find('reflection'), relation = find('relation');
   const teaching = find('teaching'), teachingText = find('teaching-note');
-  const picker = find('picker'), choice = find('choice');
+  const overview = find('overview');
+  const groups = [[find('faster'), ['Mars', 'Moon']], [find('slower'), ['Jupiter', 'Saturn']]];
   const together = find('together'), pairFacts = find('pair-facts');
   const phaseLabels = { applying: 'Approaching exact', separating: 'Moving away', indeterminate: 'Indeterminate' };
   const positions = find('positions'), measurements = find('measurements');
@@ -186,6 +187,40 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     }
   }
 
+  function showOverview(choices, first, timestamp, temporalPhases) {
+    const buttons = new Map();
+    const choose = body => {
+      for (const [name, button] of buttons) button.setAttribute('aria-pressed', String(name === body));
+      showPersonalContact(choices[body], timestamp, temporalPhases);
+    };
+    for (const [group, bodies] of groups) {
+      const list = group.querySelector('.sky-lens-contact-buttons');
+      list.replaceChildren();
+      for (const body of bodies) {
+        const contact = choices[body];
+        if (!contact) continue;
+        const button = dialog.ownerDocument.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-controls', 'sky-lens-layout');
+        const label = dialog.ownerDocument.createElement('span');
+        label.textContent = body + ' ' + contact.evidence.status + ' natal Sun';
+        const orb = dialog.ownerDocument.createElement('small');
+        orb.textContent = 'Orb ' + formatAngle(contact.evidence.orb);
+        const selected = dialog.ownerDocument.createElement('span');
+        selected.className = 'sky-lens-contact-selected';
+        selected.setAttribute('aria-hidden', 'true');
+        selected.textContent = 'Selected';
+        button.append(label, orb, selected);
+        button.addEventListener('click', () => choose(body));
+        list.append(button);
+        buttons.set(body, button);
+      }
+      group.hidden = !list.childElementCount;
+    }
+    overview.hidden = false;
+    choose(first);
+  }
+
   const win = dialog.ownerDocument.defaultView;
   let openingUrl, scrollTop, opener, profile, pending;
   function cancel() {
@@ -197,13 +232,13 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     opener = button;
     openingUrl = win.location.href;
     scrollTop = viewport.scrollTop;
-    picker.hidden = true;
+    overview.hidden = true;
+    for (const [group] of groups) group.querySelector('.sky-lens-contact-buttons').replaceChildren();
     together.hidden = true;
     together.open = false;
     pairFacts.replaceChildren();
     find('pair-passage').textContent = '';
     find('pair-question').textContent = '';
-    choice.onchange = null;
     status.textContent = '';
     status.hidden = true;
     layout.hidden = true;
@@ -261,22 +296,17 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
         Saturn: saturn && { ...saturn, reflection: response.saturnReflection },
       };
       const first = Object.keys(choices).find(body => choices[body]);
+      // Slower-body records are independently verified. Withhold a rejected record
+      // while retaining any separately verified contacts.
+      const unavailable = (response.jupiterSun != null && !jupiter) || (response.saturnSun != null && !saturn);
       if (!first) {
-        status.textContent = timestamp + '. No close contact in this snapshot.';
+        status.textContent = timestamp + (unavailable
+          ? '. Contact evidence could not be verified against this chart and sky instant.'
+          : '. No close contact in this snapshot.');
         return;
       }
-      for (const option of choice.options) {
-        const contact = choices[option.value];
-        if (option.value === 'Jupiter' || option.value === 'Saturn') option.hidden = !contact;
-        option.disabled = !contact;
-        option.textContent = contact
-          ? option.value + ' ' + contact.evidence.status + ' natal Sun'
-          : option.value + ' · outside all five windows';
-      }
-      choice.value = first;
-      picker.hidden = false;
-      choice.onchange = () => showPersonalContact(choices[choice.value], timestamp, response.temporalPhases);
-      showPersonalContact(choices[first], timestamp, response.temporalPhases);
+      const summary = unavailable ? timestamp + '. Some contact evidence could not be verified.' : timestamp;
+      showOverview(choices, first, summary, response.temporalPhases);
       showTogether(response, contacts);
     } catch {
       if (isCurrent()) status.textContent = timestamp + '. The snapshot could not be loaded. Open a new snapshot to try again.';
@@ -290,7 +320,6 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     cancel();
-    choice.onchange = null;
     if (openingUrl !== win.location.href || opener.closest('[hidden]')) return;
     opener.focus({ preventScroll: true });
     viewport.scrollTop = scrollTop;
