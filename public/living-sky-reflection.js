@@ -199,6 +199,14 @@ const lunarReturnReadings = {
     passage: 'Picture walking into a neighborhood supper with a dish you learned to make at home. You could spend the evening serving it and go home without anyone knowing why you brought it. A Cancer Moon in the first house offers a different possibility for that first hello: telling one person whose kitchen the recipe came from. The memory gives you a place to begin, and you decide how much of it to share. A lunar return can bring the familiar gesture of looking after others into focus. Pulling up a chair while someone else serves you is also a way to belong.',
     question: 'At the next table you join, what small piece of your own story would you feel comfortable bringing into the conversation?',
   },
+  'Aries-4': {
+    passage: 'Imagine coming home to find that your usual quiet corner has become the place where everyone drops their bags. You could clear it all in a minute. With an Aries Moon in the fourth house, the urge to move the first bag might tell you something worth saying out loud: “I miss having somewhere to sit when I get home.” A lunar return invites you to notice what that first impulse is trying to protect. Moving one chair and asking the household to try it there for an evening gives you a hand in making room for yourself.',
+    question: 'What small change at home would help you settle, and how would you explain why it matters to you?',
+  },
+  'Cancer-10': {
+    passage: 'Picture preparing to welcome a new volunteer. You remember your own first shift, when everyone else seemed to know where to go. A Cancer Moon in the tenth house offers a way to read that memory as part of how you lead. A lunar return invites a second look at the welcome you give: perhaps walking someone to their station matters more than giving them a folder. You could teach the next shift leader to offer that walk, too. Something you once wished for can become part of the care people count on here, even on your day off.',
+    question: 'What kindness from your own first days would you like people to be able to count on from anyone in your role?',
+  },
   'Taurus-1': {
     passage: 'Imagine arriving at a gathering and finding a seat where you can take in the room before joining a conversation. A Taurus Moon in the first house offers a way to read that small choice: a familiar pace can give you room to decide how you want to show up. The moving Moon meeting your natal Moon brings the gesture itself back into view. On one visit, settling in quietly might be just what you need. On another, you might already know whom you want to greet. The seat is still there, and you get to choose.',
     question: 'The next time you enter a room, what familiar first step would you keep, and what might you do differently if you already feel at ease?',

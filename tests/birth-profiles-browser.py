@@ -1464,6 +1464,32 @@ try:
     expect(snapshot).to_be_focused()
     expect(select).to_have_value('placement-mars')
     assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic
+   for date,instant,place,placement,orb,excerpt,question in [
+    ('1995-01-07',datetime(2001,1,29,12,tzinfo=timezone.utc),'Synthetic west','Aries · Whole Sign house 4','0.095141°','first bag','help you settle'),
+    ('1995-04-07',datetime(2001,1,9,4,tzinfo=timezone.utc),'Synthetic quarter','Cancer · Whole Sign house 10','0.188447°','first shift','anyone in your role')]:
+    page.clock.set_fixed_time(instant)
+    confirm_snapshot_profile(date,place)
+    select.select_option('placement-mars')
+    snapshot.scroll_into_view_if_needed()
+    classic=[page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]
+    before=len(snapshot_requests)
+    if w==834: snapshot.press('Enter')
+    else: snapshot.tap()
+    selected=overview.get_by_role('button',name='Moon conjunction natal Moon Orb '+orb)
+    if w==834: selected.press('Enter')
+    else: selected.tap()
+    expect(selected).to_have_attribute('aria-pressed','true')
+    expect(overview.locator('button[aria-pressed="true"]')).to_have_count(1)
+    expect(personal.locator('#sky-lens-positions')).to_contain_text(placement)
+    expect(personal.locator('#sky-lens-interpretation')).to_contain_text(excerpt)
+    expect(personal.locator('#sky-lens-question')).to_contain_text(question)
+    expect(personal.locator('#sky-lens-teaching')).to_be_hidden()
+    assert len(snapshot_requests)==before+1
+    if w==834: page.keyboard.press('Escape')
+    else: personal.get_by_role('button',name='Close Sky Lens').tap()
+    expect(snapshot).to_be_focused()
+    expect(select).to_have_value('placement-mars')
+    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic
    date,instant,sign,excerpt={
     390:('1995-01-07',datetime(2001,1,29,12,tzinfo=timezone.utc),'Aries','read one line'),
     834:('1995-03-08',datetime(2001,1,7,0,tzinfo=timezone.utc),'Gemini','second sentence'),
