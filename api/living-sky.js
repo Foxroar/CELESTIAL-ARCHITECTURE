@@ -2,7 +2,7 @@ import { aspectEvidence, majorContact, majorContactsVersion } from '../public/tr
 import { json, readJson } from '../lib/json-request.js';
 import { BirthInputError } from '../lib/natal-chart.js';
 import { citeJupiterReflection, citePairedReflection, citePersonalContact, personalSquaresVersion } from '../public/living-sky-reflection.js';
-import { measureJupiterConjunction, measurePersonalSquares, measureTemporalPhase } from '../lib/living-sky.js';
+import { measureJupiterConjunction, measureJupiterPhase, measurePersonalSquares, measureTemporalPhase } from '../lib/living-sky.js';
 
 export default async function handler(req, res) {
   const input = await readJson(req, res);
@@ -40,6 +40,7 @@ export default async function handler(req, res) {
     return json(res, 200, {
       version: personalSquaresVersion, ...marsSquareSun, moonSquareSun,
       majorContacts, aspectReflections, temporalPhases, jupiterSun,
+      ...(jupiterSun && { jupiterPhase: measureJupiterPhase(jupiterSun) }),
       ...(pairedReflection && { pairedReflection }), ...(jupiterReflection && { jupiterReflection }),
     });
   } catch (error) {

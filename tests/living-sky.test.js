@@ -1,3 +1,4 @@
+import { verifiedJupiterPhase, jupiterVerdict } from '../public/jupiter-phase.js';
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { jupiterConjunction, majorContact } from '../public/transit-aspects.js';
 import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts } from '../public/sky-lens.js';
@@ -708,4 +709,19 @@ test('each qualifying Jupiter chart has its own citation and other contexts reta
     assert.equal((await personalSnapshot(input, instant)).jupiterReflection, undefined);
   }
   assert.equal((await personalSnapshot()).jupiterReflection, undefined);
+});
+
+test('Jupiter phase reproduces independent six-hour direct ephemeris samples', async () => {
+  for (const [date, instant, expected, verdict] of [
+    [birth.date, '2000-06-19T16:00:00.000Z', [57.66262401714671,57.71746746829021,57.77225714585631], 'applying'],
+    [birth.date, '2000-06-21T16:00:00.000Z', [58.0998474714115,58.15425164750976,58.20859954516402], 'separating'],
+    ['1996-05-30', '2000-11-01T12:00:00.000Z', [69.4952513432035,69.46978185394224,69.4441607285581], 'applying'],
+  ]) {
+    const input = { ...birth, date };
+    const response = await personalSnapshot(input, instant);
+    const contact = verifiedJupiterContact(response.jupiterSun, input, calculateNatalChart(input), instant);
+    const phase = verifiedJupiterPhase(response.jupiterPhase, contact.evidence);
+    assert.equal(phase.verdict, verdict);
+    phase.samples.forEach((sample,i) => assert.ok(Math.abs(sample.longitude - expected[i]) < 1e-12));
+  }
 });
