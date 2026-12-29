@@ -119,6 +119,15 @@ export function verifiedOneSky(contexts) {
   return readings;
 }
 
+// Used only for contacts already verified by the personal snapshot selectors.
+export function verifiedNatalAnchor(evidence, birth, chart, instantUtc) {
+  const fixed = evidence?.fixed;
+  if (!chart.birthTimeKnown || !['placement-sun', 'placement-moon'].includes(fixed?.factId) ||
+      !chart.facts.some(fact => fact.id === fixed.factId && fact.kind === 'placement')) return null;
+  return matchesSnapshot(evidence, birth, chart, instantUtc, evidence.moving?.body, fixed.body)
+    ? fixed.factId : null;
+}
+
 export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now = () => new Date()) {
   const find = id => dialog.querySelector('#sky-lens-' + id);
   const formatAngle = degrees => degrees.toFixed(6) + '°';

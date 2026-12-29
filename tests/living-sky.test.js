@@ -2,7 +2,7 @@ import oneSky from '../public/one-sky-sample.js';
 import { verifiedJupiterPhase, jupiterVerdict } from '../public/jupiter-phase.js';
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { conjunctionGeometry, jupiterConjunction, majorContact, saturnSunGeometry } from '../public/transit-aspects.js';
-import { verifiedContacts, verifiedJupiterContact, verifiedLunarReturn, verifiedMajorContacts, verifiedOneSky, verifiedSaturnContact } from '../public/sky-lens.js';
+import { verifiedContacts, verifiedJupiterContact, verifiedLunarReturn, verifiedMajorContacts, verifiedNatalAnchor, verifiedOneSky, verifiedSaturnContact } from '../public/sky-lens.js';
 import { readLunarReturnReflection, citeSaturnReflection, readSaturnReflection, citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
@@ -1252,5 +1252,28 @@ test('fictional comparison withholds both readings if a context or citation fail
     const invalid = structuredClone(oneSky);
     damage(invalid);
     assert.equal(verifiedOneSky(invalid), null);
+  }
+});
+
+test('a trace anchor follows the fixed natal fact in the selected Sun contact or lunar return', async () => {
+  const chart = calculateNatalChart(lunarBirth);
+  const snapshot = await personalSnapshot(lunarBirth, lunarInstant);
+  const sun = verifiedMajorContacts(snapshot, lunarBirth, chart, lunarInstant).Moon.evidence;
+  const moon = verifiedLunarReturn(snapshot.lunarReturn, lunarBirth, chart, lunarInstant, sun.moving.longitude).evidence;
+  const anchor = evidence => verifiedNatalAnchor(evidence, lunarBirth, chart, lunarInstant);
+  assert.equal(anchor(sun), 'placement-sun');
+  assert.equal(anchor(moon), 'placement-moon');
+  assert.equal(anchor(undefined), null);
+  for (const evidence of [sun, moon]) {
+    const { fixed, moving } = evidence;
+    for (const altered of [
+      { ...evidence, fixed: { ...fixed, factId: fixed.factId === 'placement-sun' ? 'placement-moon' : 'placement-sun' } },
+      { ...evidence, fixed: { ...fixed, layer: 'transit' } },
+      { ...evidence, moving: { ...moving, instantUtc: '2000-01-15T14:15:00.000Z' } },
+      { ...evidence, source: { ...evidence.source, coordinates: { latitude: 0, longitude: 180 } } },
+    ]) assert.equal(anchor(altered), null);
+    const other = { ...lunarBirth, coordinates: { latitude: 0, longitude: 180 } };
+    assert.equal(verifiedNatalAnchor(evidence, other, calculateNatalChart(other), lunarInstant), null);
+    assert.equal(verifiedNatalAnchor(evidence, lunarBirth, { ...chart, facts: [] }, lunarInstant), null);
   }
 });
