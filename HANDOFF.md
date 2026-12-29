@@ -1,3 +1,22 @@
+# Living Sky · The Long Arc
+
+Review branch `review/saturn-long-arc` starts at merged #96, `6ca626047fdd06569f1e51c24976928fdde29b8a`, tree-identical to tested `eb8a17d4229bbb45df84dd78380b01dab3be6377`. Early pushed checkpoint `e886414f9fc4e211c19e100733096789d9f11485`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8169157659)
+
+The existing snapshot adds a separate `saturnSun` record at version `saturn-sun-contact/1`. It is null when Saturn is outside the inclusive 1° window around 0° and 180°. Verified records use the existing selector and plotted endpoints. Saturn shows measurement only. The existing Moon, Mars, Jupiter and Together contracts stay in place.
+
+## Independent geometry specimens
+
+The fictional birth is 1996-05-18 12:00 UTC at 0°/0°. The fixed Sun is 57.81821658836558°. Outside the app wrapper, direct Astronomy Engine 2.1.19 calls to `Ecliptic(GeoVector(body, instant, true)).elon` supplied tropical geocentric longitudes of date. A daily noon scan over 2000–2001 and 2011–2015 found the following specimens. The reference shorter arc uses 180° minus the absolute difference between 180° and the unsigned longitude gap. Each orb is the absolute difference from its target. Tests allow 1e-12° for floating-point differences in the independent arithmetic.
+
+| UTC | Aspect | Saturn longitude | Separation | Orb |
+| --- | --- | ---: | ---: | ---: |
+| 2000-11-15 12:00 | Conjunction | 57.82150392377984° | 0.0032873354142566313° | 0.0032873354142566313° |
+| 2014-12-04 12:00 | Opposition | 237.8381971230806° | 179.98001946528498° | 0.019980534715017484° |
+
+The browser fixture at 2000-11-03 01:00 UTC has a Saturn conjunction at 58.80345056983231° and a simultaneous Moon trine. It exercises switching from an existing phase display to Saturn geometry without another request. The opposition also exercises Saturn as the sole qualified contact. Both return to the same Classic chart position, selection and focus. Physical iPad Safari remains untested. Git deployment is disabled for this branch.
+
+---
+
 # The Slower Rhythm
 
 From merged #95 at `853201978cf57abf00eca7a4abc926e1a9202140`, tree-identical to reviewed `d868e5b770e88a1c718a60317111c0c36bf9305d`. Early recovery checkpoint `a8edd6c18eff67ebb11c5f8c92eabba14afa2eac`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8168861938)

@@ -1,6 +1,6 @@
 import { verifiedJupiterPhase } from './jupiter-phase.js';
 import { verifiedTemporalPhase } from './transit-phase.js';
-import { aspectEvidence, jupiterConjunction, jupiterConjunctionVersion, majorContact, majorContactsVersion } from './transit-aspects.js';
+import { aspectEvidence, jupiterConjunction, jupiterConjunctionVersion, majorContact, majorContactsVersion, saturnSunGeometry, saturnSunVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
 import { hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
@@ -60,6 +60,16 @@ export function verifiedJupiterContact(record, birth, chart, instantUtc) {
   const { evidence } = record;
   if (!matchesSnapshot(evidence, birth, chart, instantUtc, 'Jupiter')) return null;
   const geometry = jupiterConjunction(evidence.moving.longitude, evidence.fixed.longitude);
+  if (!geometry || Object.keys(evidence).length !== Object.keys(geometry).length + 3 ||
+      !Object.entries(geometry).every(([key, value]) => evidence[key] === value)) return null;
+  return { evidence };
+}
+
+export function verifiedSaturnContact(record, birth, chart, instantUtc) {
+  if (record?.version !== saturnSunVersion || !chart.birthTimeKnown) return null;
+  const { evidence } = record;
+  if (!matchesSnapshot(evidence, birth, chart, instantUtc, 'Saturn')) return null;
+  const geometry = saturnSunGeometry(evidence.moving.longitude, evidence.fixed.longitude);
   if (!geometry || Object.keys(evidence).length !== Object.keys(geometry).length + 3 ||
       !Object.entries(geometry).every(([key, value]) => evidence[key] === value)) return null;
   return { evidence };
@@ -129,7 +139,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     addFact(positions, 'Moving ' + moving.body + ' · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
     addFact(measurements, 'Separation', formatAngle(separation));
     addFact(measurements, 'Orb from ' + aspect + ' (' + targetDegrees + '°)', formatAngle(orb));
-    const phaseDetail = moving.body === 'Jupiter' && !temporal ? null :
+    const phaseDetail = moving.body === 'Saturn' || (moving.body === 'Jupiter' && !temporal) ? null :
       addFact(measurements, 'Motion phase', temporal === undefined ? phase : phaseLabels[temporal?.verdict ?? 'indeterminate']);
     if (temporal && phaseDetail) {
       const details = dialog.ownerDocument.createElement('details');
@@ -212,7 +222,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     const current = profile;
     const { birth, chart } = current;
     title.textContent = 'The Living Sky · personal snapshot';
-    note.textContent = 'At one sky instant, this lens compares your natal Sun with moving Mars and Moon for conjunctions, sextiles, squares, trines and oppositions, and moving Jupiter for conjunction only. All contacts use a 1° window.';
+    note.textContent = 'At one sky instant, this lens compares your natal Sun with moving Mars and Moon for conjunctions, sextiles, squares, trines and oppositions, moving Jupiter for conjunction, and moving Saturn for conjunction and opposition. All contacts use a 1° window.';
     open(snapshot);
     status.hidden = false;
     if (!chart.birthTimeKnown) {
@@ -235,7 +245,11 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
         return;
       }
       const jupiter = verifiedJupiterContact(response.jupiterSun, birth, chart, instantUtc);
-      const choices = { ...contacts, Jupiter: jupiter && { ...jupiter, phase: verifiedJupiterPhase(response.jupiterPhase, jupiter.evidence), reflection: response.jupiterReflection } };
+      const choices = {
+        ...contacts,
+        Jupiter: jupiter && { ...jupiter, phase: verifiedJupiterPhase(response.jupiterPhase, jupiter.evidence), reflection: response.jupiterReflection },
+        Saturn: verifiedSaturnContact(response.saturnSun, birth, chart, instantUtc),
+      };
       const first = Object.keys(choices).find(body => choices[body]);
       if (!first) {
         status.textContent = timestamp + '. No close contact in this snapshot.';
@@ -243,7 +257,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
       }
       for (const option of choice.options) {
         const contact = choices[option.value];
-        if (option.value === 'Jupiter') option.hidden = !contact;
+        if (option.value === 'Jupiter' || option.value === 'Saturn') option.hidden = !contact;
         option.disabled = !contact;
         option.textContent = contact
           ? option.value + ' ' + contact.evidence.status + ' natal Sun'

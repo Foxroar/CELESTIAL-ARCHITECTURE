@@ -1040,6 +1040,40 @@ try:
     assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
     expect(select).to_have_value('placement-mars')
     assert page.evaluate('JSON.stringify(localStorage)')==storage
+   saturn_option=picker.locator('option[value="Saturn"]')
+   expect(saturn_option).to_have_js_property('hidden',True)
+   for instant,aspect,lon,orb in [
+     (datetime(2000,11,3,1,tzinfo=timezone.utc),'conjunction',58.80345056983231,'0.985234°'),
+     (datetime(2014,12,4,12,tzinfo=timezone.utc),'opposition',237.8381971230806,'0.019981°')]:
+    page.clock.set_fixed_time(instant)
+    before=len(snapshot_requests)
+    if w==834: snapshot.press('Enter')
+    else: snapshot.tap()
+    expect(saturn_option).to_have_js_property('hidden',False)
+    if aspect=='conjunction':
+     expect(picker).to_have_value('Moon')
+     expect(personal.locator('#sky-lens-measurements')).to_contain_text('Motion phase')
+     if w==834: picker.press('ArrowDown')
+     else: picker.select_option('Saturn')
+    expect(picker).to_have_value('Saturn')
+    expect(personal.get_by_role('button',name='Saturn '+aspect+' Sun')).to_be_visible()
+    expect(personal.locator('#sky-lens-positions')).to_contain_text(f'{lon:.6f}°')
+    expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
+    expect(personal.locator('#sky-lens-measurements')).not_to_contain_text('Motion phase')
+    expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
+    expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+    expect(together).to_be_hidden()
+    line=personal.locator('#sky-lens-contact')
+    angle=math.radians(lon)
+    assert abs(float(line.get_attribute('x2'))-(300+244*math.sin(angle)))<.0001
+    assert abs(float(line.get_attribute('y2'))-(300-244*math.cos(angle)))<.0001
+    assert len(snapshot_requests)==before+1
+    if w==834: page.keyboard.press('Escape')
+    else: personal.get_by_role('button',name='Close Sky Lens').tap()
+    expect(snapshot).to_be_focused()
+    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
+    expect(select).to_have_value('placement-mars')
+    assert page.evaluate('JSON.stringify(localStorage)')==storage
    # A separately verified Jupiter contact can coexist with Moon or qualify on its own.
    jupiter_option=page.locator("#sky-lens-choice").locator('option[value="Jupiter"]')
    expect(jupiter_option).to_have_js_property('hidden',True)
