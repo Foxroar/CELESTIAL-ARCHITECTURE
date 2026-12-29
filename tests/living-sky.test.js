@@ -1,7 +1,7 @@
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { jupiterConjunction, majorContact } from '../public/transit-aspects.js';
 import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts } from '../public/sky-lens.js';
-import { citePairedReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
+import { citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
 import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
@@ -615,6 +615,8 @@ test('Jupiter conjunction is measured separately against the same fixed Sun', as
   assert.ok(Math.abs(evidence.moving.longitude - 57.71746746829021) < 1e-12);
   assert.ok(Math.abs(evidence.orb - 0.10074912007537051) < 1e-12);
   assert.equal(evidence.separation, evidence.orb);
+  assert.deepEqual(response.jupiterReflection, { version: 'jupiter-sun-conjunction-taurus-10/1', evidence });
+  assert.match(readJupiterReflection(response.jupiterReflection, evidence).passage, /visit once/);
   assert.deepEqual(Object.keys(response.majorContacts), ['version', 'Mars', 'Moon']);
   assert.equal(response.temporalPhases.Jupiter, undefined);
   assert.equal(response.aspectReflections.Jupiter, undefined);
@@ -667,4 +669,43 @@ test('Jupiter evidence is bound to the active exact chart, UTC instant and measu
       assert.equal(snapshot.jupiterSun, undefined);
     }
   }
+});
+
+test('each qualifying Jupiter chart has its own citation and other contexts retain geometry only', async () => {
+  const instant = '2000-06-19T16:00:00.000Z';
+  const first = await personalSnapshot(birth, instant);
+  const secondBirth = { ...birth, date:'1997-05-18' };
+  const second = await personalSnapshot(secondBirth, instant);
+  const { evidence } = verifiedJupiterContact(second.jupiterSun, secondBirth, calculateNatalChart(secondBirth), instant);
+  // Independent Astronomy Engine geocentric Sun and Jupiter calls, in degrees.
+  assert.ok(Math.abs(evidence.fixed.longitude - 57.5825710644819) < 1e-12);
+  assert.ok(Math.abs(evidence.orb - 0.13489640380831247) < 1e-12);
+  assert.deepEqual(second.jupiterReflection.evidence, evidence);
+  assert.match(readJupiterReflection(second.jupiterReflection, evidence).question, /see firsthand/);
+  const later = await personalSnapshot(birth, '2000-06-19T12:00:00.000Z');
+  for (const candidate of [undefined, first.jupiterReflection, later.jupiterReflection,
+    { ...second.jupiterReflection, version: 'wrong' }]) {
+    assert.equal(readJupiterReflection(candidate, evidence), null);
+  }
+  for (const altered of [
+    { ...evidence, orb: Number(evidence.orb.toFixed(6)) },
+    { ...evidence, moving: { ...evidence.moving, body:'Moon' } },
+    { ...evidence, source: { ...evidence.source, natalUtc:first.jupiterSun.evidence.source.natalUtc } },
+    { ...evidence, fixed: { ...evidence.fixed, house:4 } },
+    { ...evidence, fixed: { ...evidence.fixed, sign:'Gemini' } },
+    { ...evidence, fixed:evidence.moving, moving:evidence.fixed },
+  ]) assert.equal(readJupiterReflection({ ...second.jupiterReflection, evidence:altered }, evidence), null);
+
+  const elsewhere = { ...birth, coordinates: { latitude:0, longitude:180 } };
+  for (const input of [elsewhere, { ...birth, coordinates:undefined }]) {
+    const result = await personalSnapshot(input, instant);
+    const contact = verifiedJupiterContact(result.jupiterSun, input, calculateNatalChart(input), instant);
+    assert.ok(contact);
+    assert.equal(result.jupiterReflection, undefined);
+    assert.equal(readJupiterReflection({ ...second.jupiterReflection, evidence:contact.evidence }, contact.evidence), null);
+  }
+  for (const input of [{ ...birth, time:null }, { ...birth, timePrecision:'approximate' }]) {
+    assert.equal((await personalSnapshot(input, instant)).jupiterReflection, undefined);
+  }
+  assert.equal((await personalSnapshot()).jupiterReflection, undefined);
 });

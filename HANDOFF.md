@@ -1,3 +1,17 @@
+# Living Sky · A Wider Horizon
+
+Review branch `review/a-wider-horizon` starts at merged #94, `ae602504c46622d2b79d856d09fe61351272d7a3`, tree-identical to tested `bd9905d963a541303aec67729cdce8ba324b4edb`. Recovery checkpoint `7f37aebcd8e0df01b07b4e24830a9b506ca3aac9`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8168599015)
+
+One individual passage and optional question use a separate versioned citation for the selected moving Jupiter conjunction to a verified tropical Taurus Sun in Whole Sign house 10. The existing Jupiter geometry record still renders when the editorial citation fails validation.
+
+Both fictional births are at noon UTC and 0°/0° on May 18. At sky instant 2000-06-19 16:00 UTC, the independent Astronomy Engine Jupiter longitude is 57.71746746829021°. The 1996 Sun is at 57.81821658836558°, with a 0.10074912007537051° conjunction orb. The 1997 Sun is at 57.5825710644819°, with a 0.13489640380831247° conjunction orb. Each response cites its own exact evidence.
+
+**Editorial specimen.** “You might visit once and see what the work asks of people before you decide how much of yourself to give.”
+
+The draft PR records exact-head CI and matching ZIPs. Physical iPad Safari remains pending. Git deployment is disabled for the review branch.
+
+---
+
 # Living Sky · Longer Rhythms: first Jupiter contact
 
 Review branch `review/living-sky-jupiter` starts at merged #93, `a6c9c67e5c1c5970863c612ca752786ea166b64d`, tree-identical to tested `d98cfd1dee822b41fc22f45d4cf488b7fd6f0fd7`. Recovery checkpoint `0fe4e2c0621ac241233506a11763f2a95c89ff76`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8168276087)

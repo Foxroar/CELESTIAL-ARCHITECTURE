@@ -1,4 +1,4 @@
-import { majorContact, transitLimit, transitTargets } from './transit-aspects.js';
+import { jupiterConjunction, majorContact, transitLimit, transitTargets } from './transit-aspects.js';
 
 export const reflectionVersion = 'mars-sun-square/1';
 
@@ -129,4 +129,27 @@ export function readPairedReflection(citation, contacts) {
   if (!expected || JSON.stringify(citation) !== JSON.stringify(expected)) return null;
   const { passage, question } = pairedReadings[expected.version];
   return { passage, question };
+}
+
+const jupiterReflectionVersion = 'jupiter-sun-conjunction-taurus-10/1';
+
+export function citeJupiterReflection(evidence) {
+  const { fixed, moving, source } = evidence ?? {};
+  if (moving?.body !== 'Jupiter' || moving.layer !== 'transit' ||
+      fixed?.body !== 'Sun' || fixed.layer !== 'natal' || fixed.factId !== 'placement-sun' ||
+      fixed.sign !== 'Taurus' || fixed.house !== 10 || !source?.coordinates ||
+      source.zodiac !== 'Tropical' || source.frame !== 'Geocentric' || source.houseSystem !== 'Whole Sign') return null;
+  const geometry = jupiterConjunction(moving.longitude, fixed.longitude);
+  if (!geometry || !Object.entries(geometry).every(([key, value]) => evidence[key] === value)) return null;
+  return { version: jupiterReflectionVersion, evidence };
+}
+
+// The caller supplies Jupiter evidence already verified against the active chart and snapshot.
+export function readJupiterReflection(citation, evidence) {
+  if (!citation || citation.version !== jupiterReflectionVersion ||
+      !citeJupiterReflection(evidence) || JSON.stringify(citation.evidence) !== JSON.stringify(evidence)) return null;
+  return {
+    passage: 'Picture closing up a repair workshop you’ve helped run for years. A librarian asks if you’d ever help set up a tool-lending shelf. As a symbolic lens, Jupiter’s conjunction with your tenth-house Taurus Sun makes room to imagine where else your steady care could matter. You might visit once and see what the work asks of people before you decide how much of yourself to give.',
+    question: 'What would you want to see firsthand before making room for a new responsibility?',
+  };
 }

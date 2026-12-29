@@ -1,7 +1,7 @@
 import { verifiedTemporalPhase } from './transit-phase.js';
 import { aspectEvidence, jupiterConjunction, jupiterConjunctionVersion, majorContact, majorContactsVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
-import { hasMeasuredSquareGeometry, personalSquaresVersion, readPairedReflection, readPersonalReflection } from './living-sky-reflection.js';
+import { hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
 
 function matchesSnapshot(evidence, birth, chart, instantUtc, body) {
@@ -152,9 +152,11 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     const { evidence } = contact;
     const body = evidence.moving.body;
     render(evidence, body === 'Jupiter' ? undefined : verifiedTemporalPhase(temporalPhases?.[body], evidence));
-    const reading = readPersonalReflection(contact.reflection, evidence);
+    const reading = body === 'Jupiter'
+      ? readJupiterReflection(contact.reflection, evidence)
+      : readPersonalReflection(contact.reflection, evidence);
     reflection.hidden = !reading;
-    find('understand').textContent = 'Symbolic interpretation';
+    find('understand').textContent = body === 'Jupiter' ? 'A wider horizon' : 'Symbolic interpretation';
     find('interpretation').textContent = reading?.passage ?? '';
     find('question').textContent = reading?.question ?? '';
     status.textContent = timestamp;
@@ -232,7 +234,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
         return;
       }
       const jupiter = verifiedJupiterContact(response.jupiterSun, birth, chart, instantUtc);
-      const choices = { ...contacts, Jupiter: jupiter };
+      const choices = { ...contacts, Jupiter: jupiter && { ...jupiter, reflection: response.jupiterReflection } };
       const first = Object.keys(choices).find(body => choices[body]);
       if (!first) {
         status.textContent = timestamp + '. No close contact in this snapshot.';
