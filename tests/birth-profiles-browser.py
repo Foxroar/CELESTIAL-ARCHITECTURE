@@ -1057,7 +1057,8 @@ try:
     expect(personal.get_by_role('button',name='Jupiter conjunction Sun')).to_be_visible()
     expect(personal.locator('#sky-lens-positions')).to_contain_text(lon)
     expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
-    expect(personal.locator('#sky-lens-measurements')).not_to_contain_text('Motion phase')
+    expect(personal.locator('#sky-lens-measurements')).to_contain_text('Approaching exact')
+    expect(personal.get_by_text('Measured orbs · six-hour intervals')).to_be_visible()
     expect(personal.get_by_role('heading',name='A wider horizon')).to_be_visible()
     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('tool-lending shelf')
     expect(personal.locator('#sky-lens-question')).to_contain_text('see firsthand')
@@ -1078,6 +1079,21 @@ try:
     expect(select).to_have_value('placement-mars')
     assert page.evaluate('JSON.stringify(localStorage)')==storage
    if w==834:
+    for failure in ['missing','wrong verdict']:
+     def damaged_jupiter_phase(route):
+      result=route.fetch()
+      data=result.json()
+      if failure=='missing': del data['jupiterPhase']
+      else: data['jupiterPhase']['verdict']='separating'
+      route.fulfill(response=result,json=data)
+     page.route('**/api/living-sky',damaged_jupiter_phase)
+     snapshot.tap()
+     expect(picker).to_have_value('Jupiter')
+     expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.137305°')
+     expect(personal.locator('#sky-lens-measurements')).not_to_contain_text('Motion phase')
+     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('tool-lending shelf')
+     page.keyboard.press('Escape')
+     page.unroute('**/api/living-sky',damaged_jupiter_phase)
     # Keep the verified geometry and supply a citation for a different sky instant.
     stale=page.request.post(origin+'api/living-sky',data=snapshot_requests[-1]).json()['jupiterReflection']
     def stale_jupiter_reading(route):
