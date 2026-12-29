@@ -1110,9 +1110,6 @@ test('three measured first-house returns select only their own sign-specific pas
     stale.evidence.moving.instantUtc = evidence.source.natalUtc;
     assert.equal(readLunarReturnReflection(stale, evidence), null);
     citations.push(citation);
-    const opposite = await personalSnapshot({ ...profile, coordinates:{latitude:0,longitude:180} }, instant);
-    assert.equal(opposite.lunarReturn.evidence.fixed.house, 7);
-    assert.equal(opposite.lunarReturnReflection, undefined);
   }
   for (const citation of citations) {
     for (const other of citations.filter(item => item !== citation)) {
@@ -1154,5 +1151,64 @@ test('crossed lunar contexts require the measured Moon, rising sign and matching
     const altered = structuredClone(citation);
     altered.evidence.moving.instantUtc = evidence.source.natalUtc;
     assert.equal(readLunarReturnReflection(altered, evidence), null);
+  }
+});
+
+test('all sixteen pilot readings require their own verified lunar-return citation', async () => {
+  // Independent EclipticGeoMoon and eastern-horizon brackets are recorded in HANDOFF.
+  const rows = [
+    ['Aries','1995-01-07','2001-01-29T12:00',3.6830727917447126,3.778213417096888,0.0951406253521756,
+      [17,285,197,105], ['read one line','first bag','taking the hill','sound crew']],
+    ['Taurus','1996-01-27','2000-01-15T13:00',37.20016370673321,37.15437703826099,0.04578666847220347,
+      [38,303,218,123], ['finding a seat','unpacking in a new place','cook the same supper','key to a community hall']],
+    ['Gemini','1995-03-08','2001-01-07T00:00',67.42665532165103,67.28972829054032,0.1369270311107016,
+      [76,344,256,164], ['second sentence','two versions','By Saturday','deadline has really moved']],
+    ['Cancer','1995-04-07','2001-01-09T04:00',99.10851356579337,99.2969604437368,0.18844687794342008,
+      [104,16,284,196], ['whose kitchen','leave the cups','hard anniversary','first shift']],
+  ];
+  const citations = [];
+  for (const [sign,date,time,natal,moving,orb,brackets,scenes] of rows) {
+    for (const [index,house] of [1,4,7,10].entries()) {
+      const longitude = [0,-90,180,90][index];
+      const profile = { ...birth,date,coordinates:{ latitude:0,longitude } };
+      const instant = time + ':00.000Z';
+      const chart = calculateNatalChart(profile);
+      const asc = chart.facts.find(fact => fact.id === 'ascendant').longitude;
+      assert.ok(asc > brackets[index] && asc < brackets[index] + 1);
+      const snapshot = await personalSnapshot(profile,instant);
+      const { evidence } = verifiedLunarReturn(snapshot.lunarReturn,profile,chart,instant,snapshot.moonSquareSun.evidence.moving.longitude);
+      assert.deepEqual([evidence.fixed.sign,evidence.fixed.house,evidence.source.houseSystem], [sign,house,'Whole Sign']);
+      for (const [actual,expected] of [[evidence.fixed.longitude,natal],[evidence.moving.longitude,moving],[evidence.orb,orb]]) {
+        assert.ok(Math.abs(actual - expected) < 1e-12);
+      }
+      const citation = snapshot.lunarReturnReflection;
+      assert.equal(citation.version, 'moon-conjunction-natal-moon-' + sign.toLowerCase() + '-' + house + '/1');
+      assert.deepEqual(citation.evidence,evidence);
+      const reading = readLunarReturnReflection(citation,evidence);
+      assert.ok(reading.passage.includes(scenes[index]));
+      assert.match(reading.question,/\?$/);
+      assert.equal(readLunarReturnReflection(undefined,evidence),null);
+      const tampered = structuredClone(citation);
+      tampered.evidence.source.coordinates.longitude += 1;
+      assert.equal(readLunarReturnReflection(tampered,evidence),null);
+      for (const other of citations) {
+        assert.equal(readLunarReturnReflection(other,evidence),null);
+        assert.equal(readLunarReturnReflection(citation,other.evidence),null);
+      }
+      citations.push(citation);
+    }
+  }
+  assert.equal(citations.length,16);
+
+  for (const [profile,instant,sign] of [
+    [{ ...birth,date:'1995-01-07',coordinates:{ latitude:0,longitude:45 } },'2001-01-29T12:00:00.000Z','Aries'],
+    [{ ...birth,date:'1995-05-07' },'2001-01-11T07:00:00.000Z','Leo'],
+  ]) {
+    const outside = await personalSnapshot(profile,instant);
+    const { evidence } = verifiedLunarReturn(outside.lunarReturn,profile,calculateNatalChart(profile),instant,
+      outside.moonSquareSun.evidence.moving.longitude);
+    assert.equal(evidence.fixed.sign,sign);
+    assert.equal(outside.lunarReturnReflection,undefined);
+    assert.equal(readLunarReturnReflection(citations[0],evidence),null);
   }
 });

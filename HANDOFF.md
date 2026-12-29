@@ -1,3 +1,33 @@
+# Sky Mirror · The Complete Four Corners
+
+Base: merged #105 `f8db410495ab2b9f5aabbd069554dbea5e379aab`, tree-identical to `ceb5d0d89cd7b79bb7310c2adad06064c2bc34a6`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8202950270)
+
+## Fixture matrix
+
+Every fictional birth is at noon UTC, latitude 0°. Longitude by house: 1 at 0°, 4 at 90° W, 7 at 180°, 10 at 90° E. Direct Astronomy Engine 2.1.19 calls supply the lunar longitudes. For each observer, rotate ecliptic-of-date unit vectors through Rotation_ECT_EQD and Rotation_EQD_HOR and find adjacent degrees where unrefracted altitude goes from positive to negative at eastern azimuth. The four horizon brackets per row are in house order 1/4/7/10.
+
+| Moon | Date of birth | Sky UTC | Natal Moon | Moving Moon | Orb | Eastern brackets |
+|---|---|---|---:|---:|---:|---|
+| Aries | 1995-01-07 | 2001-01-29 12:00 | 3.6830727917447126° | 3.778213417096888° | 0.0951406253521756° | 17–18°, 285–286°, 197–198°, 105–106° |
+| Taurus | 1996-01-27 | 2000-01-15 13:00 | 37.20016370673321° | 37.15437703826099° | 0.04578666847220347° | 38–39°, 303–304°, 218–219°, 123–124° |
+| Gemini | 1995-03-08 | 2001-01-07 00:00 | 67.42665532165103° | 67.28972829054032° | 0.1369270311107016° | 76–77°, 344–345°, 256–257°, 164–165° |
+| Cancer | 1995-04-07 | 2001-01-09 04:00 | 99.10851356579337° | 99.2969604437368° | 0.18844687794342008° | 104–105°, 16–17°, 284–285°, 196–197° |
+
+Checkpoint test plan: verify all 16 real snapshots and exact citations, compare same-sign and same-house entries, reject mismatches and preserve teaching outside the pilot. Exercise representative keyboard and touch journeys in full three-viewport CI. Add only Aries 7/10, Gemini 4/7/10 and Cancer 4/7. Keep deployment disabled.
+
+Early pushed recovery checkpoint `42a75d7efbeba5a1a8573e19719012ed7be18c42`. Tested editorial increment `fd0583f`. The table below describes what each return invites the reader to reconsider. Bold cells are new.
+
+| Moon | 1 · Entering a situation | 4 · Home and belonging | 7 · Reciprocity | 10 · Public responsibility |
+|---|---|---|---|---|
+| Aries | Ask to read a line at rehearsal | Name the need behind moving the first bag | **Offer a route and leave space for a walking partner’s wish** | **Give a clear first signal so a sound crew can act** |
+| Taurus | Find a seat and choose a pace | Unpack a quilt that feels like home | Revisit how two people share the cooking | Choose which promise to carry as hall keyholder |
+| Gemini | Try a more accurate answer aloud | **Make room at home for two versions of a family story** | **Clarify what “soon” means before both people plan around it** | **Give the team words for what is settled and what is open** |
+| Cancer | Share the story behind a dish on your own terms | **Notice inherited care at the sink and give yourself some of it** | **Ask what support someone wants this year before making plans** | Turn a first-shift memory into a welcome others can give |
+
+Scope ends at these 16 cells. Other verified sign and house contexts retain the general teaching path. All 47 focused tests passed. The draft PR records exact-head CI and matching archives. Physical iPad Safari remains pending.
+
+---
+
 # Sky Mirror · Weaving the Context
 
 From merged #104 at `c85e7124cc82db59b333b28ad248947641c8d1c6`, tree-identical to tested `99882dc185f836c8fc623e9b6fd675879364d10e`. Early pushed checkpoint `bc055d8422f09ae4dcbef925e4b60a66bfdbe732`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8195275140)

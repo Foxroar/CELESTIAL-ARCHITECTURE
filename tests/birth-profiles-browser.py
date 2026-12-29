@@ -1506,6 +1506,34 @@ try:
    assert len(snapshot_requests)==before+1
    personal.get_by_role('button',name='Close Sky Lens').tap()
    expect(snapshot).to_be_focused()
+   date,instant,place,placement,orb,excerpt={
+    390:('1995-01-07',datetime(2001,1,29,12,tzinfo=timezone.utc),'Synthetic east','Aries · Whole Sign house 7','0.095141°','taking the hill'),
+    834:('1995-03-08',datetime(2001,1,7,0,tzinfo=timezone.utc),'Synthetic quarter','Gemini · Whole Sign house 10','0.136927°','deadline has really moved'),
+    1194:('1995-04-07',datetime(2001,1,9,4,tzinfo=timezone.utc),'Synthetic west','Cancer · Whole Sign house 4','0.188447°','leave the cups')
+   }[w]
+   page.clock.set_fixed_time(instant)
+   confirm_snapshot_profile(date,place)
+   select.select_option('placement-mars')
+   snapshot.scroll_into_view_if_needed()
+   classic=[page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]
+   before=len(snapshot_requests)
+   if w==834: snapshot.press('Enter')
+   else: snapshot.tap()
+   selected=overview.get_by_role('button',name='Moon conjunction natal Moon Orb '+orb)
+   if w==834: selected.press('Enter')
+   else: selected.tap()
+   expect(selected).to_have_attribute('aria-pressed','true')
+   expect(overview.locator('button[aria-pressed="true"]')).to_have_count(1)
+   expect(personal.locator('#sky-lens-positions')).to_contain_text(placement)
+   expect(personal.locator('#sky-lens-interpretation')).to_contain_text(excerpt)
+   expect(personal.locator('#sky-lens-question')).to_contain_text('?')
+   expect(personal.locator('#sky-lens-teaching')).to_be_hidden()
+   assert len(snapshot_requests)==before+1
+   if w==834: page.keyboard.press('Escape')
+   else: personal.get_by_role('button',name='Close Sky Lens').tap()
+   expect(snapshot).to_be_focused()
+   expect(select).to_have_value('placement-mars')
+   assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).not_to_contain_text('personal snapshot')
    assert not errors,errors
