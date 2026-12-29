@@ -1,3 +1,13 @@
+# Living Sky · A Reflection to Keep
+
+Starts from merged #108 at `7c8e92fab85cf4d8982b95031cf76896f9949d13`, tree-identical to reviewed `32533865411b350acbc0d07bc7461a78f62e332d`. Early recovery checkpoint `cd7b01c3d3bfb7956b74ae86275217669bef19f5`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8203588627)
+
+One explicit action saves the selected verified personal contact as a standalone HTML document. It includes the frozen sky instant, selected measurements and available verified motion, calculation provenance, and the existing cited passage and question or labeled general teaching. It omits the natal timestamp and raw profile data. The document uses escaped text and inline print styling. It contains no executable code or remote dependencies. The filename is generic.
+
+The tests use the measured Mars–Sun square and a single snapshot that has both a Taurus lunar return and a separate Moon–Sun square. They check the exact passage, the distinction between personalized and general symbolism, local download, no requests or storage writes, and a standalone print test. All 51 focused tests passed. Git deployment is disabled. Physical iPad Safari remains pending.
+
+---
+
 # Living Footnotes · Trace the Natal Anchor
 
 Starts from merged #107 at `3413f7cff565d5514fc4564e436d156842696cfb`, tree-identical to reviewed `2378e38d78634e5e1bc13602c9296a96791d86f9`. Early pushed recovery checkpoint `53e0e6af3acbf3e62eccb9fe0b8d709462e0e05e`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8203369974)

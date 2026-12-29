@@ -1,3 +1,4 @@
+import { serializeSkyReflection } from '../public/sky-reflection-export.js';
 import oneSky from '../public/one-sky-sample.js';
 import { verifiedJupiterPhase, jupiterVerdict } from '../public/jupiter-phase.js';
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
@@ -1276,4 +1277,23 @@ test('a trace anchor follows the fixed natal fact in the selected Sun contact or
     assert.equal(verifiedNatalAnchor(evidence, other, calculateNatalChart(other), lunarInstant), null);
     assert.equal(verifiedNatalAnchor(evidence, lunarBirth, { ...chart, facts: [] }, lunarInstant), null);
   }
+});
+
+test('the printable document projects only selected evidence and escapes reflected text', async () => {
+  const result = await personalSnapshot(lunarBirth, lunarInstant);
+  const evidence = verifiedLunarReturn(result.lunarReturn, lunarBirth, calculateNatalChart(lunarBirth),
+    lunarInstant, result.moonSquareSun.evidence.moving.longitude).evidence;
+  const reading = readLunarReturnReflection(result.lunarReturnReflection, evidence);
+  const decorated = { ...evidence, profileName: 'Private identity', token: 'private-session',
+    source: { ...evidence.source, coordinates: { latitude: 40.718, longitude: -99.242 } } };
+  const html = serializeSkyReflection(decorated, { reading });
+  for (const expected of ['2000-01-15 13:00:00 UTC', '37.200164° · Taurus · Whole Sign house 1',
+    '37.154377°', '0.045787°', 'Tropical · Geocentric · Astronomy Engine 2.1.19',
+    reading.passage, reading.question]) assert.ok(html.includes(expected));
+  for (const absent of ['<script', 'https://', 'Private identity', 'private-session', 'coordinates', '40.718',
+    '1996-01-27', 'Motion phase', 'Two currents', 'One Sky, Different Lives']) assert.ok(!html.includes(absent));
+  const fallback = serializeSkyReflection(evidence, { teaching: '<script> & " <img src=x onerror=y>' });
+  assert.ok(fallback.includes('General symbolism'));
+  assert.ok(fallback.includes('&lt;script&gt; &amp; &quot; &lt;img src=x onerror=y&gt;'));
+  assert.ok(!fallback.includes('<script') && !fallback.includes('<img') && !fallback.includes('Symbolic reflection'));
 });

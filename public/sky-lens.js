@@ -5,6 +5,7 @@ import { projectLongitude } from './chronosphere.js';
 import { generalLunarReturnNote, readLunarReturnReflection, hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection, readSaturnReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
 import oneSky from './one-sky-sample.js';
+import { downloadSkyReflection } from './sky-reflection-export.js';
 import { teachingNote } from './sky-lens-teaching.js';
 
 function matchesSnapshot(evidence, birth, chart, instantUtc, body, target = 'Sun') {
@@ -144,7 +145,30 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
   const comparison = find('comparison'), comparisonFacts = find('comparison-facts'), comparisonContexts = find('comparison-contexts');
   const phaseLabels = { applying: 'Approaching exact', separating: 'Moving away', indeterminate: 'Indeterminate' };
   const positions = find('positions'), measurements = find('measurements');
-  const trace = find('trace-anchor');
+  const trace = find('trace-anchor'), save = find('save-reflection');
+
+  function personalSnapshotIsOpen(current) {
+    return dialog.open && opener === snapshot && profile === current && openingUrl === win.location.href;
+  }
+
+  function clearSave() {
+    save.hidden = true;
+    save.onclick = null;
+  }
+
+  function offerSave(evidence, interpretation, current, instantUtc) {
+    clearSave();
+    const anchor = () => verifiedNatalAnchor(evidence, current.birth, current.chart, instantUtc);
+    if (!anchor()) return;
+    save.hidden = false;
+    save.onclick = () => {
+      if (!personalSnapshotIsOpen(current) || !anchor()) {
+        clearSave();
+        return;
+      }
+      downloadSkyReflection(dialog.ownerDocument, evidence, interpretation);
+    };
+  }
 
   function clearTrace() {
     trace.hidden = true;
@@ -160,8 +184,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
     trace.textContent = 'Trace natal ' + evidence.fixed.body + ' in your chart';
     trace.hidden = false;
     trace.onclick = () => {
-      if (!dialog.open || opener !== snapshot || profile !== current || openingUrl !== win.location.href ||
-          target() !== id || !canTraceNatalAnchor(id)) {
+      if (!personalSnapshotIsOpen(current) || target() !== id || !canTraceNatalAnchor(id)) {
         clearTrace();
         return;
       }
@@ -286,7 +309,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
     const { evidence } = contact;
     const body = evidence.moving.body;
     const sunContact = evidence.fixed.body === 'Sun';
-    render(evidence, !sunContact || body === 'Jupiter' ? contact.phase : verifiedTemporalPhase(temporalPhases?.[body], evidence));
+    const temporal = !sunContact || body === 'Jupiter' ? contact.phase : verifiedTemporalPhase(temporalPhases?.[body], evidence);
+    render(evidence, temporal);
     const readers = { Jupiter: readJupiterReflection, Saturn: readSaturnReflection };
     const read = sunContact ? (readers[body] ?? readPersonalReflection) : readLunarReturnReflection;
     const reading = read(contact.reflection, evidence);
@@ -294,7 +318,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
     find('understand').textContent = body === 'Jupiter' ? 'A wider horizon' : 'Symbolic interpretation';
     find('interpretation').textContent = reading?.passage ?? '';
     find('question').textContent = reading?.question ?? '';
-    showTeaching(reading ? null : (sunContact ? teachingNote(contact) : generalLunarReturnNote));
+    const teaching = reading ? null : (sunContact ? teachingNote(contact) : generalLunarReturnNote);
+    showTeaching(teaching);
     find('teaching-target').textContent = evidence.fixed.body;
     status.textContent = timestamp;
     if (!reading) {
@@ -302,6 +327,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
         ? '. Personal interpretation not yet available for this context.'
         : '. No reviewed personal interpretation for this contact in this natal context.';
     }
+    return { reading, teaching, motion: temporal && phaseLabels[temporal.verdict] };
   }
 
   function showOverview(choices, timestamp, temporalPhases, current, instantUtc) {
@@ -310,7 +336,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
     const choose = contact => {
       const selectedKey = contactKey(contact);
       for (const [key, button] of buttons) button.setAttribute('aria-pressed', String(key === selectedKey));
-      showPersonalContact(contact, timestamp, temporalPhases);
+      const interpretation = showPersonalContact(contact, timestamp, temporalPhases);
+      offerSave(contact.evidence, interpretation, current, instantUtc);
       offerTrace(contact.evidence, current, instantUtc);
     };
     for (const [group, bodies] of groups) {
@@ -350,6 +377,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
     cancel();
     clearComparison();
     clearTrace();
+    clearSave();
     traced = false;
     opener = button;
     openingUrl = win.location.href;
@@ -446,6 +474,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
     cancel();
     clearComparison();
     clearTrace();
+    clearSave();
     if (traced || openingUrl !== win.location.href || opener.closest('[hidden]')) return;
     opener.focus({ preventScroll: true });
     viewport.scrollTop = scrollTop;
@@ -454,6 +483,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
   return {
     setProfile(birth, chart) {
       clearTrace();
+      clearSave();
       cancel();
       if (opener === snapshot && dialog.open) dialog.close();
       profile = birth ? { birth, chart } : null;
