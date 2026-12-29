@@ -1,7 +1,7 @@
 import { verifiedJupiterPhase, jupiterVerdict } from '../public/jupiter-phase.js';
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
-import { jupiterConjunction, majorContact, saturnSunGeometry } from '../public/transit-aspects.js';
-import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts, verifiedSaturnContact } from '../public/sky-lens.js';
+import { conjunctionGeometry, jupiterConjunction, majorContact, saturnSunGeometry } from '../public/transit-aspects.js';
+import { verifiedContacts, verifiedJupiterContact, verifiedLunarReturn, verifiedMajorContacts, verifiedSaturnContact } from '../public/sky-lens.js';
 import { citeSaturnReflection, readSaturnReflection, citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
@@ -929,4 +929,88 @@ test('Saturn citations fail closed for unsupported natal settings, swapped conta
     assert.equal((await personalSnapshot({ ...birth, ...patch }, instant)).saturnReflection, undefined);
   }
   assert.equal((await personalSnapshot()).saturnReflection, undefined);
+});
+
+const lunarBirth = { ...birth, date:'1996-01-27' };
+const lunarInstant = '2000-01-15T13:00:00.000Z';
+
+test('one real snapshot verifies both Moon targets against direct ephemeris references', async () => {
+  const chart = calculateNatalChart(lunarBirth);
+  const response = await personalSnapshot(lunarBirth, lunarInstant);
+  const sun = verifiedMajorContacts(response, lunarBirth, chart, lunarInstant).Moon.evidence;
+  const moon = verifiedLunarReturn(response.lunarReturn, lunarBirth, chart, lunarInstant, sun.moving.longitude).evidence;
+  assert.equal(response.lunarReturn.version, 'moon-conjunction-natal-moon/1');
+  assert.deepEqual(sun.moving, moon.moving);
+  assert.deepEqual(sun.source, moon.source);
+  assert.deepEqual(moon.fixed, {
+    body:'Moon', layer:'natal', factId:'placement-moon',
+    longitude:chart.facts.find(fact => fact.id === 'placement-moon').longitude, sign:'Taurus', house:1,
+  });
+  assert.deepEqual([sun.fixed.body, sun.status, moon.status, moon.targetDegrees, moon.limitDegrees, moon.units],
+    ['Sun', 'square', 'conjunction', 0, 1, 'degrees']);
+  // Direct Astronomy Engine geometric longitude calls and an independent folded arc.
+  for (const [actual, reference] of [[sun.fixed.longitude, 306.83066176060396],
+    [moon.fixed.longitude, 37.20016370673321], [moon.moving.longitude, 37.15437703826099],
+    [sun.orb, 0.3237152776570156], [moon.separation, 0.04578666847220347], [moon.orb, 0.04578666847220347]]) {
+    assert.ok(Math.abs(actual - reference) < 1e-12);
+  }
+  assert.equal(moon.phase, undefined);
+  assert.equal(response.lunarReturn.reflection, undefined);
+  assert.equal(teachingNote({ evidence:moon }), null);
+});
+
+test('the shared conjunction geometry includes the one-degree boundary and wraps through zero', () => {
+  for (const [moving, fixed, orb] of [[55, 55, 0], [36, 37, 1], [38, 37, 1], [359.5, .5, 1], [.25, 359.75, .5]]) {
+    assert.deepEqual(conjunctionGeometry(moving, fixed),
+      { status:'conjunction', targetDegrees:0, limitDegrees:1, units:'degrees', separation:orb, orb });
+  }
+  for (const [moving, fixed] of [[35.999999,37], [38.000001,37], [359.5,.500001], [NaN,37], [360,37], [37,-1]]) {
+    assert.equal(conjunctionGeometry(moving, fixed), null);
+  }
+});
+
+test('lunar return rejects mixed chart, source, geometry or identity and distinguishes a verified miss', async () => {
+  const chart = calculateNatalChart(lunarBirth);
+  const response = await personalSnapshot(lunarBirth, lunarInstant);
+  const longitude = response.moonSquareSun.evidence.moving.longitude;
+  const verify = record => verifiedLunarReturn(record, lunarBirth, chart, lunarInstant, longitude);
+  for (const record of [undefined, null, response.moonSquareSun, { ...response.lunarReturn, version:'future' }]) {
+    assert.equal(verify(record), undefined);
+  }
+  for (const damage of [
+    e => { delete e.source; },
+    e => { e.source.coordinates.longitude = 90; },
+    e => { e.source.natalUtc = lunarInstant; },
+    e => { e.source.ephemeris = 'unknown'; },
+    e => { e.source.houseSystem = 'different'; },
+    e => { e.moving.instantUtc = e.source.natalUtc; },
+    e => { e.moving.body = 'Mars'; },
+    e => { e.moving.layer = 'natal'; },
+    e => { e.moving.longitude += .01; },
+    e => { e.fixed.layer = 'transit'; },
+    e => { e.fixed.factId = 'placement-sun'; },
+    e => { e.fixed.sign = 'Gemini'; },
+    e => { e.fixed.house = 2; },
+    e => { e.fixed.longitude += .01; },
+    e => { e.limitDegrees = 2; },
+    e => { e.separation = 0; },
+    e => { e.orb = 0; },
+    e => { e.units = 'radians'; },
+    e => { e.phase = 'applying'; },
+  ]) {
+    const record = structuredClone(response.lunarReturn);
+    damage(record.evidence);
+    assert.equal(verify(record), undefined);
+  }
+  for (const patch of [{ date:'1996-01-26' }, { time:null }, { timePrecision:'approximate' }]) {
+    const other = { ...lunarBirth, ...patch };
+    assert.equal(verifiedLunarReturn(response.lunarReturn, other, calculateNatalChart(other), lunarInstant, longitude), undefined);
+    if (!patch.date) assert.equal((await personalSnapshot(other, lunarInstant)).lunarReturn, undefined);
+  }
+  const outside = '2000-01-15T10:00:00.000Z';
+  const miss = await personalSnapshot(lunarBirth, outside);
+  assert.equal(miss.lunarReturn, null);
+  const outsideLongitude = miss.moonSquareSun.evidence.moving.longitude;
+  assert.equal(verifiedLunarReturn(miss.lunarReturn, lunarBirth, chart, outside, outsideLongitude), null);
+  assert.equal(verifiedLunarReturn(response.lunarReturn, lunarBirth, chart, outside, outsideLongitude), undefined);
 });

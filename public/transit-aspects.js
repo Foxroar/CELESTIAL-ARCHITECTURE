@@ -33,14 +33,16 @@ export function shortestSeparation(left, right) {
 }
 
 export const jupiterConjunctionVersion = 'jupiter-sun-conjunction/1';
+export const lunarReturnVersion = 'moon-conjunction-natal-moon/1';
 
-export function jupiterConjunction(movingLongitude, fixedLongitude) {
+export function conjunctionGeometry(movingLongitude, fixedLongitude) {
   if (![movingLongitude, fixedLongitude].every(value => Number.isFinite(value) && value >= 0 && value < 360)) return null;
   const separation = shortestSeparation(movingLongitude, fixedLongitude);
   if (separation > transitLimit) return null;
   return { status: 'conjunction', targetDegrees: transitTargets.conjunction,
     limitDegrees: transitLimit, units: 'degrees', separation, orb: separation };
 }
+export { conjunctionGeometry as jupiterConjunction };
 
 export const saturnSunVersion = 'saturn-sun-contact/1';
 

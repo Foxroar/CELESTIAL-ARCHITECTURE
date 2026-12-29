@@ -2,7 +2,7 @@ import { aspectEvidence, majorContact, majorContactsVersion } from '../public/tr
 import { json, readJson } from '../lib/json-request.js';
 import { BirthInputError } from '../lib/natal-chart.js';
 import { citeJupiterReflection, citePairedReflection, citePersonalContact, citeSaturnReflection, personalSquaresVersion } from '../public/living-sky-reflection.js';
-import { measureJupiterConjunction, measureJupiterPhase, measurePersonalSquares, measureSaturnSun, measureTemporalPhase } from '../lib/living-sky.js';
+import { measureJupiterConjunction, measureJupiterPhase, measurePersonalSnapshot, measureSaturnSun, measureTemporalPhase } from '../lib/living-sky.js';
 
 export default async function handler(req, res) {
   const input = await readJson(req, res);
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     return json(res, 400, { message: 'Send confirmed birth details and a valid UTC snapshot instant.' });
   }
   try {
-    const { Mars, Moon } = measurePersonalSquares(birth, instant);
+    const { Mars, Moon, lunarReturn } = measurePersonalSnapshot(birth, instant);
     if (!Mars) return json(res, 200, { evidence: { status: 'uncertain-birth-time' } });
     const majorContacts = { version: majorContactsVersion };
     const aspectReflections = {};
@@ -41,7 +41,7 @@ export default async function handler(req, res) {
     // Keep the original Mars evidence and citation at the top level for existing clients.
     return json(res, 200, {
       version: personalSquaresVersion, ...marsSquareSun, moonSquareSun,
-      majorContacts, aspectReflections, temporalPhases, jupiterSun, saturnSun,
+      majorContacts, aspectReflections, temporalPhases, jupiterSun, saturnSun, lunarReturn,
       ...(saturnReflection && { saturnReflection }),
       ...(jupiterSun && { jupiterPhase: measureJupiterPhase(jupiterSun) }),
       ...(pairedReflection && { pairedReflection }), ...(jupiterReflection && { jupiterReflection }),
