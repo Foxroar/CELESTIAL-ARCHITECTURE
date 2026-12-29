@@ -723,6 +723,16 @@ body.workspace-app {
 #sky-lens h2, #sky-lens h3 { margin: 0; color: var(--gold); }
 #sky-lens h3 small { font: inherit; font-size: .75em; color: var(--muted); }
 #sky-lens button { min-height: 44px; }
+#sky-lens-overview { margin-block: .85rem 1rem; }
+.sky-lens-contact-groups { display: flex; flex-wrap: wrap; gap: .75rem 1rem; }
+.sky-lens-contact-groups > div { flex: 1 1 17rem; min-width: 0; }
+.sky-lens-contact-groups h4 { margin: .5rem 0 .35rem; color: var(--muted); font-size: .85rem; }
+.sky-lens-contact-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .45rem; }
+.sky-lens-contact-buttons button { display: grid; align-content: start; gap: .2rem; min-width: 0; text-align: left; }
+.sky-lens-contact-buttons button small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sky-lens-contact-buttons button[aria-pressed="true"] { border-color: var(--gold); background: #2a302f; }
+.sky-lens-contact-selected { visibility: hidden; color: var(--gold); font-size: .75rem; }
+.sky-lens-contact-buttons button[aria-pressed="true"] .sky-lens-contact-selected { visibility: visible; }
 #sky-lens-relation[aria-pressed="true"] { border-color: var(--gold); color: #ffe2a9; }
 .sky-lens-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
 .sky-lens-layout svg { width: 100%; max-height: 53dvh; }

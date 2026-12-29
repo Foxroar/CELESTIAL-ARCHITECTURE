@@ -841,6 +841,7 @@ try:
    snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
    snapshot.tap()
    expect(page.locator('#sky-lens-status')).to_contain_text('No close contact in this snapshot')
+   expect(page.locator('#sky-lens-overview')).to_be_hidden()
    expect(page.locator('#sky-lens-layout')).to_be_hidden()
    page.get_by_role('button',name='Close Sky Lens').tap()
    def confirm_snapshot_profile(date, place='Synthetic city'):
@@ -877,13 +878,39 @@ try:
    # One measured sky with two real squares on opposite sides of the same natal Sun.
    page.clock.set_fixed_time(datetime(2000,9,12,0,tzinfo=timezone.utc))
    snapshot.tap()
-   picker=personal.get_by_role('combobox',name='Contact')
-   expect(picker).to_have_value('Mars')
+   overview=personal.get_by_role('region',name='Sky at a Glance')
+   faster=overview.get_by_role('group',name='Faster-moving bodies')
+   slower=overview.get_by_role('group',name='Slower-moving bodies')
+   def contact_choice(body):
+    return overview.get_by_role('button',name=re.compile(r'^'+body+r' .* natal Sun Orb '))
+   def choose_contact(body):
+    button=contact_choice(body)
+    if w==834: button.press('Enter')
+    else: button.tap()
+    expect(button).to_have_attribute('aria-pressed','true')
+    expect(overview.locator('button[aria-pressed="true"]')).to_have_count(1)
+   expect(faster.get_by_role('button')).to_have_count(2)
+   expect(slower).to_be_hidden()
+   expect(contact_choice('Mars')).to_have_accessible_name('Mars square natal Sun Orb 0.985269°')
+   expect(contact_choice('Moon')).to_have_accessible_name('Moon square natal Sun Orb 0.871031°')
+   expect(contact_choice('Moon')).to_have_attribute('aria-pressed','false')
+   expect(contact_choice('Mars').get_by_text('Selected')).to_be_visible()
+   if w==834:
+    expect(personal.get_by_role('button',name='Close Sky Lens')).to_be_focused()
+    page.keyboard.press('Tab')
+    expect(contact_choice('Mars')).to_be_focused()
+    page.keyboard.press('Tab')
+    expect(contact_choice('Moon')).to_be_focused()
+   assert overview.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+   assert personal.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+   for button in overview.get_by_role('button').all():
+    assert button.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+   expect(contact_choice('Mars')).to_have_attribute('aria-pressed','true')
    request_count=len(snapshot_requests)
    expect(personal.locator('#sky-lens-positions')).to_contain_text('146.832948°')
    expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.985269°')
    for body,longitude,reading in [('Moon',328.689247531,'a few quiet minutes'),('Mars',146.832947682,'next repair')]:
-    picker.select_option(body)
+    choose_contact(body)
     expect(personal.locator('#sky-lens-moving-label')).to_have_text('Moving '+body)
     expect(personal.get_by_role('button',name=body+' square Sun')).to_be_visible()
     expect(personal.locator('#sky-lens-interpretation')).to_contain_text(reading)
@@ -905,7 +932,7 @@ try:
    if w==834: summary.press('Space')
    else: summary.tap()
    expect(together.locator('#sky-lens-pair-passage')).to_be_hidden()
-   expect(picker).to_have_value('Mars')
+   expect(contact_choice('Mars')).to_have_attribute('aria-pressed','true')
    assert len(snapshot_requests)==request_count
    page.get_by_role('button',name='Close Sky Lens').tap()
    expect(snapshot).to_be_focused()
@@ -917,8 +944,8 @@ try:
    snapshot.tap()
    expect(personal.locator('#sky-lens-interpretation')).to_contain_text('next repair')
    request_count=len(snapshot_requests)
-   picker.press('ArrowDown')
-   expect(picker).to_have_value('Moon')
+   choose_contact('Moon')
+   expect(contact_choice('Moon')).to_have_attribute('aria-pressed','true')
    expect(personal.get_by_role('button',name='Moon sextile Sun')).to_be_visible()
    expect(personal.locator('#sky-lens-positions')).to_contain_text('357.333367°')
    expect(personal.locator('#sky-lens-measurements')).to_contain_text('Orb from sextile (60°)')
@@ -929,7 +956,7 @@ try:
    angle=math.radians(357.3333671525496)
    assert abs(float(line.get_attribute('x2'))-(300+244*math.sin(angle)))<.0001
    assert abs(float(line.get_attribute('y2'))-(300-244*math.cos(angle)))<.0001
-   picker.press('ArrowUp')
+   choose_contact('Mars')
    expect(personal.get_by_role('button',name='Mars square Sun')).to_be_visible()
    expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.463361°')
    expect(personal.locator('#sky-lens-question')).to_contain_text('carry on without you?')
@@ -955,7 +982,7 @@ try:
    # Both new readings at one real instant, using the same selector and evidence card.
    page.clock.set_fixed_time(datetime(2000,4,30,20,tzinfo=timezone.utc))
    snapshot.tap()
-   expect(picker).to_have_value('Mars')
+   expect(contact_choice('Mars')).to_have_attribute('aria-pressed','true')
    request_count=len(snapshot_requests)
    together=personal.locator('#sky-lens-together')
    summary=together.locator('summary')
@@ -974,7 +1001,7 @@ try:
      ('Mars','conjunction',57.910306961,'0.092090°','the wish to finish','what one test'),
      ('Moon','sextile',357.270852743,'0.547364°','company might make the preparation','what kind of presence'),
      ('Mars','conjunction',57.910306961,'0.092090°','the wish to finish','what one test')]:
-    picker.select_option(body)
+    choose_contact(body)
     expect(personal.locator('#sky-lens-moving-label')).to_have_text('Moving '+body)
     button=personal.get_by_role('button',name=body+' '+aspect+' Sun')
     expect(button).to_be_visible()
@@ -998,7 +1025,7 @@ try:
     button.tap()
     expect(personal.locator('#sky-lens-reflection')).to_be_visible()
    expect(combined).to_be_visible()
-   expect(picker).to_have_value('Mars')
+   expect(contact_choice('Mars')).to_have_attribute('aria-pressed','true')
    summary.press('Space')
    expect(combined).to_be_hidden()
    expect(summary).to_be_focused()
@@ -1011,7 +1038,7 @@ try:
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
    expect(select).to_have_value('placement-mars')
    assert page.evaluate('JSON.stringify(localStorage)')==storage
-   # The two new contacts use the individual picker and never appear in Together.
+   # These individual contacts never appear in Together.
    for day,hour,aspect,orb,excerpt,question in [
     (7,17,'trine','0.757130°','setting them out feels almost restful','easy rhythm'),
     (2,16,'opposition','0.554548°','how you’re doing','others have counted on you')]:
@@ -1019,10 +1046,9 @@ try:
     before=len(snapshot_requests)
     if w==834: snapshot.press('Enter')
     else: snapshot.tap()
-    expect(picker).to_have_value('Moon')
-    expect(picker.locator('option[value="Mars"]')).to_have_js_property('disabled',True)
-    picker.press('ArrowUp')
-    expect(picker).to_have_value('Moon')
+    expect(contact_choice('Moon')).to_have_attribute('aria-pressed','true')
+    expect(overview.get_by_role('button')).to_have_count(1)
+    expect(slower).to_be_hidden()
     button=personal.get_by_role('button',name='Moon '+aspect+' Sun')
     expect(button).to_be_visible()
     expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
@@ -1042,8 +1068,7 @@ try:
     assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
     expect(select).to_have_value('placement-mars')
     assert page.evaluate('JSON.stringify(localStorage)')==storage
-   saturn_option=page.locator("#sky-lens-choice").locator('option[value="Saturn"]')
-   expect(saturn_option).to_have_js_property('hidden',True)
+   expect(contact_choice('Saturn')).to_have_count(0)
    for instant,aspect,lon,orb in [
      (datetime(2000,11,3,1,tzinfo=timezone.utc),'conjunction',58.80345056983231,'0.985234°'),
      (datetime(2000,11,15,12,tzinfo=timezone.utc),'conjunction',57.82150392377984,'0.003287°'),
@@ -1052,13 +1077,12 @@ try:
     before=len(snapshot_requests)
     if w==834: snapshot.press('Enter')
     else: snapshot.tap()
-    expect(saturn_option).to_have_js_property('hidden',False)
+    expect(contact_choice('Saturn')).to_be_visible()
     if instant.day==3:
-     expect(picker).to_have_value('Moon')
+     expect(contact_choice('Moon')).to_have_attribute('aria-pressed','true')
      expect(personal.locator('#sky-lens-measurements')).to_contain_text('Motion phase')
-     if w==834: picker.press('ArrowDown')
-     else: picker.select_option('Saturn')
-    expect(picker).to_have_value('Saturn')
+     choose_contact('Saturn')
+    expect(contact_choice('Saturn')).to_have_attribute('aria-pressed','true')
     expect(personal.get_by_role('button',name='Saturn '+aspect+' Sun')).to_be_visible()
     expect(personal.locator('#sky-lens-positions')).to_contain_text(f'{lon:.6f}°')
     expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
@@ -1101,19 +1125,26 @@ try:
      page.keyboard.press('Escape')
      page.unroute('**/api/living-sky',alter_saturn_citation)
    # A separately verified Jupiter contact can coexist with Moon or qualify on its own.
-   jupiter_option=page.locator("#sky-lens-choice").locator('option[value="Jupiter"]')
-   expect(jupiter_option).to_have_js_property('hidden',True)
+   expect(contact_choice('Jupiter')).to_have_count(0)
    for hour,lon,orb in [(16,'57.717467°','0.100749°'),(12,'57.680911°','0.137305°')]:
     page.clock.set_fixed_time(datetime(2000,6,19,hour,tzinfo=timezone.utc))
     before=len(snapshot_requests)
     if w==834: snapshot.press('Enter')
     else: snapshot.tap()
-    expect(picker).to_have_value('Moon' if hour==16 else 'Jupiter')
-    expect(jupiter_option).to_have_js_property('hidden',False)
+    expect(contact_choice('Moon' if hour==16 else 'Jupiter')).to_have_attribute('aria-pressed','true')
+    expect(contact_choice('Jupiter')).to_be_visible()
+    expect(contact_choice('Jupiter')).to_have_accessible_name('Jupiter conjunction natal Sun Orb '+orb)
+    expect(slower).to_be_visible()
+    assert overview.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    assert personal.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     if hour==16:
+     expect(faster).to_be_visible()
+     expect(overview.get_by_role('button')).to_have_count(2)
      expect(personal.locator('#sky-lens-interpretation')).to_contain_text('setting them out feels almost restful')
-     if w==834: picker.press('ArrowDown')
-     else: picker.select_option('Jupiter')
+     choose_contact('Jupiter')
+    else:
+     expect(faster).to_be_hidden()
+     expect(overview.get_by_role('button')).to_have_count(1)
     expect(personal.get_by_role('button',name='Jupiter conjunction Sun')).to_be_visible()
     expect(personal.locator('#sky-lens-positions')).to_contain_text(lon)
     expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
@@ -1129,7 +1160,7 @@ try:
              Math.abs(line.y2.baseVal.value-(300-244*Math.cos(a)))<.0001;
     }""",float(lon[:-1]))
     if hour==16:
-     picker.select_option('Moon')
+     choose_contact('Moon')
      expect(personal.locator('#sky-lens-interpretation')).to_contain_text('setting them out feels almost restful')
     assert len(snapshot_requests)==before+1
     if w==834: page.keyboard.press('Escape')
@@ -1148,7 +1179,7 @@ try:
       route.fulfill(response=result,json=data)
      page.route('**/api/living-sky',damaged_jupiter_phase)
      snapshot.tap()
-     expect(picker).to_have_value('Jupiter')
+     expect(contact_choice('Jupiter')).to_have_attribute('aria-pressed','true')
      expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.137305°')
      expect(personal.locator('#sky-lens-measurements')).not_to_contain_text('Motion phase')
      expect(personal.locator('#sky-lens-interpretation')).to_contain_text('tool-lending shelf')
@@ -1164,11 +1195,11 @@ try:
     page.route('**/api/living-sky',stale_jupiter_reading)
     page.clock.set_fixed_time(datetime(2000,6,19,16,tzinfo=timezone.utc))
     snapshot.tap()
-    expect(picker).to_have_value('Moon')
+    expect(contact_choice('Moon')).to_have_attribute('aria-pressed','true')
     expect(personal.locator('#sky-lens-teaching')).to_be_hidden()
     before=len(snapshot_requests)
-    picker.press('ArrowDown')
-    expect(picker).to_have_value('Jupiter')
+    contact_choice('Jupiter').press('Space')
+    expect(contact_choice('Jupiter')).to_have_attribute('aria-pressed','true')
     expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.100749°')
     expect(personal.locator('#sky-lens-status')).to_contain_text('No reviewed personal interpretation')
     expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
@@ -1179,8 +1210,8 @@ try:
     summary.press('Enter')
     expect(teaching.locator('#sky-lens-teaching-note')).to_be_visible()
     expect(teaching.locator('#sky-lens-teaching-note')).to_contain_text('neighborhood reading group')
-    picker.press('ArrowUp')
-    expect(picker).to_have_value('Moon')
+    choose_contact('Moon')
+    expect(contact_choice('Moon')).to_have_attribute('aria-pressed','true')
     expect(teaching).to_be_hidden()
     expect(teaching.locator('#sky-lens-teaching-note')).to_be_empty()
     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('setting them out feels almost restful')
@@ -1189,14 +1220,38 @@ try:
     page.keyboard.press('Escape')
     expect(snapshot).to_be_focused()
     page.unroute('**/api/living-sky',stale_jupiter_reading)
+    # A rejected slower contact cannot appear in the overview or masquerade as no match.
+    def damaged_jupiter_contact(route):
+     result=route.fetch()
+     data=result.json()
+     if hour==16: data['jupiterSun']['evidence']['orb']+=0.01
+     else: del data['jupiterSun']
+     route.fulfill(response=result,json=data)
+    page.route('**/api/living-sky',damaged_jupiter_contact)
+    for hour in [16,12]:
+     page.clock.set_fixed_time(datetime(2000,6,19,hour,tzinfo=timezone.utc))
+     before=len(snapshot_requests)
+     snapshot.tap()
+     expect(personal.locator('#sky-lens-status')).to_contain_text('could not be verified')
+     expect(personal.locator('#sky-lens-status')).not_to_contain_text('No close contact')
+     expect(contact_choice('Jupiter')).to_have_count(0)
+     if hour==16:
+      expect(overview.get_by_role('button')).to_have_count(1)
+      expect(contact_choice('Moon')).to_have_attribute('aria-pressed','true')
+      expect(personal.locator('#sky-lens-interpretation')).to_contain_text('setting them out feels almost restful')
+     else:
+      expect(overview).to_be_hidden()
+      expect(personal.locator('#sky-lens-layout')).to_be_hidden()
+     assert len(snapshot_requests)==before+1
+     page.keyboard.press('Escape')
+     expect(snapshot).to_be_focused()
+    page.unroute('**/api/living-sky',damaged_jupiter_contact)
    page.clock.set_fixed_time(datetime(2000,1,10,4,tzinfo=timezone.utc))
    snapshot.tap()
-   expect(picker).to_have_value('Moon')
-   expect(picker.locator('option[value="Mars"]')).to_have_js_property('disabled',True)
-   picker.press('ArrowUp')
-   expect(picker).to_have_value('Moon')
+   expect(contact_choice('Moon')).to_have_attribute('aria-pressed','true')
+   expect(overview.get_by_role('button')).to_have_count(1)
    expect(personal.locator('#sky-lens-interpretation')).to_contain_text('a few quiet minutes')
-   expect(jupiter_option).to_have_js_property('hidden',True)
+   expect(contact_choice('Jupiter')).to_have_count(0)
    page.get_by_role('button',name='Close Sky Lens').tap()
    if w==834:
     # Hold both new readings while switching to another profile and sky instant.
@@ -1223,7 +1278,7 @@ try:
     page.evaluate('window.releaseSnapshot()')
     expect(together).to_be_hidden()
     expect(together.locator('#sky-lens-pair-passage')).to_be_empty()
-    expect(picker).to_have_value('Mars')
+    expect(contact_choice('Mars')).to_have_attribute('aria-pressed','true')
     expect(personal.locator('#sky-lens-positions')).to_contain_text('2000-01-01 12:00:00 UTC')
     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('Clearing a crowded table')
     expect(personal.locator('#sky-lens-question')).to_contain_text('still felt like yours?')
@@ -1241,10 +1296,10 @@ try:
     page.clock.set_fixed_time(datetime(2000,4,30,20,tzinfo=timezone.utc))
     before=len(snapshot_requests)
     snapshot.tap()
-    expect(picker).to_have_value('Mars')
+    expect(contact_choice('Mars')).to_have_attribute('aria-pressed','true')
     teaching.locator('summary').tap()
     expect(teaching.locator('#sky-lens-teaching-note')).to_contain_text('making the first cut')
-    picker.select_option('Moon')
+    choose_contact('Moon')
     expect(teaching.locator('#sky-lens-teaching-note')).to_be_hidden()
     teaching.locator('summary').tap()
     expect(teaching.locator('#sky-lens-teaching-note')).to_contain_text('small opening')
@@ -1258,6 +1313,7 @@ try:
     page.route('**/api/living-sky',mismatched_teaching_chart)
     snapshot.tap()
     expect(personal.locator('#sky-lens-status')).to_contain_text('could not be verified')
+    expect(overview).to_be_hidden()
     expect(teaching).to_be_hidden()
     expect(teaching.locator('#sky-lens-teaching-note')).to_be_empty()
     page.keyboard.press('Escape')
@@ -1266,6 +1322,7 @@ try:
     confirm_snapshot_profile('2003-04-10')
     snapshot.tap()
     expect(personal.locator('#sky-lens-status')).to_contain_text('No close contact in this snapshot')
+    expect(overview).to_be_hidden()
     expect(personal.locator('#sky-lens-layout')).to_be_hidden()
     expect(teaching).to_be_hidden()
     page.keyboard.press('Escape')

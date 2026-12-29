@@ -688,14 +688,19 @@
     </header>
     <p id="sky-lens-note">A fictional natal chart and a pinned sky from the past. This specimen is separate from your chart.</p>
     <p id="sky-lens-status" role="status" hidden></p>
-    <label id="sky-lens-picker" hidden>Contact
-      <select id="sky-lens-choice" aria-controls="sky-lens-layout">
-        <option value="Mars">Mars square natal Sun</option>
-        <option value="Moon">Moon square natal Sun</option>
-        <option value="Jupiter" hidden disabled>Jupiter conjunction natal Sun</option>
-        <option value="Saturn" hidden disabled>Saturn</option>
-      </select>
-    </label>
+    <section id="sky-lens-overview" aria-labelledby="sky-lens-overview-title" hidden>
+      <h3 id="sky-lens-overview-title">Sky at a Glance</h3>
+      <div class="sky-lens-contact-groups">
+        <div id="sky-lens-faster" role="group" aria-labelledby="sky-lens-faster-title" hidden>
+          <h4 id="sky-lens-faster-title">Faster-moving bodies</h4>
+          <div class="sky-lens-contact-buttons"></div>
+        </div>
+        <div id="sky-lens-slower" role="group" aria-labelledby="sky-lens-slower-title" hidden>
+          <h4 id="sky-lens-slower-title">Slower-moving bodies</h4>
+          <div class="sky-lens-contact-buttons"></div>
+        </div>
+      </div>
+    </section>
     <div class="sky-lens-layout" id="sky-lens-layout">
       <svg viewBox="0 0 600 600" aria-hidden="true">
         <circle class="sky-lens-fixed-ring" cx="300" cy="300" r="180"/>

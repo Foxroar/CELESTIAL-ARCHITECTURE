@@ -1,3 +1,13 @@
+# Living Sky · Sky at a Glance
+
+Review branch `review/sky-at-a-glance` starts at merged #99, `0bd2ef2569dd4c8ca1dd1ad0125aac3de6b7bdac`, tree-identical to tested `77be21783ba37a276f2c5d0726b8e1e5cb1d4c50`. Early pushed checkpoint `beac360f4a430ad80dc8d842a4ac3d7d94ee9292`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8170833506)
+
+The Personal Sky Lens replaces its dropdown with buttons grouped by relative astronomical movement. Each button uses the selected snapshot’s measured aspect and the same six-decimal orb shown in the evidence. Native buttons announce selection and open the existing evidence and reading for that contact on the same snapshot. Existing selection order and Together are preserved. Invalid or missing slower-body records are withheld and identified as unavailable even when other contacts verify. A verified snapshot with no close contacts retains its separate empty state.
+
+Browser coverage checks exact labels and orbs, mixed eligibility, one and zero qualifying contacts, rejected chart and contact evidence, keyboard and touch, no extra POST, fit at three viewport sizes, existing reading priority and exact Classic return. Check exact-head CI and matching ZIP in the draft PR. Branch deployment is disabled. Physical Safari was not tested.
+
+---
+
 # Living Sky · Understand Every Verified Contact
 
 Review branch `review/verified-contact-teaching` starts at merged #98, `f64dfff2b67134e1749478fdb0fb15a32ffdc938`, tree-identical to tested `122ed15cc07181e98667124afc131660aacf4932`. Early pushed checkpoint `be8e40ed04c92d26b711e4c21902ee961d5b2875`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8169671318)
