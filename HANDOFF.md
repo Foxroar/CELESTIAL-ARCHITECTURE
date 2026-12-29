@@ -1,3 +1,17 @@
+# Sky Mirror · The Lunar Return Reflection
+
+Review branch `review/lunar-return-reflection` starts from merged #101, `dd36012ebde7b3f7dd1472f3b8038e540e912597`. The tree matches the tested #101 head. Early pushed checkpoint `d8a656b2a0589412446d016237b337c8696bd097`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8171325396)
+
+The API supplies an optional versioned citation alongside the existing lunar-return record. Sky at a Glance first verifies the geometry and selected chart as before. A personal passage requires a citation matching the entire selected evidence, including the natal house and both instants. A verified return with no matching passage offers collapsible general lunar-return symbolism. No additional requests or sampling.
+
+The #101 fixture below supplies the reference geometry. At the same birth instant and latitude, changing only longitude from 0° to 180° preserves the geocentric Moon and changes the rising sign. Independently rotating ecliptic-of-date vectors to the local horizon with Astronomy Engine 2.1.19 brackets the eastern horizon crossing at 38–39° (Taurus) and 218–219° (Scorpio), respectively. The chart fact confirms the Taurus Moon in Whole Sign houses 1 and 7. A third longitude of 90° puts this Moon in house 10 and exercises the general teaching fallback.
+
+First-house excerpt: “On one visit, settling in quietly might be just what you need. On another, you might already know whom you want to greet.” Seventh-house excerpt: “Perhaps the part you treasure is standing at the counter together.” Each passage has one optional question.
+
+The draft PR records exact-head CI and its matching ZIP. Physical Safari was not tested. Branch deployment is disabled.
+
+---
+
 # Sky Mirror · First natal Moon contact
 
 Review branch `review/sky-mirror` starts at merged #100, `fbaa8f24c2acb4816629b0a26e58eafcd6fbe4ba`, tree-identical to tested `c1fe692711a9e22ef8e204fedf82a4281ea78fdb`. Early pushed checkpoint `1c4a18bb72271c3c96c9d474994ec293ecfac640`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8171036223)
