@@ -41,3 +41,16 @@ export function jupiterConjunction(movingLongitude, fixedLongitude) {
   return { status: 'conjunction', targetDegrees: transitTargets.conjunction,
     limitDegrees: transitLimit, units: 'degrees', separation, orb: separation };
 }
+
+export const saturnSunVersion = 'saturn-sun-contact/1';
+
+export function saturnSunGeometry(movingLongitude, fixedLongitude) {
+  if (![movingLongitude, fixedLongitude].every(value => Number.isFinite(value) && value >= 0 && value < 360)) return null;
+  const separation = shortestSeparation(movingLongitude, fixedLongitude);
+  for (const status of ['conjunction', 'opposition']) {
+    const targetDegrees = transitTargets[status];
+    const orb = Math.abs(separation - targetDegrees);
+    if (orb <= transitLimit) return { status, targetDegrees, limitDegrees: transitLimit, units: 'degrees', separation, orb };
+  }
+  return null;
+}
