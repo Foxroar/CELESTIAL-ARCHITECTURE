@@ -5,6 +5,7 @@ import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts, verifi
 import { citeSaturnReflection, readSaturnReflection, citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
+import { teachingNote } from '../public/sky-lens-teaching.js';
 import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -279,6 +280,51 @@ test('major transit windows use the unrounded shorter arc at all centers and inc
 });
 
 const conjunctionInstant = '2000-04-30T20:00:00.000Z';
+test('all thirteen verified contacts have distinct general teaching, without synthesizing natal placement', async () => {
+  const chart = calculateNatalChart(birth);
+  const notes = new Set();
+  for (const [body, aspect, instant] of [
+    ['Moon', 'conjunction', '2000-01-16T23:00'],
+    ['Moon', 'sextile', '2000-04-30T20:00'],
+    ['Moon', 'square', '2000-01-10T04:00'],
+    ['Moon', 'trine', '2000-01-07T17:00'],
+    ['Moon', 'opposition', '2000-01-02T16:00'],
+    ['Mars', 'conjunction', '2000-04-30T20:00'],
+    ['Mars', 'sextile', '2000-02-07T22:00'],
+    ['Mars', 'square', '2000-01-01T12:00'],
+    ['Mars', 'trine', '2000-10-29T23:00'],
+    ['Mars', 'opposition', '2001-02-08T21:00'],
+    ['Jupiter', 'conjunction', '2000-06-19T16:00'],
+    ['Saturn', 'conjunction', '2000-11-15T12:00'],
+    ['Saturn', 'opposition', '2014-12-04T12:00'],
+  ]) {
+    const utc = instant + ':00.000Z';
+    const response = await personalSnapshot(birth, utc);
+    const contact = body === 'Jupiter' ? verifiedJupiterContact(response.jupiterSun, birth, chart, utc)
+      : body === 'Saturn' ? verifiedSaturnContact(response.saturnSun, birth, chart, utc)
+      : verifiedMajorContacts(response, birth, chart, utc)[body];
+    assert.equal(contact?.evidence.status, aspect);
+    const note = teachingNote(contact);
+    assert.ok(note?.includes(body) && note.includes(aspect) && note.includes('natal Sun'));
+    assert.doesNotMatch(note, /Taurus|tenth house/);
+    notes.add(note);
+  }
+  assert.equal(notes.size, 13);
+});
+
+test('teaching lookup excludes absent and unsupported contact types', () => {
+  const fixed = { body: 'Sun', layer: 'natal' };
+  const moving = { body: 'Moon', layer: 'transit' };
+  for (const record of [null, {}, { evidence: { status: 'uncertain-birth-time' } },
+    ...[
+      { status: 'outside-orb' }, { status: 'quincunx' }, { fixed: { ...fixed, body: 'Mercury' } },
+      { moving: { ...moving, body: 'Venus' } },
+      { moving: { ...moving, layer: 'natal' } },
+      { moving: { ...moving, body: 'Saturn' }, status: 'trine' },
+    ].map(changes => ({ evidence: { fixed, moving, status: 'square', ...changes } })),
+  ]) assert.equal(teachingNote(record), null);
+});
+
 test('production ephemeris yields new directed major contacts while legacy keys remain square-specific', async () => {
   const chart = calculateNatalChart(birth);
   // Independent direct ephemeris calls, rounded to six decimal places. See HANDOFF.

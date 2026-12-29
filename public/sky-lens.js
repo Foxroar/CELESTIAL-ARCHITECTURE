@@ -4,6 +4,7 @@ import { aspectEvidence, jupiterConjunction, jupiterConjunctionVersion, majorCon
 import { projectLongitude } from './chronosphere.js';
 import { hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection, readSaturnReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
+import { teachingNote } from './sky-lens-teaching.js';
 
 function matchesSnapshot(evidence, birth, chart, instantUtc, body) {
   const { fixed, moving, source } = evidence ?? {};
@@ -83,10 +84,16 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   const note = find('note'), title = find('title'), status = find('status');
   const sampleNote = note.textContent, sampleTitle = title.textContent;
   const layout = find('layout'), reflection = find('reflection'), relation = find('relation');
+  const teaching = find('teaching'), teachingText = find('teaching-note');
   const picker = find('picker'), choice = find('choice');
   const together = find('together'), pairFacts = find('pair-facts');
   const phaseLabels = { applying: 'Approaching exact', separating: 'Moving away', indeterminate: 'Indeterminate' };
   const positions = find('positions'), measurements = find('measurements');
+  function showTeaching(passage) {
+    teaching.open = false;
+    teaching.hidden = !passage;
+    teachingText.textContent = passage ?? '';
+  }
   const select = selected => {
     relation.setAttribute('aria-pressed', String(selected));
     find('contact').style.visibility = selected ? '' : 'hidden';
@@ -170,11 +177,12 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     find('understand').textContent = body === 'Jupiter' ? 'A wider horizon' : 'Symbolic interpretation';
     find('interpretation').textContent = reading?.passage ?? '';
     find('question').textContent = reading?.question ?? '';
+    showTeaching(reading ? null : teachingNote(contact));
     status.textContent = timestamp;
     if (!reading) {
       status.textContent += evidence.status === 'square'
         ? '. Personal interpretation not yet available for this context.'
-        : '. Measurement only. No reviewed interpretation for this contact in this natal context.';
+        : '. No reviewed personal interpretation for this contact in this natal context.';
     }
   }
 
@@ -200,6 +208,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     status.hidden = true;
     layout.hidden = true;
     reflection.hidden = true;
+    showTeaching(null);
     positions.replaceChildren();
     measurements.replaceChildren();
     find('interpretation').textContent = '';

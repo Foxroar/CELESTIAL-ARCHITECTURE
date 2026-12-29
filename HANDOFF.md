@@ -1,3 +1,13 @@
+# Living Sky · Understand Every Verified Contact
+
+Review branch `review/verified-contact-teaching` starts at merged #98, `f64dfff2b67134e1749478fdb0fb15a32ffdc938`, tree-identical to tested `122ed15cc07181e98667124afc131660aacf4932`. Early pushed checkpoint `be8e40ed04c92d26b711e4c21902ee961d5b2875`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8169671318)
+
+Select a verified contact in the Personal Sky Lens without a reviewed personal passage. The optional teaching note explains the selected moving-body/aspect combination in relation to the natal Sun. The measurements still show the natal sign and available house. Teaching makes no claim about the meaning of that individual placement. Example excerpt for Mars square Sun. “Rushing to finish a repair can work against the goal of making it last.”
+
+All thirteen notes are local to the browser. A reviewed personal passage takes priority. A stale citation permits general teaching only when the selected contact itself passes the existing chart, timestamp and geometry checks. The suite exercises all thirteen supported keys with measured fixtures, plus fallback and personal switching, missing and stale citations, mismatched chart evidence and unavailable contacts. Exact-head CI and ZIP links are recorded in the draft PR. Physical Safari was not tested. Branch deployments are disabled.
+
+---
+
 # The Long Arc · Saturn Reflections
 
 Review branch `review/saturn-reflections` starts at merged #97, `1335a4a513d3d183ca781a17052082aac48c4f07`. Its tree matches the reviewed `d2ae7a6d7f772192b2fc7078e0f647a22695cefe`. Early pushed checkpoint `0e53db74ee2ad69afbc27a240788081a576adc45`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8169371421)
