@@ -1016,7 +1016,8 @@ test('lunar return rejects mixed chart, source, geometry or identity and disting
 });
 
 test('lunar return passages follow the verified natal Moon house and full snapshot citation', async () => {
-  for (const [longitude, house, scene] of [[0, 1, 'finding a seat'], [180, 7, 'cook the same supper']]) {
+  for (const [longitude, house, scene] of [[0, 1, 'finding a seat'], [-90, 4, 'unpacking in a new place'],
+    [180, 7, 'cook the same supper'], [90, 10, 'key to a community hall']]) {
     const profile = { ...lunarBirth, coordinates:{ latitude:0, longitude } };
     const chart = calculateNatalChart(profile);
     const snapshot = await personalSnapshot(profile, lunarInstant);
@@ -1045,8 +1046,32 @@ test('lunar return passages follow the verified natal Moon house and full snapsh
   }
 });
 
+test('four Taurus houses share the measured return but cannot exchange personal citations', async () => {
+  const citations = [];
+  // Independent Astronomy Engine ECT -> EQD -> horizontal rotations bracketed the
+  // eastern horizon in these one-degree intervals. See the four-corners handoff.
+  for (const [longitude, house, lowerBound] of [[0,1,38], [-90,4,303], [180,7,218], [90,10,123]]) {
+    const profile = { ...lunarBirth, coordinates:{ latitude:0, longitude } };
+    const chart = calculateNatalChart(profile);
+    const asc = chart.facts.find(fact => fact.id === 'ascendant');
+    assert.ok(asc.longitude > lowerBound && asc.longitude < lowerBound + 1);
+    const response = await personalSnapshot(profile, lunarInstant);
+    const { evidence } = verifiedLunarReturn(response.lunarReturn, profile, chart, lunarInstant,
+      response.moonSquareSun.evidence.moving.longitude);
+    assert.deepEqual([evidence.fixed.sign, evidence.fixed.house, evidence.source.coordinates.longitude], ['Taurus',house,longitude]);
+    assert.ok(Math.abs(evidence.fixed.longitude - 37.20016370673321) < 1e-12);
+    assert.ok(Math.abs(evidence.moving.longitude - 37.15437703826099) < 1e-12);
+    assert.ok(Math.abs(evidence.orb - 0.04578666847220347) < 1e-12);
+    for (const other of citations) {
+      assert.equal(readLunarReturnReflection(other, evidence), null);
+      assert.equal(readLunarReturnReflection(response.lunarReturnReflection, other.evidence), null);
+    }
+    citations.push(response.lunarReturnReflection);
+  }
+});
+
 test('unreviewed or unavailable lunar placements never receive personal prose', async () => {
-  for (const coordinates of [undefined, { latitude:0, longitude:90 }]) {
+  for (const coordinates of [undefined, { latitude:0, longitude:45 }]) {
     const snapshot = await personalSnapshot({ ...lunarBirth, coordinates }, lunarInstant);
     assert.ok(snapshot.lunarReturn);
     assert.equal(snapshot.lunarReturnReflection, undefined);

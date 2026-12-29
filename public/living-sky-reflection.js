@@ -203,6 +203,14 @@ const lunarReturnReadings = {
     passage: 'Imagine arriving at a gathering and finding a seat where you can take in the room before joining a conversation. A Taurus Moon in the first house offers a way to read that small choice: a familiar pace can give you room to decide how you want to show up. The moving Moon meeting your natal Moon brings the gesture itself back into view. On one visit, settling in quietly might be just what you need. On another, you might already know whom you want to greet. The seat is still there, and you get to choose.',
     question: 'The next time you enter a room, what familiar first step would you keep, and what might you do differently if you already feel at ease?',
   },
+  'Taurus-4': {
+    passage: 'Picture unpacking in a new place. There are boxes in every room, but you know which one holds the quilt you used to read under. With a Taurus Moon in the fourth house, that familiar weight can be a way into the question of what makes a space feel like yours. A lunar return invites another look at what you brought from home. You might spread the quilt across the bed, shut the door, and leave the rest packed for one evening. You get to decide which pieces of an earlier home belong in this one.',
+    question: 'Which small comfort would you unpack first, even if you were the only person who ever saw it?',
+  },
+  'Taurus-10': {
+    passage: 'Imagine you keep the key to a community hall. People know the door will be open when you say it will. With a Taurus Moon in the tenth house, a familiar act of care can become the thing a whole room counts on you for. A lunar return offers a chance to notice how that promise feels from your side of the door. Perhaps you still love unlocking it on Saturdays, and would gladly teach someone else the closing routine. You have a say in the responsibility your name comes to stand for.',
+    question: 'If you could make one promise clearer to the people who count on you, what would you be glad to put your name to?',
+  },
   'Taurus-7': {
     passage: 'Picture two people who always cook the same supper when they meet. With a Taurus Moon in the seventh house, the meal offers an image of care that has become easy to recognize between people. A lunar return gives you a reason to look again at what makes the ritual welcome. Perhaps the part you treasure is standing at the counter together. If one person has quietly taken on all the cooking, making a simpler supper side by side could bring that part back. A familiar way of caring can change by agreement.',
     question: 'In one routine you share with someone, which part would you ask to keep, and which part would you invite them to change?',
