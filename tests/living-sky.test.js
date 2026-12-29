@@ -1,7 +1,8 @@
+import oneSky from '../public/one-sky-sample.js';
 import { verifiedJupiterPhase, jupiterVerdict } from '../public/jupiter-phase.js';
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { conjunctionGeometry, jupiterConjunction, majorContact, saturnSunGeometry } from '../public/transit-aspects.js';
-import { verifiedContacts, verifiedJupiterContact, verifiedLunarReturn, verifiedMajorContacts, verifiedSaturnContact } from '../public/sky-lens.js';
+import { verifiedContacts, verifiedJupiterContact, verifiedLunarReturn, verifiedMajorContacts, verifiedOneSky, verifiedSaturnContact } from '../public/sky-lens.js';
 import { readLunarReturnReflection, citeSaturnReflection, readSaturnReflection, citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
@@ -1210,5 +1211,46 @@ test('all sixteen pilot readings require their own verified lunar-return citatio
     assert.equal(evidence.fixed.sign,sign);
     assert.equal(outside.lunarReturnReflection,undefined);
     assert.equal(readLunarReturnReflection(citations[0],evidence),null);
+  }
+});
+
+test('both fictional contexts match independent pinned lunar geometry and distinct current citations', async () => {
+  const instant = '2000-01-15T13:00:00.000Z';
+  const comparison = verifiedOneSky(oneSky);
+  assert.equal(comparison.length, 2);
+  for (const [index, { evidence, reading }] of comparison.entries()) {
+    const { birth: profile, citation } = oneSky[index];
+    const chart = calculateNatalChart(profile);
+    const response = await personalSnapshot(profile, instant);
+    assert.deepEqual(response.lunarReturn, oneSky[index].lunarReturn);
+    assert.deepEqual(response.lunarReturnReflection, citation);
+    assert.deepEqual(chart.facts.filter(fact => fact.id === 'placement-moon'), oneSky[index].chart.facts);
+    const asc = chart.facts.find(fact => fact.id === 'ascendant').longitude;
+    const easternHorizon = [38, 218][index]; // Independently bracketed in the #104 handoff.
+    assert.ok(asc > easternHorizon && asc < easternHorizon + 1);
+    assert.deepEqual([evidence.fixed.house, evidence.moving.instantUtc], [[1, 7][index], instant]);
+    for (const [actual, expected] of [[evidence.fixed.longitude,37.20016370673321],
+      [evidence.moving.longitude,37.15437703826099],[evidence.orb,0.04578666847220347]]) {
+      assert.ok(Math.abs(actual - expected) < 1e-12);
+    }
+    assert.ok(reading.passage.includes(['finding a seat','cook the same supper'][index]));
+    assert.match(reading.question, /\?$/);
+  }
+});
+
+test('fictional comparison withholds both readings if a context or citation fails', () => {
+  for (const damage of [
+    pair => { pair.pop(); },
+    pair => { pair[1].chart = {}; },
+    pair => { pair[1].citation = pair[0].citation; },
+    pair => { delete pair[0].citation; },
+    pair => { pair[1].lunarReturn.evidence.fixed.house = 1; },
+    pair => { pair[0].lunarReturn.evidence.orb = 0; },
+    pair => { pair[1].lunarReturn.evidence.moving.instantUtc = '2000-01-15T14:00:00.000Z'; },
+    pair => { pair[0].moonLongitude += 0.001; },
+  ]) {
+    const invalid = structuredClone(oneSky);
+    damage(invalid);
+    assert.equal(verifiedOneSky(invalid), null);
   }
 });

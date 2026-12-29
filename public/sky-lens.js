@@ -93,6 +93,29 @@ export function verifiedLunarReturn(record, birth, chart, instantUtc, moonLongit
   return { evidence };
 }
 
+// Sample-only verification. Neither the live clock nor a saved profile supplies these facts.
+export function verifiedOneSky(contexts) {
+  if (!Array.isArray(contexts) || contexts.length !== 2) return null;
+  const instant = '2000-01-15T13:00:00.000Z';
+  const readings = [];
+  for (const [index, context] of contexts.entries()) {
+    const { birth, chart, lunarReturn, moonLongitude, citation } = context ?? {};
+    if (!Array.isArray(chart?.facts) || !chart.calculation || birth?.coordinates?.latitude !== 0 ||
+        birth.coordinates.longitude !== [0, 180][index] ||
+        chart.calculation.momentUtc !== '1996-01-27T12:00:00.000Z') return null;
+    const contact = verifiedLunarReturn(lunarReturn, birth, chart, instant, moonLongitude);
+    const evidence = contact?.evidence;
+    if (evidence?.fixed.sign !== 'Taurus' || evidence.fixed.house !== [1, 7][index]) return null;
+    const reading = readLunarReturnReflection(citation, evidence);
+    if (!reading) return null;
+    readings.push({ evidence, reading });
+  }
+  const [first, second] = readings.map(context => context.evidence);
+  if (first.moving.longitude !== second.moving.longitude || first.fixed.longitude !== second.fixed.longitude ||
+      first.orb !== second.orb) return null;
+  return readings;
+}
+
 export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now = () => new Date()) {
   const find = id => dialog.querySelector('#sky-lens-' + id);
   const formatAngle = degrees => degrees.toFixed(6) + '°';
