@@ -1435,6 +1435,22 @@ try:
     expect(teaching).to_contain_text('general symbolism, not a personalized reading')
     expect(teaching).to_contain_text('A lunar return is a conjunction')
     page.keyboard.press('Escape')
+   date,instant,sign,excerpt={
+    390:('1995-01-07',datetime(2001,1,29,12,tzinfo=timezone.utc),'Aries','read one line'),
+    834:('1995-03-08',datetime(2001,1,7,0,tzinfo=timezone.utc),'Gemini','second sentence'),
+    1194:('1995-04-07',datetime(2001,1,9,4,tzinfo=timezone.utc),'Cancer','whose kitchen')
+   }[w]
+   page.clock.set_fixed_time(instant)
+   confirm_snapshot_profile(date)
+   before=len(snapshot_requests)
+   snapshot.tap()
+   expect(personal.locator('#sky-lens-positions')).to_contain_text(sign+' · Whole Sign house 1')
+   expect(personal.locator('#sky-lens-interpretation')).to_contain_text(excerpt)
+   expect(personal.locator('#sky-lens-question')).to_contain_text('?')
+   expect(personal.locator('#sky-lens-teaching')).to_be_hidden()
+   assert len(snapshot_requests)==before+1
+   personal.get_by_role('button',name='Close Sky Lens').tap()
+   expect(snapshot).to_be_focused()
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).not_to_contain_text('personal snapshot')
    assert not errors,errors

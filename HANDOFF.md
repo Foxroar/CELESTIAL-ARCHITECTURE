@@ -1,3 +1,19 @@
+# Sky Mirror · Four Elements
+
+Review branch `review/sky-mirror-four-elements` starts at merged #102, `ecf4bafcf45b7c789105086c9c53838613dbd7cd`, tree-identical to `27e479673e474e9883ec9a78134a5efcc612cc5a`. Early remote checkpoint `96e4e9b94d3ac67b8b597e1621dd3da0fd189c82`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8194771823)
+
+Three added passages use the existing lunar-return citation and selector. Each is eligible only for its verified tropical Moon sign in Whole Sign house 1. Existing Taurus first- and seventh-house passages retain their texts and citation versions. Each fictional birth below is at 12:00 UTC at latitude 0°, longitude 0°. Direct Astronomy Engine 2.1.19 EclipticGeoMoon longitude calls supplied the independent references. Each native chart fact identifies the expected sign and house. Independently transforming the sign-boundary vectors from the ecliptic of date to the local horizon at birth placed the sign’s leading boundary above and trailing boundary below the eastern horizon in each case, confirming the rising sign.
+
+| Sign | Birth date | Frozen sky (UTC) | Fixed longitude | Moving longitude | Orb |
+| --- | --- | --- | ---: | ---: | ---: |
+| Aries | 1995-01-07 | 2001-01-29 12:00 | 3.6830727917447126° | 3.778213417096888° | 0.0951406253521756° |
+| Gemini | 1995-03-08 | 2001-01-07 00:00 | 67.42665532165103° | 67.28972829054032° | 0.1369270311107016° |
+| Cancer | 1995-04-07 | 2001-01-09 04:00 | 99.10851356579337° | 99.2969604437368° | 0.18844687794342008° |
+
+The Aries reading explores acting on a preference at a first rehearsal. Taurus finds a comfortable pace on arriving at a gathering. Gemini discovers a need by revising an answer aloud. Cancer chooses how a family memory can introduce the person who brought a dish. All four concern the first-house question of how to enter a situation on one's own terms. The browser checks one new placement at each of the three viewport sizes alongside the existing two-contact, fallback and Classic-return journeys. See the draft PR for exact-head CI and the runnable ZIP. Physical Safari was not tested. Deployment is disabled for this branch.
+
+---
+
 # Sky Mirror · The Lunar Return Reflection
 
 Review branch `review/lunar-return-reflection` starts from merged #101, `dd36012ebde7b3f7dd1472f3b8038e540e912597`. The tree matches the tested #101 head. Early pushed checkpoint `d8a656b2a0589412446d016237b337c8696bd097`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8171325396)
