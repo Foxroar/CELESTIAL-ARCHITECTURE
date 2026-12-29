@@ -1,7 +1,7 @@
 import { aspectEvidence, majorContact, majorContactsVersion } from '../public/transit-aspects.js';
 import { json, readJson } from '../lib/json-request.js';
 import { BirthInputError } from '../lib/natal-chart.js';
-import { citeJupiterReflection, citePairedReflection, citePersonalContact, citeSaturnReflection, personalSquaresVersion } from '../public/living-sky-reflection.js';
+import { citeLunarReturnReflection, citeJupiterReflection, citePairedReflection, citePersonalContact, citeSaturnReflection, personalSquaresVersion } from '../public/living-sky-reflection.js';
 import { measureJupiterConjunction, measureJupiterPhase, measurePersonalSnapshot, measureSaturnSun, measureTemporalPhase } from '../lib/living-sky.js';
 
 export default async function handler(req, res) {
@@ -34,6 +34,7 @@ export default async function handler(req, res) {
       Mars: marsSquareSun.reflection ?? aspectReflections.Mars,
       Moon: moonSquareSun.reflection ?? aspectReflections.Moon,
     });
+    const lunarReturnReflection = citeLunarReturnReflection(lunarReturn?.evidence);
     const jupiterSun = measureJupiterConjunction(Mars, instant);
     const jupiterReflection = citeJupiterReflection(jupiterSun?.evidence);
     const saturnSun = measureSaturnSun(Mars, instant);
@@ -42,6 +43,7 @@ export default async function handler(req, res) {
     return json(res, 200, {
       version: personalSquaresVersion, ...marsSquareSun, moonSquareSun,
       majorContacts, aspectReflections, temporalPhases, jupiterSun, saturnSun, lunarReturn,
+      ...(lunarReturnReflection && { lunarReturnReflection }),
       ...(saturnReflection && { saturnReflection }),
       ...(jupiterSun && { jupiterPhase: measureJupiterPhase(jupiterSun) }),
       ...(pairedReflection && { pairedReflection }), ...(jupiterReflection && { jupiterReflection }),

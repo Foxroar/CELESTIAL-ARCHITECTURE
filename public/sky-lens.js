@@ -2,7 +2,7 @@ import { verifiedJupiterPhase } from './jupiter-phase.js';
 import { verifiedTemporalPhase } from './transit-phase.js';
 import { aspectEvidence, conjunctionGeometry, jupiterConjunction, jupiterConjunctionVersion, lunarReturnVersion, majorContact, majorContactsVersion, saturnSunGeometry, saturnSunVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
-import { hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection, readSaturnReflection } from './living-sky-reflection.js';
+import { generalLunarReturnNote, readLunarReturnReflection, hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection, readSaturnReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
 import { teachingNote } from './sky-lens-teaching.js';
 
@@ -191,13 +191,14 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     const sunContact = evidence.fixed.body === 'Sun';
     render(evidence, !sunContact || body === 'Jupiter' ? contact.phase : verifiedTemporalPhase(temporalPhases?.[body], evidence));
     const readers = { Jupiter: readJupiterReflection, Saturn: readSaturnReflection };
-    const read = readers[body] ?? readPersonalReflection;
-    const reading = sunContact ? read(contact.reflection, evidence) : null;
+    const read = sunContact ? (readers[body] ?? readPersonalReflection) : readLunarReturnReflection;
+    const reading = read(contact.reflection, evidence);
     reflection.hidden = !reading;
     find('understand').textContent = body === 'Jupiter' ? 'A wider horizon' : 'Symbolic interpretation';
     find('interpretation').textContent = reading?.passage ?? '';
     find('question').textContent = reading?.question ?? '';
-    showTeaching(sunContact && !reading ? teachingNote(contact) : null);
+    showTeaching(reading ? null : (sunContact ? teachingNote(contact) : generalLunarReturnNote));
+    find('teaching-target').textContent = evidence.fixed.body;
     status.textContent = timestamp;
     if (!reading) {
       status.textContent += evidence.status === 'square'
@@ -315,7 +316,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
         ...Object.values(contacts),
         jupiter && { ...jupiter, phase: verifiedJupiterPhase(response.jupiterPhase, jupiter.evidence), reflection: response.jupiterReflection },
         saturn && { ...saturn, reflection: response.saturnReflection },
-        lunarReturn,
+        lunarReturn && { ...lunarReturn, reflection: response.lunarReturnReflection },
       ].filter(Boolean);
       // Additional contacts are independently verified. Withhold a rejected record
       // while retaining any separately verified contacts.

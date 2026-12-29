@@ -2,7 +2,7 @@ import { verifiedJupiterPhase, jupiterVerdict } from '../public/jupiter-phase.js
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { conjunctionGeometry, jupiterConjunction, majorContact, saturnSunGeometry } from '../public/transit-aspects.js';
 import { verifiedContacts, verifiedJupiterContact, verifiedLunarReturn, verifiedMajorContacts, verifiedSaturnContact } from '../public/sky-lens.js';
-import { citeSaturnReflection, readSaturnReflection, citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
+import { readLunarReturnReflection, citeSaturnReflection, readSaturnReflection, citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
 import { teachingNote } from '../public/sky-lens-teaching.js';
@@ -1013,4 +1013,46 @@ test('lunar return rejects mixed chart, source, geometry or identity and disting
   const outsideLongitude = miss.moonSquareSun.evidence.moving.longitude;
   assert.equal(verifiedLunarReturn(miss.lunarReturn, lunarBirth, chart, outside, outsideLongitude), null);
   assert.equal(verifiedLunarReturn(response.lunarReturn, lunarBirth, chart, outside, outsideLongitude), undefined);
+});
+
+test('lunar return passages follow the verified natal Moon house and full snapshot citation', async () => {
+  for (const [longitude, house, scene] of [[0, 1, 'finding a seat'], [180, 7, 'cook the same supper']]) {
+    const profile = { ...lunarBirth, coordinates:{ latitude:0, longitude } };
+    const chart = calculateNatalChart(profile);
+    const snapshot = await personalSnapshot(profile, lunarInstant);
+    const { evidence } = verifiedLunarReturn(snapshot.lunarReturn, profile, chart, lunarInstant,
+      snapshot.moonSquareSun.evidence.moving.longitude);
+    const citation = snapshot.lunarReturnReflection;
+    assert.equal(evidence.fixed.house, house);
+    assert.equal(citation.version, 'moon-conjunction-natal-moon-taurus-' + house + '/1');
+    assert.deepEqual(citation.evidence, evidence);
+    const reading = readLunarReturnReflection(citation, evidence);
+    assert.ok(reading.passage.includes(scene));
+    assert.match(reading.question, /\?$/);
+    const sunContact = verifiedMajorContacts(snapshot, profile, chart, lunarInstant).Moon;
+    assert.equal(readLunarReturnReflection(citation, sunContact.evidence), null);
+    for (const damage of [
+      c => { c.version = 'unknown'; }, c => { c.evidence.fixed.house = 3; },
+      c => { c.evidence.fixed.factId = 'placement-sun'; }, c => { c.evidence.status = 'square'; },
+      c => { c.evidence.source.coordinates.longitude += 1; }, c => { c.evidence.orb = 0; },
+      c => { c.evidence.moving.instantUtc = '2000-01-15T14:15:00.000Z'; },
+    ]) {
+      const damaged = structuredClone(citation);
+      damage(damaged);
+      assert.equal(readLunarReturnReflection(damaged, evidence), null);
+    }
+    assert.equal(readLunarReturnReflection(undefined, evidence), null);
+  }
+});
+
+test('unreviewed or unavailable lunar placements never receive personal prose', async () => {
+  for (const coordinates of [undefined, { latitude:0, longitude:90 }]) {
+    const snapshot = await personalSnapshot({ ...lunarBirth, coordinates }, lunarInstant);
+    assert.ok(snapshot.lunarReturn);
+    assert.equal(snapshot.lunarReturnReflection, undefined);
+  }
+  for (const patch of [{ time:null }, { timePrecision:'approximate' }]) {
+    assert.equal((await personalSnapshot({ ...lunarBirth, ...patch }, lunarInstant)).lunarReturnReflection, undefined);
+  }
+  assert.equal((await personalSnapshot(lunarBirth, '2000-01-15T10:00:00.000Z')).lunarReturnReflection, undefined);
 });
