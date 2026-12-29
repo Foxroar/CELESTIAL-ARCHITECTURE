@@ -760,3 +760,9 @@ body.workspace-app {
 #sky-lens-together summary { cursor: pointer; min-height: 44px; padding-block: .65rem; color: var(--gold); }
 #sky-lens-together h4 { margin-block: 1rem .4rem; }
 #sky-lens-together p { margin-block-start: .4rem; }
+
+#sky-lens-comparison { margin-block-start: 1rem; border-top: 1px solid var(--gold); }
+#sky-lens-comparison summary { cursor: pointer; min-height: 44px; padding-block: .65rem; color: var(--gold); }
+#sky-lens-comparison-contexts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+#sky-lens-comparison-contexts article { border: 1px solid rgb(214 183 126 / 30%); border-radius: .4rem; padding: .85rem; }
+#sky-lens-comparison-contexts h3 { font-size: 1.1rem; }

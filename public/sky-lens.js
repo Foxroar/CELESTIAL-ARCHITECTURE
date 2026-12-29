@@ -4,6 +4,7 @@ import { aspectEvidence, conjunctionGeometry, jupiterConjunction, jupiterConjunc
 import { projectLongitude } from './chronosphere.js';
 import { generalLunarReturnNote, readLunarReturnReflection, hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection, readSaturnReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
+import oneSky from './one-sky-sample.js';
 import { teachingNote } from './sky-lens-teaching.js';
 
 function matchesSnapshot(evidence, birth, chart, instantUtc, body, target = 'Sun') {
@@ -93,6 +94,31 @@ export function verifiedLunarReturn(record, birth, chart, instantUtc, moonLongit
   return { evidence };
 }
 
+// Sample-only verification. Neither the live clock nor a saved profile supplies these facts.
+export function verifiedOneSky(contexts) {
+  if (!Array.isArray(contexts) || contexts.length !== 2) return null;
+  const instant = '2000-01-15T13:00:00.000Z';
+  const readings = [];
+  for (const [index, context] of contexts.entries()) {
+    const { birth, chart, lunarReturn, moonLongitude, citation } = context ?? {};
+    if (!Array.isArray(chart?.facts) || chart.facts.length !== 1 || chart.facts[0]?.id !== 'placement-moon' ||
+        birth?.date !== '1996-01-27' || birth.time !== '12:00' || birth.timeZone !== 'UTC' ||
+        birth.coordinates?.latitude !== 0 ||
+        birth.coordinates.longitude !== [0, 180][index] ||
+        chart.calculation?.momentUtc !== '1996-01-27T12:00:00.000Z') return null;
+    const contact = verifiedLunarReturn(lunarReturn, birth, chart, instant, moonLongitude);
+    const evidence = contact?.evidence;
+    if (evidence?.fixed.sign !== 'Taurus' || evidence.fixed.house !== [1, 7][index]) return null;
+    const reading = readLunarReturnReflection(citation, evidence);
+    if (!reading) return null;
+    readings.push({ evidence, reading });
+  }
+  const [first, second] = readings.map(context => context.evidence);
+  if (first.moving.longitude !== second.moving.longitude || first.fixed.longitude !== second.fixed.longitude ||
+      first.orb !== second.orb) return null;
+  return readings;
+}
+
 export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now = () => new Date()) {
   const find = id => dialog.querySelector('#sky-lens-' + id);
   const formatAngle = degrees => degrees.toFixed(6) + '°';
@@ -105,6 +131,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   const overview = find('overview');
   const groups = [[find('faster'), ['Mars', 'Moon']], [find('slower'), ['Jupiter', 'Saturn']]];
   const together = find('together'), pairFacts = find('pair-facts');
+  const comparison = find('comparison'), comparisonFacts = find('comparison-facts'), comparisonContexts = find('comparison-contexts');
   const phaseLabels = { applying: 'Approaching exact', separating: 'Moving away', indeterminate: 'Indeterminate' };
   const positions = find('positions'), measurements = find('measurements');
   function showTeaching(passage) {
@@ -127,6 +154,39 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     list.append(term, detail);
     return detail;
   };
+
+  function clearComparison() {
+    comparison.hidden = true;
+    comparison.open = false;
+    comparisonFacts.replaceChildren();
+    comparisonContexts.replaceChildren();
+  }
+
+  function showComparison() {
+    const contexts = verifiedOneSky(oneSky);
+    if (!contexts) return;
+    const { fixed, moving, source, orb } = contexts[0].evidence;
+    addFact(comparisonFacts, 'Shared birth instant', utc(source.natalUtc));
+    addFact(comparisonFacts, 'Shared sky instant', utc(moving.instantUtc));
+    addFact(comparisonFacts, 'Lunar return · Moon conjunct natal Moon',
+      'Natal Moon ' + formatAngle(fixed.longitude) + ' · Moving Moon ' + formatAngle(moving.longitude) +
+      ' · Orb ' + formatAngle(orb));
+    for (const { evidence, reading } of contexts) {
+      const doc = dialog.ownerDocument;
+      const context = doc.createElement('article');
+      const heading = doc.createElement('h3');
+      const place = doc.createElement('p');
+      const passage = doc.createElement('p');
+      const question = doc.createElement('p');
+      heading.textContent = 'Taurus Moon · House ' + evidence.fixed.house;
+      place.textContent = 'Fictional birthplace · 0° latitude, ' + evidence.source.coordinates.longitude + '° longitude';
+      passage.textContent = reading.passage;
+      question.textContent = 'Optional reflection · ' + reading.question;
+      context.append(heading, place, passage, question);
+      comparisonContexts.append(context);
+    }
+    comparison.hidden = false;
+  }
 
   function showTogether(response, contacts) {
     const reading = readPairedReflection(response.pairedReflection, contacts);
@@ -250,6 +310,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   }
   function open(button) {
     cancel();
+    clearComparison();
     opener = button;
     openingUrl = win.location.href;
     scrollTop = viewport.scrollTop;
@@ -281,6 +342,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     find('interpretation').textContent = sample.symbolicInterpretation;
     find('question').textContent = sample.optionalQuestion;
     reflection.hidden = false;
+    showComparison();
   });
   snapshot.addEventListener('click', async () => {
     if (!profile) return;
@@ -342,6 +404,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     cancel();
+    clearComparison();
     if (openingUrl !== win.location.href || opener.closest('[hidden]')) return;
     opener.focus({ preventScroll: true });
     viewport.scrollTop = scrollTop;

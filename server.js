@@ -40,6 +40,7 @@ const assets = {
   '/living-sky-reflection.js': ['living-sky-reflection.js', 'text/javascript'],
   '/sky-lens.js': ['sky-lens.js', 'text/javascript'],
   '/sky-lens-teaching.js': ['sky-lens-teaching.js', 'text/javascript'],
+  '/one-sky-sample.js': ['one-sky-sample.js', 'text/javascript'],
   '/sky-lens-sample.js': ['sky-lens-sample.js', 'text/javascript'],
   '/chronosphere.js': ['chronosphere.js', 'text/javascript'],
   '/instrument.css': ['instrument.css', 'text/css'],
