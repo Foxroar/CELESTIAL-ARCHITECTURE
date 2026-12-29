@@ -1,3 +1,18 @@
+# The Long Arc · Saturn Reflections
+
+Review branch `review/saturn-reflections` starts at merged #97, `1335a4a513d3d183ca781a17052082aac48c4f07`. Its tree matches the reviewed `d2ae7a6d7f772192b2fc7078e0f647a22695cefe`. Early pushed checkpoint `0e53db74ee2ad69afbc27a240788081a576adc45`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8169371421)
+
+Select a measured Saturn contact in Personal Sky Lens. A tropical Taurus Sun in verified Whole Sign house 10 can receive one of two symbolic readings. Each carries a separate, aspect-specific version and cites the selected contact in full. A missing or mismatched citation leaves the geometry visible. The browser checks both readings, contact switching, request count and return to Classic.
+
+| Verified contact for the fictional 1996 birth below | Editorial specimen |
+| --- | --- |
+| Conjunction · 2000-11-15 12:00 UTC · orb 0.0032873354° | A potter offered a café commission chooses a batch size that leaves time to shape each handle. “The size of the promise can be part of the craft.” |
+| Opposition · 2014-12-04 12:00 UTC · orb 0.0199805347° | A gardener asked to chair meetings can offer a grower’s report. The group gets the gardener’s knowledge while responsibility for running the meeting can sit elsewhere. |
+
+A second synthetic birth on 1997-05-18 at noon UTC, at latitude and longitude zero, also has a tenth-house Taurus Sun. Direct Astronomy Engine longitudes give a natal Sun of 57.5825710644819° and respective orbs of 0.2389328593° and 0.2556260586°. Neither reading can use a citation from the other birth. The earlier geometry handoff below records the original reference values. Exact-head CI and review artifacts are linked in the draft PR. Physical Safari was not tested.
+
+---
+
 # Living Sky · The Long Arc
 
 Review branch `review/saturn-long-arc` starts at merged #96, `6ca626047fdd06569f1e51c24976928fdde29b8a`, tree-identical to tested `eb8a17d4229bbb45df84dd78380b01dab3be6377`. Early pushed checkpoint `e886414f9fc4e211c19e100733096789d9f11485`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8169157659)

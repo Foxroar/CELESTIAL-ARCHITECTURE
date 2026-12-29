@@ -2,7 +2,7 @@ import { verifiedJupiterPhase, jupiterVerdict } from '../public/jupiter-phase.js
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { jupiterConjunction, majorContact, saturnSunGeometry } from '../public/transit-aspects.js';
 import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts, verifiedSaturnContact } from '../public/sky-lens.js';
-import { citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
+import { citeSaturnReflection, readSaturnReflection, citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
 import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
@@ -796,7 +796,7 @@ test('both Saturn contacts reproduce direct ephemeris fixtures and stay separate
       [evidence.separation, separation], [evidence.orb, orb]]) assert.ok(Math.abs(actual - reference) < 1e-12);
     assert.deepEqual(Object.keys(response.majorContacts), ['version', 'Mars', 'Moon']);
     for (const key of ['temporalPhases', 'aspectReflections']) assert.equal(response[key].Saturn, undefined);
-    assert.equal(response.saturnReflection, undefined);
+    assert.deepEqual(response.saturnReflection.evidence, evidence);
     assert.equal(response.saturnPhase, undefined);
   }
   assert.equal((await personalSnapshot()).saturnSun, null);
@@ -831,4 +831,56 @@ test('Saturn declines mismatched versions, geometry, identities, profiles and in
     assert.equal((await personalSnapshot(input, instant)).saturnSun, undefined);
     assert.equal(verifiedSaturnContact(saturnSun, input, calculateNatalChart(input), instant), null);
   }
+});
+
+test('Saturn readings distinguish the two actual contacts and cite each qualifying natal chart independently', async () => {
+  const independentBirth = { ...birth, date:'1997-05-18' };
+  for (const [instant, aspect] of saturnFixtures) {
+    const response = await personalSnapshot(birth, instant);
+    const second = await personalSnapshot(independentBirth, instant);
+    const conjunction = aspect === 'conjunction';
+    for (const [input, record] of [[birth,response], [independentBirth,second]]) {
+      const { evidence } = verifiedSaturnContact(record.saturnSun, input, calculateNatalChart(input), instant);
+      assert.equal(evidence.fixed.sign, 'Taurus');
+      assert.equal(evidence.fixed.house, 10);
+      assert.equal(record.saturnReflection.version, 'saturn-sun-' + aspect + '-taurus-10/1');
+      assert.deepEqual(record.saturnReflection.evidence, evidence);
+      const reading = readSaturnReflection(record.saturnReflection, evidence);
+      assert.match(reading.passage, conjunction ? /shape each handle/ : /chair its meetings/);
+      assert.match(reading.question, conjunction ? /one promise/ : /larger role/);
+    }
+    const expectedOrb = conjunction ? 0.2389328592979325 : 0.25562605859869336;
+    assert.ok(Math.abs(second.saturnSun.evidence.orb - expectedOrb) < 1e-12);
+    assert.equal(readSaturnReflection(response.saturnReflection, second.saturnSun.evidence), null);
+  }
+});
+
+test('Saturn citations fail closed for unsupported natal settings, swapped contacts and mixed records', async () => {
+  const [instant] = saturnFixtures[0];
+  const response = await personalSnapshot(birth, instant);
+  const { evidence } = response.saturnSun;
+  const otherAspect = await personalSnapshot(birth, saturnFixtures[1][0]);
+  for (const citation of [undefined, otherAspect.saturnReflection, { ...response.saturnReflection, version:'unreviewed' }]) {
+    assert.equal(readSaturnReflection(citation, evidence), null);
+  }
+  for (const changes of [
+    { fixed:{ ...evidence.fixed, sign:'Aries' } }, { fixed:{ ...evidence.fixed, house:4 } },
+    { fixed:evidence.moving, moving:evidence.fixed }, { moving:{ ...evidence.moving, body:'Mars' } },
+    { source:{ ...evidence.source, houseSystem:'other' } }, { status:'opposition' }, { orb:0 },
+  ]) assert.equal(citeSaturnReflection({ ...evidence, ...changes }), null);
+  for (const changes of [{ source:{ ...evidence.source, natalUtc:instant } },
+    { moving:{ ...evidence.moving, instantUtc:bothInstant } }]) {
+    const stale = { ...response.saturnReflection, evidence:{ ...evidence, ...changes } };
+    assert.equal(readSaturnReflection(stale, evidence), null);
+  }
+  for (const coordinates of [undefined, { latitude:0, longitude:180 }]) {
+    const input = { ...birth, coordinates };
+    const record = await personalSnapshot(input, instant);
+    assert.ok(verifiedSaturnContact(record.saturnSun, input, calculateNatalChart(input), instant));
+    assert.equal(record.saturnReflection, undefined);
+  }
+  for (const patch of [{ time:null }, { timePrecision:'approximate' }]) {
+    assert.equal((await personalSnapshot({ ...birth, ...patch }, instant)).saturnReflection, undefined);
+  }
+  assert.equal((await personalSnapshot()).saturnReflection, undefined);
 });
