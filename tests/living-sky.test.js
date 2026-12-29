@@ -1120,3 +1120,39 @@ test('three measured first-house returns select only their own sign-specific pas
     }
   }
 });
+
+test('crossed lunar contexts require the measured Moon, rising sign and matching house citation', async () => {
+  // Independent Astronomy Engine Moon longitudes and eastern horizon brackets (HANDOFF).
+  for (const [date, instant, longitude, sign, house, ascLower, natal, moving, orb, scene] of [
+    ['1995-01-07','2001-01-29T12:00:00.000Z',-90,'Aries',4,285,3.6830727917447126,3.778213417096888,0.0951406253521756,'first bag'],
+    ['1995-04-07','2001-01-09T04:00:00.000Z',90,'Cancer',10,196,99.10851356579337,99.2969604437368,0.18844687794342008,'first shift'],
+  ]) {
+    const profile = { ...birth, date, coordinates:{ latitude:0, longitude } };
+    const chart = calculateNatalChart(profile);
+    const asc = chart.facts.find(fact => fact.id === 'ascendant').longitude;
+    assert.ok(asc > ascLower && asc < ascLower + 1);
+    const response = await personalSnapshot(profile, instant);
+    const { evidence } = verifiedLunarReturn(response.lunarReturn, profile, chart, instant, response.moonSquareSun.evidence.moving.longitude);
+    assert.deepEqual([evidence.fixed.sign, evidence.fixed.house], [sign, house]);
+    for (const [actual,expected] of [[evidence.fixed.longitude,natal],[evidence.moving.longitude,moving],[evidence.orb,orb]]) {
+      assert.ok(Math.abs(actual - expected) < 1e-12);
+    }
+    const citation = response.lunarReturnReflection;
+    assert.deepEqual(citation.evidence, evidence);
+    assert.equal(citation.version, 'moon-conjunction-natal-moon-' + sign.toLowerCase() + '-' + house + '/1');
+    const reading = readLunarReturnReflection(citation, evidence);
+    assert.ok(reading.passage.includes(scene));
+    assert.match(reading.question, /\?$/);
+    const sameSign = await personalSnapshot({ ...birth, date }, instant);
+    const sameHouse = await personalSnapshot({ ...lunarBirth, coordinates:profile.coordinates }, lunarInstant);
+    for (const other of [sameSign, sameHouse]) {
+      assert.ok(other.lunarReturnReflection);
+      assert.equal(readLunarReturnReflection(other.lunarReturnReflection, evidence), null);
+      assert.equal(readLunarReturnReflection(citation, other.lunarReturn.evidence), null);
+    }
+    assert.equal(readLunarReturnReflection(undefined, evidence), null);
+    const altered = structuredClone(citation);
+    altered.evidence.moving.instantUtc = evidence.source.natalUtc;
+    assert.equal(readLunarReturnReflection(altered, evidence), null);
+  }
+});
