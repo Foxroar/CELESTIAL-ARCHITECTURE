@@ -1200,8 +1200,15 @@ test('all sixteen pilot readings require their own verified lunar-return citatio
   }
   assert.equal(citations.length,16);
 
-  // Same Aries return at a different birthplace puts the Moon outside the angular pilot.
-  const outside = await personalSnapshot({ ...birth,date:'1995-01-07',coordinates:{ latitude:0,longitude:45 } }, '2001-01-29T12:00:00.000Z');
-  assert.ok(outside.lunarReturn);
-  assert.equal(outside.lunarReturnReflection,undefined);
+  for (const [profile,instant,sign] of [
+    [{ ...birth,date:'1995-01-07',coordinates:{ latitude:0,longitude:45 } },'2001-01-29T12:00:00.000Z','Aries'],
+    [{ ...birth,date:'1995-05-07' },'2001-01-11T07:00:00.000Z','Leo'],
+  ]) {
+    const outside = await personalSnapshot(profile,instant);
+    const { evidence } = verifiedLunarReturn(outside.lunarReturn,profile,calculateNatalChart(profile),instant,
+      outside.moonSquareSun.evidence.moving.longitude);
+    assert.equal(evidence.fixed.sign,sign);
+    assert.equal(outside.lunarReturnReflection,undefined);
+    assert.equal(readLunarReturnReflection(citations[0],evidence),null);
+  }
 });

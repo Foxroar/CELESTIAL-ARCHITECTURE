@@ -15,6 +15,17 @@ Every fictional birth is at noon UTC, latitude 0°. Longitude by house: 1 at 0°
 
 Checkpoint test plan: verify all 16 real snapshots and exact citations, compare same-sign and same-house entries, reject mismatches and preserve teaching outside the pilot. Exercise representative keyboard and touch journeys in full three-viewport CI. Add only Aries 7/10, Gemini 4/7/10 and Cancer 4/7. Keep deployment disabled.
 
+Early pushed recovery checkpoint `42a75d7efbeba5a1a8573e19719012ed7be18c42`. Tested editorial increment `fd0583f`. The table below describes what each return invites the reader to reconsider. Bold cells are new.
+
+| Moon | 1 · Entering a situation | 4 · Home and belonging | 7 · Reciprocity | 10 · Public responsibility |
+|---|---|---|---|---|
+| Aries | Ask to read a line at rehearsal | Name the need behind moving the first bag | **Offer a route and leave space for a walking partner’s wish** | **Give a clear first signal so a sound crew can act** |
+| Taurus | Find a seat and choose a pace | Unpack a quilt that feels like home | Revisit how two people share the cooking | Choose which promise to carry as hall keyholder |
+| Gemini | Try a more accurate answer aloud | **Make room at home for two versions of a family story** | **Clarify what “soon” means before both people plan around it** | **Give the team words for what is settled and what is open** |
+| Cancer | Share the story behind a dish on your own terms | **Notice inherited care at the sink and give yourself some of it** | **Ask what support someone wants this year before making plans** | Turn a first-shift memory into a welcome others can give |
+
+Scope ends at these 16 cells. Other verified sign and house contexts retain the general teaching path. All 47 focused tests passed. The draft PR records exact-head CI and matching archives. Physical iPad Safari remains pending.
+
 ---
 
 # Sky Mirror · Weaving the Context
