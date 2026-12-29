@@ -1776,7 +1776,17 @@ for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submi
 updateConvergenceIntake();
 renderBirthProfiles();
 drawOpeningWheel($('#opening-wheel'));
-skyLens = mountSkyLens($('#sky-lens'), $('#open-sky-lens'), $('#open-sky-snapshot'), viewport, postBirth);
+skyLens = mountSkyLens($('#sky-lens'), $('#open-sky-lens'), $('#open-sky-snapshot'), viewport, postBirth, {
+  canTraceNatalAnchor(id) {
+    return Boolean(primaryInput) && !$('#chronosphere').hidden &&
+      [...$('#chronosphere-point').options].some(option => option.value === id && !option.disabled);
+  },
+  traceNatalAnchor(id) {
+    inspectChartFact(id);
+    navigateWorkspace('#chronosphere');
+    $('[data-chronosphere-open-detail]').click();
+  },
+});
 showWorkspace(window.location.hash, { focus: false });
 renderEntries();
 learning = mountLearning($('#learn'), { renderLessonBridge, leaveBridgeLesson: clearLessonOrigin });

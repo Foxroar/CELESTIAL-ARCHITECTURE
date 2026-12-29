@@ -119,7 +119,17 @@ export function verifiedOneSky(contexts) {
   return readings;
 }
 
-export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now = () => new Date()) {
+// Used only for contacts already verified by the personal snapshot selectors.
+export function verifiedNatalAnchor(evidence, birth, chart, instantUtc) {
+  const fixed = evidence?.fixed;
+  if (!chart.birthTimeKnown || !['placement-sun', 'placement-moon'].includes(fixed?.factId) ||
+      !chart.facts.some(fact => fact.id === fixed.factId && fact.kind === 'placement')) return null;
+  const target = fixed.factId === 'placement-sun' ? 'Sun' : 'Moon';
+  return matchesSnapshot(evidence, birth, chart, instantUtc, evidence.moving?.body, target)
+    ? fixed.factId : null;
+}
+
+export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { canTraceNatalAnchor, traceNatalAnchor, now = () => new Date() }) {
   const find = id => dialog.querySelector('#sky-lens-' + id);
   const formatAngle = degrees => degrees.toFixed(6) + '°';
   const utc = iso => iso.replace('T', ' ').replace(/(?:\.000)?Z$/, ' UTC');
@@ -134,6 +144,33 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   const comparison = find('comparison'), comparisonFacts = find('comparison-facts'), comparisonContexts = find('comparison-contexts');
   const phaseLabels = { applying: 'Approaching exact', separating: 'Moving away', indeterminate: 'Indeterminate' };
   const positions = find('positions'), measurements = find('measurements');
+  const trace = find('trace-anchor');
+
+  function clearTrace() {
+    trace.hidden = true;
+    trace.onclick = null;
+    trace.textContent = '';
+  }
+
+  function offerTrace(evidence, current, instantUtc) {
+    clearTrace();
+    const target = () => verifiedNatalAnchor(evidence, current.birth, current.chart, instantUtc);
+    const id = target();
+    if (!id || !canTraceNatalAnchor(id)) return;
+    trace.textContent = 'Trace natal ' + evidence.fixed.body + ' in your chart';
+    trace.hidden = false;
+    trace.onclick = () => {
+      if (!dialog.open || opener !== snapshot || profile !== current || openingUrl !== win.location.href ||
+          target() !== id || !canTraceNatalAnchor(id)) {
+        clearTrace();
+        return;
+      }
+      traced = true;
+      clearTrace();
+      dialog.close();
+      traceNatalAnchor(id);
+    };
+  }
   function showTeaching(passage) {
     teaching.open = false;
     teaching.hidden = !passage;
@@ -267,13 +304,14 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     }
   }
 
-  function showOverview(choices, timestamp, temporalPhases) {
+  function showOverview(choices, timestamp, temporalPhases, current, instantUtc) {
     const buttons = new Map();
     const contactKey = ({ evidence }) => [evidence.moving.body, evidence.fixed.body, evidence.status].join(':');
     const choose = contact => {
       const selectedKey = contactKey(contact);
       for (const [key, button] of buttons) button.setAttribute('aria-pressed', String(key === selectedKey));
       showPersonalContact(contact, timestamp, temporalPhases);
+      offerTrace(contact.evidence, current, instantUtc);
     };
     for (const [group, bodies] of groups) {
       const list = group.querySelector('.sky-lens-contact-buttons');
@@ -303,7 +341,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   }
 
   const win = dialog.ownerDocument.defaultView;
-  let openingUrl, scrollTop, opener, profile, pending;
+  let openingUrl, scrollTop, opener, profile, pending, traced;
   function cancel() {
     pending?.abort();
     pending = undefined;
@@ -311,6 +349,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   function open(button) {
     cancel();
     clearComparison();
+    clearTrace();
+    traced = false;
     opener = button;
     openingUrl = win.location.href;
     scrollTop = viewport.scrollTop;
@@ -390,7 +430,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
         return;
       }
       const summary = unavailable ? timestamp + '. Some contact evidence could not be verified.' : timestamp;
-      showOverview(choices, summary, response.temporalPhases);
+      showOverview(choices, summary, response.temporalPhases, current, instantUtc);
       showTogether(response, contacts);
     } catch {
       if (isCurrent()) status.textContent = timestamp + '. The snapshot could not be loaded. Open a new snapshot to try again.';
@@ -405,13 +445,15 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     if (dialog.open) return;
     cancel();
     clearComparison();
-    if (openingUrl !== win.location.href || opener.closest('[hidden]')) return;
+    clearTrace();
+    if (traced || openingUrl !== win.location.href || opener.closest('[hidden]')) return;
     opener.focus({ preventScroll: true });
     viewport.scrollTop = scrollTop;
   });
   trigger.hidden = false;
   return {
     setProfile(birth, chart) {
+      clearTrace();
       cancel();
       if (opener === snapshot && dialog.open) dialog.close();
       profile = birth ? { birth, chart } : null;
