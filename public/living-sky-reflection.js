@@ -223,6 +223,34 @@ const lunarReturnReadings = {
     passage: 'Picture two people who always cook the same supper when they meet. With a Taurus Moon in the seventh house, the meal offers an image of care that has become easy to recognize between people. A lunar return gives you a reason to look again at what makes the ritual welcome. Perhaps the part you treasure is standing at the counter together. If one person has quietly taken on all the cooking, making a simpler supper side by side could bring that part back. A familiar way of caring can change by agreement.',
     question: 'In one routine you share with someone, which part would you ask to keep, and which part would you invite them to change?',
   },
+  'Aries-7': {
+    passage: 'On a walk you take together every week, you reach the corner where you usually choose the route. The Aries Moon in the seventh house gives that decisive step a relational question to sit with: do you both want the same walk today? In the symbolism of a lunar return, the familiar turn is worth noticing. You could say you feel like taking the hill and give the other person time to say they were hoping for the river. Then there are two actual wishes to work with.',
+    question: 'Where would telling someone what you want make it easier to ask what they want, too?',
+  },
+  'Aries-10': {
+    passage: 'The sound cuts out at a recital you’re responsible for. You know how to fill the silence, and you’re already halfway to the microphone. An Aries Moon in the tenth house can bring a measure of relief in being able to act when people are looking to you. The lunar return is an invitation to revisit that move. A plain announcement and a hand signal to the sound crew may be all the situation needs from you. The crew can do its work while the audience knows it has been noticed.',
+    question: 'When people look to you in an awkward moment, what first action would help others do their part?',
+  },
+  'Gemini-4': {
+    passage: 'Someone at home tells a story you’ve heard since childhood. You remember the ending a little differently. In the lunar-return symbolism of a Gemini Moon in the fourth house, asking about that difference can be a way of finding your place in the story. You might sit at the kitchen table and ask who was there that afternoon. There may still be two versions when you get up. Hearing how each of you remembers it can make the familiar room feel a little more spacious.',
+    question: 'What household story would you like to hear in someone else’s words, and what part would you tell in yours?',
+  },
+  'Gemini-7': {
+    passage: 'One of you texts, “Let’s do something soon,” and the other takes it as a plan. By Saturday, you’ve both made different assumptions. A Gemini Moon in the seventh house can use the small relief of finding better words to give a shared agreement some shape. A lunar return invites you to revisit the phrases you both lean on. Asking whether “soon” means this weekend or sometime this month gives each person a chance to make an offer they can keep.',
+    question: 'Which phrase in a relationship could you ask about before either of you makes plans around it?',
+  },
+  'Gemini-10': {
+    passage: 'At the end of a meeting you lead, someone asks whether the deadline has really moved. You’ve talked through several versions, and each made sense at the time. A Gemini Moon in the tenth house can find footing by making a moving conversation usable for the people who depend on it. The lunar return invites you to reconsider the familiar closing words you reach for. Try saying which date is settled and which question is still open. People can carry that distinction back to their work.',
+    question: 'What could you say in two plain sentences so people know what they can act on and what they should leave open?',
+  },
+  'Cancer-4': {
+    passage: 'The front door closes after a family visit, and you start doing the dishes before you’ve had a moment to yourself. With a Cancer Moon in the fourth house, the sound of the tap might bring back the way someone in your childhood kitchen always made sure everyone else felt at home. A lunar return invites you to notice what you carry forward from that scene. You might leave the cups in the sink and spend a few minutes by the window first. The care you remember can include the person who lives here now.',
+    question: 'What familiar way of caring at home would feel different if you gave yourself a little of it first?',
+  },
+  'Cancer-7': {
+    passage: 'You remember that someone close to you once wanted company on a hard anniversary, so you start clearing your calendar. A Cancer Moon in the seventh house can give remembered care a place in how two people show up for each other. The lunar return invites a fresh look at the offer you are about to make. You could ask how they’d like to spend the day this year, then say when you’re free. Their answer gets to shape what happens, and what you can offer gets a place in it too.',
+    question: 'What act of care would you like to offer again, and what would you ask before arranging it?',
+  },
 };
 
 export const generalLunarReturnNote = 'A lunar return is a conjunction of the moving Moon with its natal position. In symbolic readings, the natal Moon represents familiar ways of finding comfort. Revisiting the same point offers a chance to notice a habit of care and consider whether it still feels welcome.';
