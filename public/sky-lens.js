@@ -298,7 +298,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
       const first = Object.keys(choices).find(body => choices[body]);
       // Slower-body records are independently verified. Withhold a rejected record
       // while retaining any separately verified contacts.
-      const unavailable = (response.jupiterSun != null && !jupiter) || (response.saturnSun != null && !saturn);
+      const unavailable = (response.jupiterSun !== null && !jupiter) || (response.saturnSun !== null && !saturn);
       if (!first) {
         status.textContent = timestamp + (unavailable
           ? '. Contact evidence could not be verified against this chart and sky instant.'
