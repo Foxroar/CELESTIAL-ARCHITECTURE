@@ -184,3 +184,34 @@ export function readSaturnReflection(citation, evidence) {
       JSON.stringify(citation.evidence) !== JSON.stringify(evidence)) return null;
   return saturnReadings[evidence.status];
 }
+
+// The API supplies measured evidence; the browser reader receives only a verified lunar return.
+const lunarReturnReadings = {
+  1: {
+    passage: 'Imagine arriving at a gathering and finding a seat where you can take in the room before joining a conversation. A Taurus Moon in the first house offers a way to read that small choice: a familiar pace can give you room to decide how you want to show up. The moving Moon meeting your natal Moon brings the gesture itself back into view. On one visit, settling in quietly might be just what you need. On another, you might already know whom you want to greet. The seat is still there, and you get to choose.',
+    question: 'The next time you enter a room, what familiar first step would you keep, and what might you do differently if you already feel at ease?',
+  },
+  7: {
+    passage: 'Picture two people who always cook the same supper when they meet. With a Taurus Moon in the seventh house, the meal offers an image of care that has become easy to recognize between people. A lunar return gives you a reason to look again at what makes the ritual welcome. Perhaps the part you treasure is standing at the counter together. If one person has quietly taken on all the cooking, making a simpler supper side by side could bring that part back. A familiar way of caring can change by agreement.',
+    question: 'In one routine you share with someone, which part would you ask to keep, and which part would you invite them to change?',
+  },
+};
+
+export const generalLunarReturnNote = 'A lunar return is a conjunction of the moving Moon with its natal position. In symbolic readings, the natal Moon represents familiar ways of finding comfort. Revisiting the same point offers a chance to notice a habit of care and consider whether it still feels welcome.';
+
+export function citeLunarReturnReflection(evidence) {
+  const { fixed, moving, source } = evidence ?? {};
+  if (evidence?.status !== 'conjunction' || moving?.body !== 'Moon' || moving.layer !== 'transit' ||
+      fixed?.body !== 'Moon' || fixed.layer !== 'natal' || fixed.factId !== 'placement-moon' ||
+      fixed.sign !== 'Taurus' || ![1, 7].includes(fixed.house) || !source?.coordinates ||
+      source.zodiac !== 'Tropical' || source.frame !== 'Geocentric' || source.houseSystem !== 'Whole Sign') return null;
+  return { version: 'moon-conjunction-natal-moon-taurus-' + fixed.house + '/1', evidence };
+}
+
+export function readLunarReturnReflection(citation, verifiedEvidence) {
+  if (!citation) return null;
+  const expected = citeLunarReturnReflection(verifiedEvidence);
+  if (!expected || citation.version !== expected.version ||
+      JSON.stringify(citation.evidence) !== JSON.stringify(verifiedEvidence)) return null;
+  return lunarReturnReadings[verifiedEvidence.fixed.house];
+}
