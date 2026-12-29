@@ -804,6 +804,8 @@ try:
    else: opener.tap()
    lens=page.get_by_role('dialog',name='The Living Sky · sample')
    expect(lens).to_be_visible()
+   trace_anchor=page.locator('#sky-lens-trace-anchor')
+   expect(trace_anchor).to_be_hidden()
    expect(lens.locator('#sky-lens-together')).to_be_hidden()
    for fact in ['1996-05-18 12:00:00 UTC','2000-01-01 12:00:00 UTC','57.818217°',
                 '327.963899°','89.854318°','0.145682°','indeterminate','Whole Sign house 10',
@@ -837,6 +839,7 @@ try:
    if w==834: summary.press('Enter')
    else: summary.tap()
    expect(comparison).to_have_js_property('open',True)
+   expect(trace_anchor).to_be_hidden()
    facts=comparison.locator('#sky-lens-comparison-facts')
    for fact in ['1996-01-27 12:00:00 UTC','2000-01-15 13:00:00 UTC','37.200164°','37.154377°','0.045787°']:
     expect(facts).to_contain_text(fact)
@@ -885,6 +888,7 @@ try:
    expect(page.locator('#sky-lens-comparison')).to_be_hidden()
    expect(page.locator('#sky-lens-comparison-contexts')).to_be_empty()
    expect(page.locator('#sky-lens-status')).to_contain_text('No close contact in this snapshot')
+   expect(trace_anchor).to_be_hidden()
    expect(page.locator('#sky-lens-overview')).to_be_hidden()
    expect(page.locator('#sky-lens-layout')).to_be_hidden()
    assert len(snapshot_requests)==personal_count+1
@@ -1312,6 +1316,7 @@ try:
     }""")
     snapshot.tap()
     page.wait_for_function('typeof window.releaseSnapshot === "function"')
+    expect(trace_anchor).to_be_hidden()
     page.keyboard.press('Escape')
     expect(snapshot).to_be_focused()
     page.clock.set_fixed_time(datetime(2000,1,1,12,tzinfo=timezone.utc))
@@ -1383,6 +1388,7 @@ try:
    moon_moon=overview.get_by_role('button',name='Moon conjunction natal Moon Orb 0.045787°')
    expect(moon_sun).to_have_accessible_name('Moon square natal Sun Orb 0.323715°')
    expect(moon_sun).to_have_attribute('aria-pressed','true')
+   expect(trace_anchor).to_have_text('Trace natal Sun in your chart')
    expect(moon_moon).to_have_attribute('aria-pressed','false')
    expect(faster.get_by_role('button',name=re.compile('^Moon '))).to_have_count(2)
    assert overview.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
@@ -1395,6 +1401,7 @@ try:
     page.keyboard.press('Enter')
    else: moon_moon.tap()
    expect(moon_moon).to_have_attribute('aria-pressed','true')
+   expect(trace_anchor).to_have_text('Trace natal Moon in your chart')
    expect(moon_sun).to_have_attribute('aria-pressed','false')
    expect(personal.get_by_role('button',name='Moon conjunction Moon')).to_be_visible()
    expect(personal.locator('#sky-lens-fixed-label')).to_have_text('Fixed Moon')
@@ -1423,6 +1430,36 @@ try:
    expect(snapshot).to_be_focused()
    expect(select).to_have_value('placement-mars')
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==lunar_classic
+   expect(trace_anchor).to_be_hidden()
+   # First trace enters #chronosphere from Chart. The second stays on #chronosphere,
+   # where the normal close handler would otherwise replace the destination focus.
+   assert page.url.endswith('#natal-chart')
+   for target,placement,evidence_text in [
+    ('Sun','Sun in Aquarius · House 10','6.8° in Aquarius · House 10'),
+    ('Moon','Moon in Taurus · House 1','7.2° in Taurus · House 1')]:
+    before_snapshots=len(snapshot_requests)
+    before_natal=len(calls)
+    snapshot.scroll_into_view_if_needed()
+    if w==834: snapshot.press('Enter')
+    else: snapshot.tap()
+    if target=='Moon':
+     if w==834: moon_moon.press('Enter')
+     else: moon_moon.tap()
+    expect(trace_anchor).to_have_text('Trace natal '+target+' in your chart')
+    expect(trace_anchor).to_be_visible()
+    assert personal.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+    if w==834: trace_anchor.press('Enter')
+    else: trace_anchor.tap()
+    expect(personal).to_be_hidden()
+    expect(trace_anchor).to_be_hidden()
+    assert page.url.endswith('#chronosphere')
+    expect(select).to_have_value('placement-'+target.lower())
+    expect(page.locator('[data-chronosphere-selection]')).to_contain_text(placement)
+    expect(heading).to_have_text(placement)
+    expect(heading).to_be_focused()
+    expect(detail).to_contain_text(evidence_text)
+    expect(page.locator('#return-to-chart-reading')).to_be_hidden()
+    assert len(snapshot_requests)==before_snapshots+1 and len(calls)==before_natal
    if w==834:
     for damage in ['missing','source']:
      def damaged_lunar_return(route):
@@ -1435,6 +1472,7 @@ try:
      snapshot.tap()
      expect(personal.locator('#sky-lens-status')).to_contain_text('Some contact evidence could not be verified')
      expect(moon_moon).to_have_count(0)
+     expect(trace_anchor).to_have_text('Trace natal Sun in your chart')
      expect(moon_sun).to_have_attribute('aria-pressed','true')
      page.keyboard.press('Escape')
      page.unroute('**/api/living-sky',damaged_lunar_return)

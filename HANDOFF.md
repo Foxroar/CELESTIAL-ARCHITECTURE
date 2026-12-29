@@ -1,3 +1,13 @@
+# Living Footnotes · Trace the Natal Anchor
+
+Starts from merged #107 at `3413f7cff565d5514fc4564e436d156842696cfb`, tree-identical to reviewed `2378e38d78634e5e1bc13602c9296a96791d86f9`. Early pushed recovery checkpoint `53e0e6af3acbf3e62eccb9fe0b8d709462e0e05e`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8203369974)
+
+The selected verified personal contact offers one trace button in its evidence area when its fixed natal placement is selectable. The button rechecks the active profile, snapshot, chart fact and destination before closing the lens, selecting that fact through the existing Chronosphere control, and revealing the existing placement detail. Ordinary close still restores the opening view. The explicit navigation does not register the dialog as a reading origin.
+
+In the fictional January 1996 chart, the same moving Moon squares the natal Sun in Aquarius and conjoins the natal Moon in Taurus. The former traces `placement-sun` and the latter traces `placement-moon`. The browser suite exercises both within the existing selector, on same and different routes. Sample mode and One Sky, Different Lives remain outside the personal trace path. All 50 focused tests passed. Git deployment is disabled. Physical iPad Safari remains pending.
+
+---
+
 # One Sky, Different Lives
 
 From merged #106 at `f66389a580dbfa1ad6c0cd7be3eb4047ac2453f1`, tree-identical to reviewed `6a7f02fc38f274123d170488041230797a8fbbfb`. Early recovery checkpoint `b49ab77c2dd60d124d326b1cd441cb5b4e285145`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8203184443)
