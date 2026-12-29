@@ -1016,7 +1016,8 @@ test('lunar return rejects mixed chart, source, geometry or identity and disting
 });
 
 test('lunar return passages follow the verified natal Moon house and full snapshot citation', async () => {
-  for (const [longitude, house, scene] of [[0, 1, 'finding a seat'], [180, 7, 'cook the same supper']]) {
+  for (const [longitude, house, scene] of [[0, 1, 'finding a seat'], [-90, 4, 'unpacking in a new place'],
+    [180, 7, 'cook the same supper'], [90, 10, 'key to a community hall']]) {
     const profile = { ...lunarBirth, coordinates:{ latitude:0, longitude } };
     const chart = calculateNatalChart(profile);
     const snapshot = await personalSnapshot(profile, lunarInstant);
@@ -1046,7 +1047,7 @@ test('lunar return passages follow the verified natal Moon house and full snapsh
 });
 
 test('unreviewed or unavailable lunar placements never receive personal prose', async () => {
-  for (const coordinates of [undefined, { latitude:0, longitude:90 }]) {
+  for (const coordinates of [undefined, { latitude:0, longitude:45 }]) {
     const snapshot = await personalSnapshot({ ...lunarBirth, coordinates }, lunarInstant);
     assert.ok(snapshot.lunarReturn);
     assert.equal(snapshot.lunarReturnReflection, undefined);
