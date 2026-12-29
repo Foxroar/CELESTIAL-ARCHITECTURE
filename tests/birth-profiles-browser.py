@@ -326,7 +326,9 @@ try:
    snapshot_requests=[]
    page.on('request', lambda req:snapshot_requests.append(req.post_data_json) if req.url.endswith('/api/living-sky') else None)
    save_reflection=page.locator('#sky-lens-save-reflection')
+   quiet=page.locator('#sky-lens-quiet')
    unknown_snapshot.tap()
+   expect(quiet).to_be_hidden()
    expect(save_reflection).to_be_hidden()
    expect(page.locator('#sky-lens-status')).to_contain_text('requires a confirmed exact birth time')
    expect(page.locator('#sky-lens-teaching')).to_be_hidden()
@@ -806,6 +808,7 @@ try:
    else: opener.tap()
    lens=page.get_by_role('dialog',name='The Living Sky · sample')
    expect(lens).to_be_visible()
+   expect(quiet).to_be_hidden()
    trace_anchor=page.locator('#sky-lens-trace-anchor')
    expect(trace_anchor).to_be_hidden()
    expect(save_reflection).to_be_hidden()
@@ -887,21 +890,71 @@ try:
    page.clock.set_fixed_time(datetime(2000,1,1,12,tzinfo=timezone.utc))
    page.get_by_role('link',name='Chart',exact=True).tap()
    snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
+   snapshot.scroll_into_view_if_needed()
+   classic_before_quiet=[page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]
+   quiet_storage=page.evaluate('JSON.stringify(localStorage)')
    personal_count=len(snapshot_requests)
-   snapshot.tap()
+   if w==834: snapshot.press('Enter')
+   else: snapshot.tap()
+   expect(page.locator('#sky-lens-status')).to_contain_text('2000-01-01 12:00:00 UTC')
+   expect(page.locator('#sky-lens-status')).to_contain_text('No close contact in this snapshot')
+   expect(quiet.get_by_role('heading',name='The Quiet Sky')).to_be_visible()
+   expect(quiet).to_contain_text('within the 1° window')
+   expect(quiet).to_contain_text('Optional reflection, independent of the sky')
    expect(page.locator('#sky-lens-comparison')).to_be_hidden()
    expect(page.locator('#sky-lens-comparison-contexts')).to_be_empty()
-   expect(page.locator('#sky-lens-status')).to_contain_text('No close contact in this snapshot')
-   expect(trace_anchor).to_be_hidden()
-   expect(page.locator('#sky-lens-overview')).to_be_hidden()
-   expect(page.locator('#sky-lens-layout')).to_be_hidden()
+   for control in [trace_anchor,save_reflection,page.locator('#sky-lens-overview'),page.locator('#sky-lens-layout'),
+                   page.locator('#sky-lens-teaching'),page.locator('#sky-lens-reflection'),page.locator('#sky-lens-together')]:
+    expect(control).to_be_hidden()
+   coverage=quiet.locator('details')
+   coverage_summary=coverage.locator('summary')
+   expect(coverage).to_have_js_property('open',False)
+   if w==834: coverage_summary.press('Enter')
+   else: coverage_summary.tap()
+   expect(coverage).to_have_js_property('open',True)
+   expect(coverage.get_by_role('listitem')).to_have_text([
+    'Moving Moon and Mars to the natal Sun · conjunction, sextile, square, trine, and opposition',
+    'Moving Jupiter to the natal Sun · conjunction',
+    'Moving Saturn to the natal Sun · conjunction and opposition',
+    'Moving Moon to the natal Moon · conjunction'])
+   assert quiet.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+   assert page.locator('#sky-lens').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+   if w==834: page.keyboard.press('Escape')
+   else: page.get_by_role('button',name='Close Sky Lens').tap()
+   expect(snapshot).to_be_focused()
+   expect(quiet).to_be_hidden()
+   expect(coverage).to_have_js_property('open',False)
    assert len(snapshot_requests)==personal_count+1
-   page.get_by_role('button',name='Close Sky Lens').tap()
-   def confirm_snapshot_profile(date, place='Synthetic city'):
+   assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_before_quiet
+   assert page.evaluate('JSON.stringify(localStorage)')==quiet_storage
+   if w==834:
+    for failure in ['malformed','missing','network']:
+     def unavailable_quiet(route):
+      if failure=='network':
+       route.abort()
+      elif failure=='malformed':
+       route.fulfill(json={})
+      else:
+       result=route.fetch()
+       data=result.json()
+       del data['saturnSun']
+       route.fulfill(response=result,json=data)
+     page.route('**/api/living-sky',unavailable_quiet)
+     before=len(snapshot_requests)
+     snapshot.press('Enter')
+     expect(page.locator('#sky-lens-status')).to_contain_text('could not be loaded' if failure=='network' else 'could not be verified')
+     for control in [quiet,trace_anchor,save_reflection]:
+      expect(control).to_be_hidden()
+     page.keyboard.press('Escape')
+     expect(snapshot).to_be_focused()
+     assert len(snapshot_requests)==before+1
+     page.unroute('**/api/living-sky',unavailable_quiet)
+   def confirm_snapshot_profile(date, place='Synthetic city', approximate=False):
     page.get_by_role('link',name='Birth',exact=True).tap()
     page.locator('#birth-clear').tap()
     page.locator('#birth-date').fill(date)
     page.locator('#birth-time').fill('12:00')
+    if approximate: page.locator('#birth-time-approximate').check()
     page.locator('#birth-place').fill(place)
     page.get_by_role('option',name=place).tap()
     expect(page.locator('#natal-title')).to_have_text('Your natal chart')
@@ -929,6 +982,7 @@ try:
    if w==834: snapshot.press('Enter')
    else: snapshot.tap()
    personal=page.get_by_role('dialog',name='The Living Sky · personal snapshot')
+   expect(quiet).to_be_hidden()
    expect(personal).to_contain_text('89.854318°')
    expect(personal).to_contain_text('0.145682°')
    expect(personal).to_contain_text('1996-05-18 12:00:00 UTC')
@@ -1310,6 +1364,7 @@ try:
      snapshot.tap()
      expect(personal.locator('#sky-lens-status')).to_contain_text('could not be verified')
      expect(personal.locator('#sky-lens-status')).not_to_contain_text('No close contact')
+     expect(quiet).to_be_hidden()
      expect(contact_choice('Jupiter')).to_have_count(0)
      if hour==16:
       expect(overview.get_by_role('button')).to_have_count(1)
@@ -1343,6 +1398,8 @@ try:
     }""")
     snapshot.tap()
     page.wait_for_function('typeof window.releaseSnapshot === "function"')
+    expect(personal.locator('#sky-lens-status')).to_contain_text('Measuring contacts')
+    expect(quiet).to_be_hidden()
     expect(save_reflection).to_be_hidden()
     expect(trace_anchor).to_be_hidden()
     page.keyboard.press('Escape')
@@ -1354,6 +1411,7 @@ try:
     expect(personal.locator('#sky-lens-positions')).to_contain_text('Whole Sign house 4')
     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('Clearing a crowded table')
     page.evaluate('window.releaseSnapshot()')
+    expect(quiet).to_be_hidden()
     expect(together).to_be_hidden()
     expect(together.locator('#sky-lens-pair-passage')).to_be_empty()
     expect(contact_choice('Mars')).to_have_attribute('aria-pressed','true')
@@ -1676,6 +1734,17 @@ try:
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic
    page.get_by_role('link',name='Reading',exact=True).tap()
    expect(page.locator('#personal-natal-portrait')).not_to_contain_text('personal snapshot')
+   if w==834:
+    confirm_snapshot_profile('1996-05-18',approximate=True)
+    expect(page.locator('#natal-summary')).to_contain_text('Birth time is approximate')
+    before=len(snapshot_requests)
+    snapshot.tap()
+    expect(personal.locator('#sky-lens-status')).to_contain_text('requires a confirmed exact birth time')
+    for control in [quiet,trace_anchor,save_reflection]:
+     expect(control).to_be_hidden()
+    page.keyboard.press('Escape')
+    expect(snapshot).to_be_focused()
+    assert len(snapshot_requests)==before
    assert not errors,errors
    print(f'{w}×{h}: wheel-first, sample, known/unknown profile, save permission, auto-entry, stale B→A, portrait, signatures, Compass, update, deletion, Garden, sample and personal Sky Lens passed',flush=True)
    page.close()
