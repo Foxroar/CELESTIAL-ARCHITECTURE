@@ -670,3 +670,42 @@ test('Jupiter evidence is bound to the active exact chart, UTC instant and measu
     }
   }
 });
+
+test('each qualifying Jupiter chart has its own citation and other contexts retain geometry only', async () => {
+  const instant = '2000-06-19T16:00:00.000Z';
+  const first = await personalSnapshot(birth, instant);
+  const secondBirth = { ...birth, date:'1997-05-18' };
+  const second = await personalSnapshot(secondBirth, instant);
+  const { evidence } = verifiedJupiterContact(second.jupiterSun, secondBirth, calculateNatalChart(secondBirth), instant);
+  // Independent Astronomy Engine geocentric Sun and Jupiter calls, in degrees.
+  assert.ok(Math.abs(evidence.fixed.longitude - 57.5825710644819) < 1e-12);
+  assert.ok(Math.abs(evidence.orb - 0.13489640380831247) < 1e-12);
+  assert.deepEqual(second.jupiterReflection.evidence, evidence);
+  assert.match(readJupiterReflection(second.jupiterReflection, evidence).question, /see firsthand/);
+  const later = await personalSnapshot(birth, '2000-06-19T12:00:00.000Z');
+  for (const candidate of [undefined, first.jupiterReflection, later.jupiterReflection,
+    { ...second.jupiterReflection, version: 'wrong' }]) {
+    assert.equal(readJupiterReflection(candidate, evidence), null);
+  }
+  for (const altered of [
+    { ...evidence, orb: Number(evidence.orb.toFixed(6)) },
+    { ...evidence, moving: { ...evidence.moving, body:'Moon' } },
+    { ...evidence, source: { ...evidence.source, natalUtc:first.jupiterSun.evidence.source.natalUtc } },
+    { ...evidence, fixed: { ...evidence.fixed, house:4 } },
+    { ...evidence, fixed: { ...evidence.fixed, sign:'Gemini' } },
+    { ...evidence, fixed:evidence.moving, moving:evidence.fixed },
+  ]) assert.equal(readJupiterReflection({ ...second.jupiterReflection, evidence:altered }, evidence), null);
+
+  const elsewhere = { ...birth, coordinates: { latitude:0, longitude:180 } };
+  for (const input of [elsewhere, { ...birth, coordinates:undefined }]) {
+    const result = await personalSnapshot(input, instant);
+    const contact = verifiedJupiterContact(result.jupiterSun, input, calculateNatalChart(input), instant);
+    assert.ok(contact);
+    assert.equal(result.jupiterReflection, undefined);
+    assert.equal(readJupiterReflection({ ...second.jupiterReflection, evidence:contact.evidence }, contact.evidence), null);
+  }
+  for (const input of [{ ...birth, time:null }, { ...birth, timePrecision:'approximate' }]) {
+    assert.equal((await personalSnapshot(input, instant)).jupiterReflection, undefined);
+  }
+  assert.equal((await personalSnapshot()).jupiterReflection, undefined);
+});

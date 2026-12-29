@@ -1058,7 +1058,9 @@ try:
     expect(personal.locator('#sky-lens-positions')).to_contain_text(lon)
     expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
     expect(personal.locator('#sky-lens-measurements')).not_to_contain_text('Motion phase')
-    expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+    expect(personal.get_by_role('heading',name='A wider horizon')).to_be_visible()
+    expect(personal.locator('#sky-lens-interpretation')).to_contain_text('tool-lending shelf')
+    expect(personal.locator('#sky-lens-question')).to_contain_text('see firsthand')
     expect(together).to_be_hidden()
     assert personal.locator('#sky-lens-contact').evaluate("""(line,longitude)=>{
       const a=longitude*Math.PI/180;
@@ -1075,6 +1077,26 @@ try:
     assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
     expect(select).to_have_value('placement-mars')
     assert page.evaluate('JSON.stringify(localStorage)')==storage
+   if w==834:
+    # Keep the verified geometry and supply a citation for a different sky instant.
+    stale=page.request.post(origin+'api/living-sky',data=snapshot_requests[-1]).json()['jupiterReflection']
+    def stale_jupiter_reading(route):
+     result=route.fetch()
+     data=result.json()
+     data['jupiterReflection']=stale
+     route.fulfill(response=result,json=data)
+    page.route('**/api/living-sky',stale_jupiter_reading)
+    page.clock.set_fixed_time(datetime(2000,6,19,16,tzinfo=timezone.utc))
+    snapshot.tap()
+    expect(picker).to_have_value('Moon')
+    picker.select_option('Jupiter')
+    expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.100749°')
+    expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
+    expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
+    expect(together).to_be_hidden()
+    page.keyboard.press('Escape')
+    expect(snapshot).to_be_focused()
+    page.unroute('**/api/living-sky',stale_jupiter_reading)
    page.clock.set_fixed_time(datetime(2000,1,10,4,tzinfo=timezone.utc))
    snapshot.tap()
    expect(picker).to_have_value('Moon')

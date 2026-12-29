@@ -149,7 +149,7 @@ export function readJupiterReflection(citation, evidence) {
   if (!citation || citation.version !== jupiterReflectionVersion ||
       !citeJupiterReflection(evidence) || JSON.stringify(citation.evidence) !== JSON.stringify(evidence)) return null;
   return {
-    passage: 'Picture putting away the chairs after a gathering you’ve helped run for years. Someone mentions a nearby group that could use what you’ve learned. As a symbolic lens, Jupiter’s conjunction with your tenth-house Taurus Sun makes room to imagine where else your steady care could matter. You might visit once and see what the work asks of people before you decide how much of yourself to give.',
+    passage: 'Picture closing up a repair workshop you’ve helped run for years. A librarian asks if you’d ever help set up a tool-lending shelf. As a symbolic lens, Jupiter’s conjunction with your tenth-house Taurus Sun makes room to imagine where else your steady care could matter. You might visit once and see what the work asks of people before you decide how much of yourself to give.',
     question: 'What would you want to see firsthand before making room for a new responsibility?',
   };
 }
