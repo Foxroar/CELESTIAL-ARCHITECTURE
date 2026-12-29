@@ -1,3 +1,17 @@
+# Sky Mirror · First natal Moon contact
+
+Review branch `review/sky-mirror` starts at merged #100, `fbaa8f24c2acb4816629b0a26e58eafcd6fbe4ba`, tree-identical to tested `c1fe692711a9e22ef8e204fedf82a4281ea78fdb`. Early pushed checkpoint `1c4a18bb72271c3c96c9d474994ec293ecfac640`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8171036223)
+
+The snapshot adds a versioned `lunarReturn` sidecar for a moving Moon conjunction to the fixed natal Moon within the inclusive 1° window. It reuses the measured lunar longitude from the Sun comparison. The browser verifies the independent sidecar against that same moving endpoint, the natal chart and the frozen time. An expected, explicit null represents a verified miss. A missing or inconsistent record is unavailable.
+
+## Fictional reference
+
+Birth on 1996-01-27 at 12:00 UTC, 0°/0°. Direct Astronomy Engine 2.1.19 calls with `EclipticGeoMoon(instant).lon` yielded the fixed Moon longitude 37.20016370673321° and the moving Moon longitude 37.15437703826099° on 2000-01-15 at 13:00 UTC. The independent shorter arc is 0.04578666847220347° using 180° minus the absolute difference between 180° and the unsigned longitude gap. The fixed Sun is 306.83066176060396° from `Ecliptic(GeoVector('Sun', instant, true)).elon`, so the same moving Moon squares the natal Sun at 0.3237152776570156° from exact. The app’s natal Moon fact is Taurus, Whole Sign house 1. Comparisons allow 1e-12° for floating-point normalization and arithmetic. The 14:15 UTC fixture has only the lunar return (0.6828025885367879°); at 10:00 UTC no contact qualifies.
+
+Both Moon targets can coexist in Sky at a Glance and open their own plotted endpoints and evidence from one POST. The lunar return is measurement-only. Exact-head CI and the runnable ZIP are recorded in the draft PR. Branch deployment is disabled. Physical Safari was not tested.
+
+---
+
 # Living Sky · Sky at a Glance
 
 Review branch `review/sky-at-a-glance` starts at merged #99, `0bd2ef2569dd4c8ca1dd1ad0125aac3de6b7bdac`, tree-identical to tested `77be21783ba37a276f2c5d0726b8e1e5cb1d4c50`. Early pushed checkpoint `beac360f4a430ad80dc8d842a4ac3d7d94ee9292`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8170833506)

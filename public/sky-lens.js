@@ -1,19 +1,19 @@
 import { verifiedJupiterPhase } from './jupiter-phase.js';
 import { verifiedTemporalPhase } from './transit-phase.js';
-import { aspectEvidence, jupiterConjunction, jupiterConjunctionVersion, majorContact, majorContactsVersion, saturnSunGeometry, saturnSunVersion } from './transit-aspects.js';
+import { aspectEvidence, conjunctionGeometry, jupiterConjunction, jupiterConjunctionVersion, lunarReturnVersion, majorContact, majorContactsVersion, saturnSunGeometry, saturnSunVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
 import { hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection, readSaturnReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
 import { teachingNote } from './sky-lens-teaching.js';
 
-function matchesSnapshot(evidence, birth, chart, instantUtc, body) {
+function matchesSnapshot(evidence, birth, chart, instantUtc, body, target = 'Sun') {
   const { fixed, moving, source } = evidence ?? {};
-  const sun = chart.facts.find(fact => fact.id === 'placement-sun');
+  const placement = chart.facts.find(fact => fact.id === 'placement-' + target.toLowerCase());
   const coordinates = birth.coordinates ?? null;
-  return sun &&
+  return placement &&
     moving?.instantUtc === instantUtc && moving.body === body && moving.layer === 'transit' &&
-    fixed?.factId === sun.id && fixed.body === 'Sun' && fixed.layer === 'natal' &&
-    fixed.longitude === sun.longitude && fixed.sign === sun.sign && fixed.house === (sun.house ?? null) &&
+    fixed?.factId === placement.id && fixed.body === target && fixed.layer === 'natal' &&
+    fixed.longitude === placement.longitude && fixed.sign === placement.sign && fixed.house === (placement.house ?? null) &&
     source?.natalUtc === chart.calculation.momentUtc && source.version === chart.version &&
     source.zodiac === chart.calculation.zodiac && source.frame === chart.calculation.frame &&
     source.ephemeris === chart.calculation.ephemeris && source.houseSystem === chart.houseSystem &&
@@ -76,6 +76,23 @@ export function verifiedSaturnContact(record, birth, chart, instantUtc) {
   return { evidence };
 }
 
+// The moving longitude comes from the already verified Moon-to-Sun snapshot.
+// Null means a verified miss. Undefined means the sidecar is unavailable.
+export function verifiedLunarReturn(record, birth, chart, instantUtc, moonLongitude) {
+  if (chart.birthTimeKnown !== true) return;
+  const natalMoon = chart.facts.find(fact => fact.id === 'placement-moon');
+  if (![moonLongitude, natalMoon?.longitude].every(value => Number.isFinite(value) && value >= 0 && value < 360)) return;
+  const geometry = conjunctionGeometry(moonLongitude, natalMoon.longitude);
+  if (!geometry && record === null) return null;
+  if (!geometry || record?.version !== lunarReturnVersion || Object.keys(record).length !== 2) return;
+  const { evidence } = record;
+  if (!matchesSnapshot(evidence, birth, chart, instantUtc, 'Moon', 'Moon') ||
+      evidence.moving.longitude !== moonLongitude ||
+      Object.keys(evidence).length !== Object.keys(geometry).length + 3 ||
+      !Object.entries(geometry).every(([key, value]) => evidence[key] === value)) return;
+  return { evidence };
+}
+
 export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now = () => new Date()) {
   const find = id => dialog.querySelector('#sky-lens-' + id);
   const formatAngle = degrees => degrees.toFixed(6) + '°';
@@ -126,28 +143,29 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   }
 
   function render({ fixed, moving, source, separation, orb, phase, status: aspect, targetDegrees }, temporal) {
-    const sun = projectLongitude(fixed.longitude, 180, view);
+    const fixedPoint = projectLongitude(fixed.longitude, 180, view);
     const point = projectLongitude(moving.longitude, 244, view);
     const attrs = (id, values) => {
       for (const [key, value] of Object.entries(values)) find(id).setAttribute(key, value);
     };
-    attrs('fixed', { cx: sun.x, cy: sun.y });
+    attrs('fixed', { cx: fixedPoint.x, cy: fixedPoint.y });
     attrs('moving', { x: point.x - 9, y: point.y - 9 });
-    attrs('contact', { x1: sun.x, y1: sun.y, x2: point.x, y2: point.y });
-    attrs('sun-label', { x: sun.x, y: sun.y + 38 });
+    attrs('contact', { x1: fixedPoint.x, y1: fixedPoint.y, x2: point.x, y2: point.y });
+    attrs('fixed-label', { x: fixedPoint.x, y: fixedPoint.y + (fixed.body === 'Sun' ? 38 : -20) });
     attrs('moving-label', { x: point.x, y: point.y + 38 });
 
+    find('fixed-label').textContent = 'Fixed ' + fixed.body;
     find('moving-label').textContent = 'Moving ' + moving.body;
-    relation.textContent = moving.body + ' ' + aspect + ' Sun';
+    relation.textContent = moving.body + ' ' + aspect + ' ' + fixed.body;
 
     positions.replaceChildren();
     measurements.replaceChildren();
     const house = fixed.house ? ' · ' + source.houseSystem + ' house ' + fixed.house : '';
-    addFact(positions, 'Fixed natal Sun · ' + utc(source.natalUtc), formatAngle(fixed.longitude) + ' · ' + fixed.sign + house);
+    addFact(positions, 'Fixed natal ' + fixed.body + ' · ' + utc(source.natalUtc), formatAngle(fixed.longitude) + ' · ' + fixed.sign + house);
     addFact(positions, 'Moving ' + moving.body + ' · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
     addFact(measurements, 'Separation', formatAngle(separation));
     addFact(measurements, 'Orb from ' + aspect + ' (' + targetDegrees + '°)', formatAngle(orb));
-    const phaseDetail = moving.body === 'Saturn' || (moving.body === 'Jupiter' && !temporal) ? null :
+    const phaseDetail = fixed.body !== 'Sun' || moving.body === 'Saturn' || (moving.body === 'Jupiter' && !temporal) ? null :
       addFact(measurements, 'Motion phase', temporal === undefined ? phase : phaseLabels[temporal?.verdict ?? 'indeterminate']);
     if (temporal && phaseDetail) {
       const details = dialog.ownerDocument.createElement('details');
@@ -170,15 +188,16 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   function showPersonalContact(contact, timestamp, temporalPhases) {
     const { evidence } = contact;
     const body = evidence.moving.body;
-    render(evidence, body === 'Jupiter' ? contact.phase : verifiedTemporalPhase(temporalPhases?.[body], evidence));
+    const sunContact = evidence.fixed.body === 'Sun';
+    render(evidence, !sunContact || body === 'Jupiter' ? contact.phase : verifiedTemporalPhase(temporalPhases?.[body], evidence));
     const readers = { Jupiter: readJupiterReflection, Saturn: readSaturnReflection };
     const read = readers[body] ?? readPersonalReflection;
-    const reading = read(contact.reflection, evidence);
+    const reading = sunContact ? read(contact.reflection, evidence) : null;
     reflection.hidden = !reading;
     find('understand').textContent = body === 'Jupiter' ? 'A wider horizon' : 'Symbolic interpretation';
     find('interpretation').textContent = reading?.passage ?? '';
     find('question').textContent = reading?.question ?? '';
-    showTeaching(reading ? null : teachingNote(contact));
+    showTeaching(sunContact && !reading ? teachingNote(contact) : null);
     status.textContent = timestamp;
     if (!reading) {
       status.textContent += evidence.status === 'square'
@@ -187,38 +206,39 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     }
   }
 
-  function showOverview(choices, first, timestamp, temporalPhases) {
+  function showOverview(choices, timestamp, temporalPhases) {
     const buttons = new Map();
-    const choose = body => {
-      for (const [name, button] of buttons) button.setAttribute('aria-pressed', String(name === body));
-      showPersonalContact(choices[body], timestamp, temporalPhases);
+    const contactKey = ({ evidence }) => [evidence.moving.body, evidence.fixed.body, evidence.status].join(':');
+    const choose = contact => {
+      const selectedKey = contactKey(contact);
+      for (const [key, button] of buttons) button.setAttribute('aria-pressed', String(key === selectedKey));
+      showPersonalContact(contact, timestamp, temporalPhases);
     };
     for (const [group, bodies] of groups) {
       const list = group.querySelector('.sky-lens-contact-buttons');
       list.replaceChildren();
-      for (const body of bodies) {
-        const contact = choices[body];
-        if (!contact) continue;
+      for (const contact of choices.filter(({ evidence }) => bodies.includes(evidence.moving.body))) {
+        const { moving, fixed, status: aspect, orb: measuredOrb } = contact.evidence;
         const button = dialog.ownerDocument.createElement('button');
         button.type = 'button';
         button.setAttribute('aria-controls', 'sky-lens-layout');
         const label = dialog.ownerDocument.createElement('span');
-        label.textContent = body + ' ' + contact.evidence.status + ' natal Sun';
+        label.textContent = moving.body + ' ' + aspect + ' natal ' + fixed.body;
         const orb = dialog.ownerDocument.createElement('small');
-        orb.textContent = 'Orb ' + formatAngle(contact.evidence.orb);
+        orb.textContent = 'Orb ' + formatAngle(measuredOrb);
         const selected = dialog.ownerDocument.createElement('span');
         selected.className = 'sky-lens-contact-selected';
         selected.setAttribute('aria-hidden', 'true');
         selected.textContent = 'Selected';
         button.append(label, orb, selected);
-        button.addEventListener('click', () => choose(body));
+        button.addEventListener('click', () => choose(contact));
         list.append(button);
-        buttons.set(body, button);
+        buttons.set(contactKey(contact), button);
       }
       group.hidden = !list.childElementCount;
     }
     overview.hidden = false;
-    choose(first);
+    choose(choices[0]);
   }
 
   const win = dialog.ownerDocument.defaultView;
@@ -266,7 +286,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     const current = profile;
     const { birth, chart } = current;
     title.textContent = 'The Living Sky · personal snapshot';
-    note.textContent = 'At one sky instant, this lens compares your natal Sun with moving Mars and Moon for conjunctions, sextiles, squares, trines and oppositions, moving Jupiter for conjunction, and moving Saturn for conjunction and opposition. All contacts use a 1° window.';
+    note.textContent = 'At one sky instant, this lens checks the natal Sun against moving Mars and Moon (five major aspects), Jupiter (conjunction), and Saturn (conjunction and opposition). It also checks for a conjunction between the moving and natal Moon. All contacts use a 1° window.';
     open(snapshot);
     status.hidden = false;
     if (!chart.birthTimeKnown) {
@@ -290,23 +310,24 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
       }
       const jupiter = verifiedJupiterContact(response.jupiterSun, birth, chart, instantUtc);
       const saturn = verifiedSaturnContact(response.saturnSun, birth, chart, instantUtc);
-      const choices = {
-        ...contacts,
-        Jupiter: jupiter && { ...jupiter, phase: verifiedJupiterPhase(response.jupiterPhase, jupiter.evidence), reflection: response.jupiterReflection },
-        Saturn: saturn && { ...saturn, reflection: response.saturnReflection },
-      };
-      const first = Object.keys(choices).find(body => choices[body]);
-      // Slower-body records are independently verified. Withhold a rejected record
+      const lunarReturn = verifiedLunarReturn(response.lunarReturn, birth, chart, instantUtc, response.moonSquareSun.evidence.moving.longitude);
+      const choices = [
+        ...Object.values(contacts),
+        jupiter && { ...jupiter, phase: verifiedJupiterPhase(response.jupiterPhase, jupiter.evidence), reflection: response.jupiterReflection },
+        saturn && { ...saturn, reflection: response.saturnReflection },
+        lunarReturn,
+      ].filter(Boolean);
+      // Additional contacts are independently verified. Withhold a rejected record
       // while retaining any separately verified contacts.
-      const unavailable = (response.jupiterSun !== null && !jupiter) || (response.saturnSun !== null && !saturn);
-      if (!first) {
+      const unavailable = (response.jupiterSun !== null && !jupiter) || (response.saturnSun !== null && !saturn) || lunarReturn === undefined;
+      if (!choices.length) {
         status.textContent = timestamp + (unavailable
           ? '. Contact evidence could not be verified against this chart and sky instant.'
           : '. No close contact in this snapshot.');
         return;
       }
       const summary = unavailable ? timestamp + '. Some contact evidence could not be verified.' : timestamp;
-      showOverview(choices, first, summary, response.temporalPhases);
+      showOverview(choices, summary, response.temporalPhases);
       showTogether(response, contacts);
     } catch {
       if (isCurrent()) status.textContent = timestamp + '. The snapshot could not be loaded. Open a new snapshot to try again.';
