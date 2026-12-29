@@ -1407,6 +1407,7 @@ try:
      route.fulfill(response=result,json=data)
     page.route('**/api/living-sky',stale_citation)
     snapshot.tap()
+    expect(personal.locator('#sky-lens-status')).to_contain_text('No reviewed personal interpretation')
     expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
     teaching=personal.locator('#sky-lens-teaching')
     teaching.locator('summary').press('Enter')
