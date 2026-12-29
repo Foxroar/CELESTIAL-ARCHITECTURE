@@ -839,7 +839,7 @@ try:
    page.get_by_role('link',name='Chart',exact=True).tap()
    snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
    snapshot.tap()
-   expect(page.locator('#sky-lens-status')).to_contain_text('No close major contact in this two-body lens')
+   expect(page.locator('#sky-lens-status')).to_contain_text('No close contact in this snapshot')
    expect(page.locator('#sky-lens-layout')).to_be_hidden()
    page.get_by_role('button',name='Close Sky Lens').tap()
    def confirm_snapshot_profile(date, place='Synthetic city'):
@@ -1040,6 +1040,41 @@ try:
     assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
     expect(select).to_have_value('placement-mars')
     assert page.evaluate('JSON.stringify(localStorage)')==storage
+   # A separately verified Jupiter contact can coexist with Moon or qualify on its own.
+   jupiter_option=page.locator("#sky-lens-choice").locator('option[value="Jupiter"]')
+   expect(jupiter_option).to_have_js_property('hidden',True)
+   for hour,lon,orb in [(16,'57.717467°','0.100749°'),(12,'57.680911°','0.137305°')]:
+    page.clock.set_fixed_time(datetime(2000,6,19,hour,tzinfo=timezone.utc))
+    before=len(snapshot_requests)
+    if w==834: snapshot.press('Enter')
+    else: snapshot.tap()
+    expect(picker).to_have_value('Moon' if hour==16 else 'Jupiter')
+    expect(jupiter_option).to_have_js_property('hidden',False)
+    if hour==16:
+     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('setting them out feels almost restful')
+     if w==834: picker.press('ArrowDown')
+     else: picker.select_option('Jupiter')
+    expect(personal.get_by_role('button',name='Jupiter conjunction Sun')).to_be_visible()
+    expect(personal.locator('#sky-lens-positions')).to_contain_text(lon)
+    expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
+    expect(personal.locator('#sky-lens-measurements')).not_to_contain_text('Motion phase')
+    expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+    expect(together).to_be_hidden()
+    assert personal.locator('#sky-lens-contact').evaluate("""(line,longitude)=>{
+      const a=longitude*Math.PI/180;
+      return Math.abs(line.x2.baseVal.value-(300+244*Math.sin(a)))<.0001 &&
+             Math.abs(line.y2.baseVal.value-(300-244*Math.cos(a)))<.0001;
+    }""",float(lon[:-1]))
+    if hour==16:
+     picker.select_option('Moon')
+     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('setting them out feels almost restful')
+    assert len(snapshot_requests)==before+1
+    if w==834: page.keyboard.press('Escape')
+    else: personal.get_by_role('button',name='Close Sky Lens').tap()
+    expect(snapshot).to_be_focused()
+    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
+    expect(select).to_have_value('placement-mars')
+    assert page.evaluate('JSON.stringify(localStorage)')==storage
    page.clock.set_fixed_time(datetime(2000,1,10,4,tzinfo=timezone.utc))
    snapshot.tap()
    expect(picker).to_have_value('Moon')
@@ -1047,6 +1082,7 @@ try:
    picker.press('ArrowUp')
    expect(picker).to_have_value('Moon')
    expect(personal.locator('#sky-lens-interpretation')).to_contain_text('a few quiet minutes')
+   expect(jupiter_option).to_have_js_property('hidden',True)
    page.get_by_role('button',name='Close Sky Lens').tap()
    if w==834:
     # Hold both new readings while switching to another profile and sky instant.
@@ -1086,7 +1122,7 @@ try:
     page.keyboard.press('Escape')
     confirm_snapshot_profile('2003-04-10')
     snapshot.tap()
-    expect(personal.locator('#sky-lens-status')).to_contain_text('No close major contact in this two-body lens')
+    expect(personal.locator('#sky-lens-status')).to_contain_text('No close contact in this snapshot')
     expect(personal.locator('#sky-lens-layout')).to_be_hidden()
     page.keyboard.press('Escape')
    page.get_by_role('link',name='Reading',exact=True).tap()

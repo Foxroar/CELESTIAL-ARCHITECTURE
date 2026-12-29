@@ -25,3 +25,19 @@ export function majorContact(body, separation) {
 export function aspectEvidence(endpoints, contact) {
   return { ...endpoints, ...contact, status: contact.aspect };
 }
+
+// Both inputs are normalized ecliptic longitudes in degrees.
+export function shortestSeparation(left, right) {
+  const gap = Math.abs(left - right);
+  return Math.min(gap, 360 - gap);
+}
+
+export const jupiterConjunctionVersion = 'jupiter-sun-conjunction/1';
+
+export function jupiterConjunction(movingLongitude, fixedLongitude) {
+  if (![movingLongitude, fixedLongitude].every(value => Number.isFinite(value) && value >= 0 && value < 360)) return null;
+  const separation = shortestSeparation(movingLongitude, fixedLongitude);
+  if (separation > transitLimit) return null;
+  return { status: 'conjunction', targetDegrees: transitTargets.conjunction,
+    limitDegrees: transitLimit, units: 'degrees', separation, orb: separation };
+}

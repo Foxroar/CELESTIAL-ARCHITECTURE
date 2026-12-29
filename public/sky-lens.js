@@ -1,5 +1,5 @@
 import { verifiedTemporalPhase } from './transit-phase.js';
-import { aspectEvidence, majorContact, majorContactsVersion } from './transit-aspects.js';
+import { aspectEvidence, jupiterConjunction, jupiterConjunctionVersion, majorContact, majorContactsVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
 import { hasMeasuredSquareGeometry, personalSquaresVersion, readPairedReflection, readPersonalReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
@@ -8,8 +8,8 @@ function matchesSnapshot(evidence, birth, chart, instantUtc, body) {
   const { fixed, moving, source } = evidence ?? {};
   const sun = chart.facts.find(fact => fact.id === 'placement-sun');
   const coordinates = birth.coordinates ?? null;
-  return sun && hasMeasuredSquareGeometry(evidence) &&
-    moving.instantUtc === instantUtc && moving.body === body && moving.layer === 'transit' &&
+  return sun &&
+    moving?.instantUtc === instantUtc && moving.body === body && moving.layer === 'transit' &&
     fixed?.factId === sun.id && fixed.body === 'Sun' && fixed.layer === 'natal' &&
     fixed.longitude === sun.longitude && fixed.sign === sun.sign && fixed.house === (sun.house ?? null) &&
     source?.natalUtc === chart.calculation.momentUtc && source.version === chart.version &&
@@ -24,7 +24,7 @@ export function verifiedContacts(response, birth, chart, instantUtc) {
   if (response?.version !== personalSquaresVersion || !chart.birthTimeKnown) return null;
   const contacts = { Mars: response, Moon: response.moonSquareSun };
   for (const [body, contact] of Object.entries(contacts)) {
-    if (!matchesSnapshot(contact?.evidence, birth, chart, instantUtc, body)) return null;
+    if (!hasMeasuredSquareGeometry(contact?.evidence) || !matchesSnapshot(contact.evidence, birth, chart, instantUtc, body)) return null;
   }
   return contacts;
 }
@@ -52,6 +52,16 @@ export function verifiedMajorContacts(response, birth, chart, instantUtc) {
     };
   }
   return contacts;
+}
+
+export function verifiedJupiterContact(record, birth, chart, instantUtc) {
+  if (record?.version !== jupiterConjunctionVersion || !chart.birthTimeKnown) return null;
+  const { evidence } = record;
+  if (!matchesSnapshot(evidence, birth, chart, instantUtc, 'Jupiter')) return null;
+  const geometry = jupiterConjunction(evidence.moving.longitude, evidence.fixed.longitude);
+  if (!geometry || Object.keys(evidence).length !== Object.keys(geometry).length + 3 ||
+      !Object.entries(geometry).every(([key, value]) => evidence[key] === value)) return null;
+  return { evidence };
 }
 
 export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now = () => new Date()) {
@@ -118,8 +128,9 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     addFact(positions, 'Moving ' + moving.body + ' · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
     addFact(measurements, 'Separation', formatAngle(separation));
     addFact(measurements, 'Orb from ' + aspect + ' (' + targetDegrees + '°)', formatAngle(orb));
-    const phaseDetail = addFact(measurements, 'Motion phase', temporal === undefined ? phase : phaseLabels[temporal?.verdict ?? 'indeterminate']);
-    if (temporal) {
+    const phaseDetail = moving.body === 'Jupiter' ? null :
+      addFact(measurements, 'Motion phase', temporal === undefined ? phase : phaseLabels[temporal?.verdict ?? 'indeterminate']);
+    if (temporal && phaseDetail) {
       const details = dialog.ownerDocument.createElement('details');
       const summary = dialog.ownerDocument.createElement('summary');
       summary.textContent = 'Measured orbs · ten-minute intervals';
@@ -139,7 +150,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
 
   function showPersonalContact(contact, timestamp, temporalPhases) {
     const { evidence } = contact;
-    render(evidence, verifiedTemporalPhase(temporalPhases?.[evidence.moving.body], evidence));
+    const body = evidence.moving.body;
+    render(evidence, body === 'Jupiter' ? undefined : verifiedTemporalPhase(temporalPhases?.[body], evidence));
     const reading = readPersonalReflection(contact.reflection, evidence);
     reflection.hidden = !reading;
     find('understand').textContent = 'Symbolic interpretation';
@@ -197,7 +209,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     const current = profile;
     const { birth, chart } = current;
     title.textContent = 'The Living Sky · personal snapshot';
-    note.textContent = 'Moving Mars and Moon are each compared with your natal Sun at one sky instant. This lens uses a 1° window for conjunctions, sextiles, squares, trines and oppositions.';
+    note.textContent = 'At one sky instant, this lens compares your natal Sun with moving Mars and Moon for conjunctions, sextiles, squares, trines and oppositions, and moving Jupiter for conjunction only. All contacts use a 1° window.';
     open(snapshot);
     status.hidden = false;
     if (!chart.birthTimeKnown) {
@@ -207,7 +219,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
 
     const instantUtc = now().toISOString();
     const timestamp = 'Sky instant · ' + utc(instantUtc);
-    status.textContent = timestamp + '. Measuring both contacts…';
+    status.textContent = timestamp + '. Measuring contacts…';
     const request = new AbortController();
     pending = request;
     const isCurrent = () => pending === request && dialog.open && profile === current && openingUrl === win.location.href;
@@ -219,13 +231,16 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
         status.textContent = 'The response could not be verified against this chart and sky instant. Open a new snapshot to try again.';
         return;
       }
-      const first = Object.keys(contacts).find(body => contacts[body]);
+      const jupiter = verifiedJupiterContact(response.jupiterSun, birth, chart, instantUtc);
+      const choices = { ...contacts, Jupiter: jupiter };
+      const first = Object.keys(choices).find(body => choices[body]);
       if (!first) {
-        status.textContent = timestamp + '. No close major contact in this two-body lens.';
+        status.textContent = timestamp + '. No close contact in this snapshot.';
         return;
       }
       for (const option of choice.options) {
-        const contact = contacts[option.value];
+        const contact = choices[option.value];
+        if (option.value === 'Jupiter') option.hidden = !contact;
         option.disabled = !contact;
         option.textContent = contact
           ? option.value + ' ' + contact.evidence.status + ' natal Sun'
@@ -233,8 +248,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
       }
       choice.value = first;
       picker.hidden = false;
-      choice.onchange = () => showPersonalContact(contacts[choice.value], timestamp, response.temporalPhases);
-      showPersonalContact(contacts[first], timestamp, response.temporalPhases);
+      choice.onchange = () => showPersonalContact(choices[choice.value], timestamp, response.temporalPhases);
+      showPersonalContact(choices[first], timestamp, response.temporalPhases);
       showTogether(response, contacts);
     } catch {
       if (isCurrent()) status.textContent = timestamp + '. The snapshot could not be loaded. Open a new snapshot to try again.';

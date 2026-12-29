@@ -1,6 +1,6 @@
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
-import { majorContact } from '../public/transit-aspects.js';
-import { verifiedContacts, verifiedMajorContacts } from '../public/sky-lens.js';
+import { jupiterConjunction, majorContact } from '../public/transit-aspects.js';
+import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts } from '../public/sky-lens.js';
 import { citePairedReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
@@ -598,6 +598,73 @@ test('Moon trine and opposition cite each current chart independently and remain
       { coordinates: undefined }, { coordinates: { latitude: 0, longitude: 180 } }]) {
       const unsupported = await personalSnapshot({ ...birth, ...patch }, instant);
       assert.equal(unsupported.aspectReflections?.Moon, undefined);
+    }
+  }
+});
+
+test('Jupiter conjunction is measured separately against the same fixed Sun', async () => {
+  const instant = '2000-06-19T16:00:00.000Z';
+  const response = await personalSnapshot(birth, instant);
+  const { version, evidence } = response.jupiterSun;
+  assert.equal(version, 'jupiter-sun-conjunction/1');
+  assert.deepEqual(evidence.fixed, response.evidence.fixed);
+  assert.deepEqual(evidence.source, response.evidence.source);
+  assert.deepEqual([evidence.moving.body, evidence.moving.layer, evidence.moving.instantUtc], ['Jupiter', 'transit', instant]);
+  // Direct Astronomy Engine Ecliptic(GeoVector(body, date, true)) references.
+  assert.ok(Math.abs(evidence.fixed.longitude - 57.81821658836558) < 1e-12);
+  assert.ok(Math.abs(evidence.moving.longitude - 57.71746746829021) < 1e-12);
+  assert.ok(Math.abs(evidence.orb - 0.10074912007537051) < 1e-12);
+  assert.equal(evidence.separation, evidence.orb);
+  assert.deepEqual(Object.keys(response.majorContacts), ['version', 'Mars', 'Moon']);
+  assert.equal(response.temporalPhases.Jupiter, undefined);
+  assert.equal(response.aspectReflections.Jupiter, undefined);
+  assert.equal(response.pairedReflection, undefined);
+  assert.equal((await personalSnapshot()).jupiterSun, null);
+});
+
+test('the Jupiter pilot uses an inclusive one-degree conjunction window across the zodiac seam', () => {
+  for (const [moving, fixed, orb] of [[22, 22, 0], [0.5, 359.5, 1], [359.5, 0.5, 1], [359.75, 0.25, 0.5]]) {
+    assert.deepEqual(jupiterConjunction(moving, fixed), {
+      status: 'conjunction', targetDegrees: 0, limitDegrees: 1, units: 'degrees', separation: orb, orb,
+    });
+  }
+  for (const moving of [0.500001, 59.5, NaN, -0.5, 360]) assert.equal(jupiterConjunction(moving, 359.5), null);
+});
+
+test('Jupiter evidence is bound to the active exact chart, UTC instant and measured conjunction', async () => {
+  const instant = '2000-06-19T16:00:00.000Z';
+  const chart = calculateNatalChart(birth);
+  const { jupiterSun } = await personalSnapshot(birth, instant);
+  const verify = record => verifiedJupiterContact(record, birth, chart, instant);
+  assert.deepEqual(verify(jupiterSun), { evidence: jupiterSun.evidence });
+  for (const change of [
+    r => { r.version = 'future'; },
+    r => { r.evidence.orb = 0; },
+    r => { r.evidence.targetDegrees = 60; },
+    r => { r.evidence.moving.longitude = 360; },
+    r => { r.evidence.phase = 'applying'; },
+    r => { r.evidence.moving.body = 'Mars'; },
+    r => { r.evidence.source.coordinates.longitude = 180; },
+    r => { [r.evidence.fixed, r.evidence.moving] = [r.evidence.moving, r.evidence.fixed]; },
+  ]) {
+    const invalid = structuredClone(jupiterSun);
+    change(invalid);
+    assert.equal(verify(invalid), null);
+  }
+  assert.equal(verify(undefined), null);
+  assert.equal(verify(null), null);
+  const mixedTime = await personalSnapshot(birth, '2000-06-19T12:00:00.000Z');
+  assert.ok(mixedTime.jupiterSun);
+  assert.equal(verify(mixedTime.jupiterSun), null);
+  for (const patch of [{ time: '12:10' }, { time: null }, { timePrecision: 'approximate' }]) {
+    const input = { ...birth, ...patch };
+    assert.equal(verifiedJupiterContact(jupiterSun, input, calculateNatalChart(input), instant), null);
+    const snapshot = await personalSnapshot(input, instant);
+    if (patch.time === '12:10') {
+      assert.ok(snapshot.jupiterSun);
+      assert.equal(verify(snapshot.jupiterSun), null);
+    } else {
+      assert.equal(snapshot.jupiterSun, undefined);
     }
   }
 });
