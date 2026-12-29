@@ -1056,3 +1056,42 @@ test('unreviewed or unavailable lunar placements never receive personal prose', 
   }
   assert.equal((await personalSnapshot(lunarBirth, '2000-01-15T10:00:00.000Z')).lunarReturnReflection, undefined);
 });
+
+test('three measured first-house returns select only their own sign-specific passage', async () => {
+  const specimens = [
+    ['Aries', '1995-01-07', '2001-01-29T12:00', 3.6830727917447126, 3.778213417096888, 0.0951406253521756, 'read one line'],
+    ['Gemini', '1995-03-08', '2001-01-07T00:00', 67.42665532165103, 67.28972829054032, 0.1369270311107016, 'second sentence'],
+    ['Cancer', '1995-04-07', '2001-01-09T04:00', 99.10851356579337, 99.2969604437368, 0.18844687794342008, 'whose kitchen'],
+  ];
+  const citations = [];
+  for (const [sign, date, time, natalLongitude, transitLongitude, orb, scene] of specimens) {
+    const profile = { ...birth, date };
+    const instant = time + ':00.000Z';
+    const chart = calculateNatalChart(profile);
+    const response = await personalSnapshot(profile, instant);
+    const { evidence } = verifiedLunarReturn(response.lunarReturn, profile, chart, instant, response.moonSquareSun.evidence.moving.longitude);
+    const citation = response.lunarReturnReflection;
+    assert.deepEqual([evidence.fixed.sign, evidence.fixed.house, evidence.source.houseSystem], [sign, 1, 'Whole Sign']);
+    for (const [actual, expected] of [[evidence.fixed.longitude,natalLongitude], [evidence.moving.longitude,transitLongitude], [evidence.orb,orb]]) {
+      assert.ok(Math.abs(actual - expected) < 1e-12);
+    }
+    assert.deepEqual(citation.evidence, evidence);
+    assert.equal(citation.version, 'moon-conjunction-natal-moon-' + sign.toLowerCase() + '-1/1');
+    const reading = readLunarReturnReflection(citation, evidence);
+    assert.ok(reading.passage.includes(scene));
+    assert.match(reading.question, /\?$/);
+    assert.equal(readLunarReturnReflection(undefined, evidence), null);
+    const stale = structuredClone(citation);
+    stale.evidence.moving.instantUtc = evidence.source.natalUtc;
+    assert.equal(readLunarReturnReflection(stale, evidence), null);
+    citations.push(citation);
+    const opposite = await personalSnapshot({ ...profile, coordinates:{latitude:0,longitude:180} }, instant);
+    assert.equal(opposite.lunarReturn.evidence.fixed.house, 7);
+    assert.equal(opposite.lunarReturnReflection, undefined);
+  }
+  for (const citation of citations) {
+    for (const other of citations.filter(item => item !== citation)) {
+      assert.equal(readLunarReturnReflection(citation, other.evidence), null);
+    }
+  }
+});
