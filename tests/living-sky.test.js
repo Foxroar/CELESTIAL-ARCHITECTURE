@@ -1,7 +1,7 @@
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
 import { jupiterConjunction, majorContact } from '../public/transit-aspects.js';
 import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts } from '../public/sky-lens.js';
-import { citePairedReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
+import { citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
 import { pinnedMarsSunEvidence, reflectPinnedMarsSun } from '../lib/living-sky-specimen.js';
@@ -615,6 +615,8 @@ test('Jupiter conjunction is measured separately against the same fixed Sun', as
   assert.ok(Math.abs(evidence.moving.longitude - 57.71746746829021) < 1e-12);
   assert.ok(Math.abs(evidence.orb - 0.10074912007537051) < 1e-12);
   assert.equal(evidence.separation, evidence.orb);
+  assert.deepEqual(response.jupiterReflection, { version: 'jupiter-sun-conjunction-taurus-10/1', evidence });
+  assert.match(readJupiterReflection(response.jupiterReflection, evidence).passage, /visit once/);
   assert.deepEqual(Object.keys(response.majorContacts), ['version', 'Mars', 'Moon']);
   assert.equal(response.temporalPhases.Jupiter, undefined);
   assert.equal(response.aspectReflections.Jupiter, undefined);

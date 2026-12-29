@@ -1,7 +1,7 @@
 import { aspectEvidence, majorContact, majorContactsVersion } from '../public/transit-aspects.js';
 import { json, readJson } from '../lib/json-request.js';
 import { BirthInputError } from '../lib/natal-chart.js';
-import { citePairedReflection, citePersonalContact, personalSquaresVersion } from '../public/living-sky-reflection.js';
+import { citeJupiterReflection, citePairedReflection, citePersonalContact, personalSquaresVersion } from '../public/living-sky-reflection.js';
 import { measureJupiterConjunction, measurePersonalSquares, measureTemporalPhase } from '../lib/living-sky.js';
 
 export default async function handler(req, res) {
@@ -34,10 +34,13 @@ export default async function handler(req, res) {
       Mars: marsSquareSun.reflection ?? aspectReflections.Mars,
       Moon: moonSquareSun.reflection ?? aspectReflections.Moon,
     });
+    const jupiterSun = measureJupiterConjunction(Mars, instant);
+    const jupiterReflection = citeJupiterReflection(jupiterSun?.evidence);
     // Keep the original Mars evidence and citation at the top level for existing clients.
     return json(res, 200, {
       version: personalSquaresVersion, ...marsSquareSun, moonSquareSun,
-      majorContacts, aspectReflections, temporalPhases, jupiterSun: measureJupiterConjunction(Mars, instant), ...(pairedReflection && { pairedReflection }),
+      majorContacts, aspectReflections, temporalPhases, jupiterSun,
+      ...(pairedReflection && { pairedReflection }), ...(jupiterReflection && { jupiterReflection }),
     });
   } catch (error) {
     if (error instanceof BirthInputError) return json(res, 400, { message: error.message, code: error.code });
