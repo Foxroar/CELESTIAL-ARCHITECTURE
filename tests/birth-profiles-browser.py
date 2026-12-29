@@ -42,7 +42,7 @@ try:
      data=req.post_data_json
      if data.get('place')=='No Match':
       return route.fulfill(json={'places':[]})
-     places={'Synthetic east':180,'Synthetic quarter':90}
+     places={'Synthetic east':180,'Synthetic quarter':90,'Synthetic west':-90,'Synthetic eighth':45}
      label=data.get('place') if data.get('place') in places else 'Synthetic city'
      return route.fulfill(json={'places':[{'label':label,'timeZone':'UTC','coordinates':{'latitude':0,'longitude':places.get(label,0)}}]})
     if req.url.endswith('/api/natal') and req.method=='POST':
@@ -1427,14 +1427,43 @@ try:
     expect(personal.locator('#sky-lens-positions')).to_contain_text('Whole Sign house 7')
     expect(personal.locator('#sky-lens-interpretation')).to_contain_text('standing at the counter together')
     page.keyboard.press('Escape')
-    confirm_snapshot_profile('1996-01-27','Synthetic quarter')
+    confirm_snapshot_profile('1996-01-27','Synthetic eighth')
     snapshot.tap()
-    expect(personal.locator('#sky-lens-positions')).to_contain_text('Whole Sign house 10')
+    expect(personal.locator('#sky-lens-positions')).to_contain_text('Whole Sign house 12')
     expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
     teaching.locator('summary').tap()
     expect(teaching).to_contain_text('general symbolism, not a personalized reading')
     expect(teaching).to_contain_text('A lunar return is a conjunction')
     page.keyboard.press('Escape')
+   # Only birthplace longitude changes. Switch between the two actual Moon targets.
+   page.clock.set_fixed_time(datetime(2000,1,15,13,tzinfo=timezone.utc))
+   for place,house,scene,question in [
+    ('Synthetic west',4,'unpacking in a new place','unpack first'),
+    ('Synthetic quarter',10,'key to a community hall','put your name to')]:
+    confirm_snapshot_profile('1996-01-27',place)
+    select.select_option('placement-mars')
+    snapshot.scroll_into_view_if_needed()
+    classic=[page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]
+    before=len(snapshot_requests)
+    if w==834: snapshot.press('Enter')
+    else: snapshot.tap()
+    expect(moon_sun).to_have_attribute('aria-pressed','true')
+    if w==834: moon_moon.press('Enter')
+    else: moon_moon.tap()
+    expect(moon_moon).to_have_attribute('aria-pressed','true')
+    expect(personal.locator('#sky-lens-positions')).to_contain_text('37.200164° · Taurus · Whole Sign house '+str(house))
+    expect(personal.locator('#sky-lens-interpretation')).to_contain_text(scene)
+    expect(personal.locator('#sky-lens-question')).to_contain_text(question)
+    expect(personal.locator('#sky-lens-teaching')).to_be_hidden()
+    choose_contact('Moon')
+    expect(personal.locator('#sky-lens-fixed-label')).to_have_text('Fixed Sun')
+    expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
+    assert len(snapshot_requests)==before+1
+    if w==834: page.keyboard.press('Escape')
+    else: personal.get_by_role('button',name='Close Sky Lens').tap()
+    expect(snapshot).to_be_focused()
+    expect(select).to_have_value('placement-mars')
+    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic
    date,instant,sign,excerpt={
     390:('1995-01-07',datetime(2001,1,29,12,tzinfo=timezone.utc),'Aries','read one line'),
     834:('1995-03-08',datetime(2001,1,7,0,tzinfo=timezone.utc),'Gemini','second sentence'),

@@ -1,3 +1,22 @@
+# Sky Mirror · Four Corners
+
+From merged #103 at `4514a90ec00afcc65dad9d9460bedbd1324b1bcb`, tree-identical to reviewed `6c793616b115a5a93577c56ec1f6e1a03946f8e7`. Early pushed recovery checkpoint `53d0c34cfaba142d9678ea8535331f3f8434e715`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8195017590)
+
+Only the two new reading entries change application behavior. The existing lunar-return citation matches the complete verified evidence, including its natal house and source. The unsupported-house browser fixture now uses 45° east (Gemini rising, Taurus in house 12).
+
+| Whole Sign house | Birthplace longitude | Eastern ecliptic crossing | Editorial example |
+| --- | ---: | --- | --- |
+| 1 · Self-expression | 0° | 38–39°, Taurus | You find a seat and decide how you want to enter the conversation. |
+| 4 · Home | 90° W | 303–304°, Aquarius | In a room full of moving boxes, you unpack the quilt you used to read under. You choose what makes this new place yours. |
+| 7 · Reciprocity | 180° | 218–219°, Scorpio | A familiar supper gives two people a chance to decide how they want to share the cooking. |
+| 10 · Public responsibility | 90° E | 123–124°, Leo | People know the hall will open when you say it will. You decide which part of that promise you want to keep carrying. |
+
+All four fictional births use 1996-01-27 at noon UTC, latitude 0°. Direct Astronomy Engine 2.1.19 EclipticGeoMoon calls at birth and at the snapshot on 2000-01-15 13:00 UTC yield 37.20016370673321° and 37.15437703826099°. The shorter arc is 0.04578666847220347°, within the existing 1° window. To verify each rising sign independently, rotate ecliptic-of-date unit vectors through Rotation_ECT_EQD and Rotation_EQD_HOR for the birthplace, then inspect unrefracted HorizonFromVector coordinates. Across 303–304° the altitude decreases from +0.72355° to −0.24866° at azimuths 109.49–109.25°. Across 123–124° it crosses the same altitude bounds at azimuths 70.51–70.75°. Both are eastern crossings. The app’s natal Ascendants independently fall within the corresponding brackets.
+
+All 45 focused tests passed. The draft PR records exact-head checks and archives. Physical iPad Safari remains pending. Git deployment is disabled on this review branch.
+
+---
+
 # Sky Mirror · Four Elements
 
 Review branch `review/sky-mirror-four-elements` starts at merged #102, `ecf4bafcf45b7c789105086c9c53838613dbd7cd`, tree-identical to `27e479673e474e9883ec9a78134a5efcc612cc5a`. Early remote checkpoint `96e4e9b94d3ac67b8b597e1621dd3da0fd189c82`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8194771823)
