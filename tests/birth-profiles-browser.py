@@ -325,7 +325,9 @@ try:
    unknown_snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
    snapshot_requests=[]
    page.on('request', lambda req:snapshot_requests.append(req.post_data_json) if req.url.endswith('/api/living-sky') else None)
+   save_reflection=page.locator('#sky-lens-save-reflection')
    unknown_snapshot.tap()
+   expect(save_reflection).to_be_hidden()
    expect(page.locator('#sky-lens-status')).to_contain_text('requires a confirmed exact birth time')
    expect(page.locator('#sky-lens-teaching')).to_be_hidden()
    expect(page.locator('#sky-lens-layout')).to_be_hidden()
@@ -806,6 +808,7 @@ try:
    expect(lens).to_be_visible()
    trace_anchor=page.locator('#sky-lens-trace-anchor')
    expect(trace_anchor).to_be_hidden()
+   expect(save_reflection).to_be_hidden()
    expect(lens.locator('#sky-lens-together')).to_be_hidden()
    for fact in ['1996-05-18 12:00:00 UTC','2000-01-01 12:00:00 UTC','57.818217°',
                 '327.963899°','89.854318°','0.145682°','indeterminate','Whole Sign house 10',
@@ -840,6 +843,7 @@ try:
    else: summary.tap()
    expect(comparison).to_have_js_property('open',True)
    expect(trace_anchor).to_be_hidden()
+   expect(save_reflection).to_be_hidden()
    facts=comparison.locator('#sky-lens-comparison-facts')
    for fact in ['1996-01-27 12:00:00 UTC','2000-01-15 13:00:00 UTC','37.200164°','37.154377°','0.045787°']:
     expect(facts).to_contain_text(fact)
@@ -901,6 +905,22 @@ try:
     page.locator('#birth-place').fill(place)
     page.get_by_role('option',name=place).tap()
     expect(page.locator('#natal-title')).to_have_text('Your natal chart')
+   expect(save_reflection).to_be_hidden()
+   def save_current_reflection():
+    post_count=len(snapshot_requests)
+    natal_count=len(calls)
+    saved_state=page.evaluate('JSON.stringify(localStorage)')
+    with page.expect_download() as download:
+     if w==834: save_reflection.press('Enter')
+     else: save_reflection.tap()
+    assert download.value.suggested_filename=='celestial-architecture-living-sky-reflection.html'
+    file=Path(download.value.path())
+    html=file.read_text()
+    for excluded in ['<script','https://','coordinates','Synthetic city','Synthetic B','One Sky, Different Lives','Two currents, one reflection']:
+     assert excluded not in html
+    assert len(snapshot_requests)==post_count and len(calls)==natal_count
+    assert page.evaluate('JSON.stringify(localStorage)')==saved_state
+    return file,unescape(html)
    confirm_snapshot_profile('1996-05-18')
    select.select_option('placement-mars')
    snapshot.scroll_into_view_if_needed()
@@ -919,6 +939,13 @@ try:
    assert snapshot_requests[-1]=={'birth':{'date':'1996-05-18','time':'12:00','timePrecision':'exact',
                                             'timeZone':'UTC','coordinates':{'latitude':0,'longitude':0}},
                                    'instantUtc':'2000-01-01T12:00:00.000Z'}
+   _,sun_export=save_current_reflection()
+   for expected in ['Symbolic reflection','Fixed natal Sun','57.818217°','327.963899°','89.854318°',
+                    '0.145682°','2000-01-01 12:00:00 UTC','Motion phase']:
+    assert expected in sun_export
+   for field in ['interpretation','question']:
+    assert personal.locator('#sky-lens-'+field).text_content() in sun_export
+   assert '1996-05-18' not in sun_export
    page.get_by_role('button',name='Close Sky Lens').tap()
    expect(snapshot).to_be_focused()
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
@@ -1316,6 +1343,7 @@ try:
     }""")
     snapshot.tap()
     page.wait_for_function('typeof window.releaseSnapshot === "function"')
+    expect(save_reflection).to_be_hidden()
     expect(trace_anchor).to_be_hidden()
     page.keyboard.press('Escape')
     expect(snapshot).to_be_focused()
@@ -1418,12 +1446,22 @@ try:
    for axis,fn,offset in [('x',math.sin,1),('y',math.cos,-1)]:
     for endpoint,radius,lon in [(1,180,37.20016370673321),(2,244,37.15437703826099)]:
      assert abs(float(line.get_attribute(axis+str(endpoint)))-(300+offset*radius*fn(math.radians(lon))))<.0001
+   moon_file,moon_export=save_current_reflection()
+   for expected in ['Fixed natal Moon','37.200164°','37.154377°','0.045787°','2000-01-15 13:00:00 UTC']:
+    assert expected in moon_export
+   assert all(text not in moon_export for text in ['Fixed natal Sun','Motion phase','1996-01-27'])
+   for field in ['interpretation','question']:
+    assert personal.locator('#sky-lens-'+field).text_content() in moon_export
    choose_contact('Moon')
    expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
    expect(personal.locator('#sky-lens-fixed-label')).to_have_text('Fixed Sun')
    expect(personal.locator('#sky-lens-measurements')).to_contain_text('Motion phase')
    expect(personal.locator('#sky-lens-teaching').locator('summary')).to_be_visible()
    expect(together).to_be_hidden()
+   _,general_export=save_current_reflection()
+   assert 'General symbolism' in general_export and 'Fixed natal Sun' in general_export
+   assert personal.locator('#sky-lens-teaching-note').text_content() in general_export
+   assert 'Symbolic reflection' not in general_export and 'Optional reflection question' not in general_export
    assert len(snapshot_requests)==before+1
    if w==834: page.keyboard.press('Escape')
    else: personal.get_by_role('button',name='Close Sky Lens').tap()
@@ -1431,6 +1469,25 @@ try:
    expect(select).to_have_value('placement-mars')
    assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==lunar_classic
    expect(trace_anchor).to_be_hidden()
+   expect(save_reflection).to_be_hidden()
+   if w==834:
+    standalone_file=moon_file.with_suffix('.html')
+    standalone_file.write_bytes(moon_file.read_bytes())
+    standalone=browser.new_page(viewport={'width':390,'height':844})
+    requests=[]
+    standalone.on('request',lambda req:requests.append(req.url) if not req.url.startswith('file:') else None)
+    standalone.goto(standalone_file.as_uri(),wait_until='networkidle')
+    expect(standalone.get_by_role('heading',name='Celestial Architecture · Living Sky reflection')).to_be_visible()
+    assert standalone.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    standalone.emulate_media(media='print')
+    pdf=standalone.pdf(format='A4')
+    assert pdf.startswith(b'%PDF') and len(re.findall(rb'/Type\s*/Page\b',pdf))==1
+    if shutil.which('pdftotext'):
+     text=subprocess.run(['pdftotext','-','-'],input=pdf,capture_output=True,check=True).stdout.decode()
+     for expected in ['Measured evidence','Symbolic reflection','Optional reflection question','enter a room']:
+      assert expected in text
+    assert not requests
+    standalone.close()
    # First trace enters #chronosphere from Chart. The second stays on #chronosphere,
    # where the normal close handler would otherwise replace the destination focus.
    assert page.url.endswith('#natal-chart')
