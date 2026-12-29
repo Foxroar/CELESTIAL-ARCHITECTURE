@@ -1,7 +1,7 @@
 import { verifiedJupiterPhase, jupiterVerdict } from '../public/jupiter-phase.js';
 import { verifiedTemporalPhase } from '../public/transit-phase.js';
-import { jupiterConjunction, majorContact } from '../public/transit-aspects.js';
-import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts } from '../public/sky-lens.js';
+import { jupiterConjunction, majorContact, saturnSunGeometry } from '../public/transit-aspects.js';
+import { verifiedContacts, verifiedJupiterContact, verifiedMajorContacts, verifiedSaturnContact } from '../public/sky-lens.js';
 import { citePairedReflection, readJupiterReflection, readPairedReflection, readPersonalReflection } from '../public/living-sky-reflection.js';
 import snapshotHandler from '../api/living-sky.js';
 import browserSample from '../public/sky-lens-sample.js';
@@ -761,5 +761,74 @@ test('Jupiter direction requires current matching geometry and three consistent 
   for (const input of [birth,{ ...birth,time:null },{ ...birth,timePrecision:'approximate' }]) {
     const result = await personalSnapshot(input,input===birth ? bothInstant : instant);
     assert.equal(result.jupiterPhase,undefined);
+  }
+});
+
+test('Saturn admits only conjunction and opposition within the inclusive unrounded window', () => {
+  for (const [moving, fixed, status, orb] of [
+    [0, 0, 'conjunction', 0], [359, 0, 'conjunction', 1], [1, 0, 'conjunction', 1],
+    [180, 0, 'opposition', 0], [179, 0, 'opposition', 1], [181, 0, 'opposition', 1],
+    [179.5, 359.5, 'opposition', 0],
+  ]) {
+    const geometry = saturnSunGeometry(moving, fixed);
+    assert.equal(geometry.status, status);
+    assert.equal(geometry.orb, orb);
+  }
+  for (const longitude of [1.0000001, 358.9999999, 178.9999999, 181.0000001, 60, 90, 120, 360, -1, NaN]) {
+    assert.equal(saturnSunGeometry(longitude, 0), null);
+  }
+});
+
+const saturnFixtures = [
+  ['2000-11-15T12:00:00.000Z', 'conjunction', 57.82150392377984, 0.0032873354142566313, 0.0032873354142566313],
+  ['2014-12-04T12:00:00.000Z', 'opposition', 237.8381971230806, 179.98001946528498, 0.019980534715017484],
+];
+
+test('both Saturn contacts reproduce direct ephemeris fixtures and stay separate from legacy contracts', async () => {
+  for (const [instant, status, longitude, separation, orb] of saturnFixtures) {
+    const response = await personalSnapshot(birth, instant);
+    const { evidence } = verifiedSaturnContact(response.saturnSun, birth, calculateNatalChart(birth), instant);
+    assert.equal(evidence.status, status);
+    assert.equal(evidence.targetDegrees, status === 'conjunction' ? 0 : 180);
+    assert.equal(evidence.moving.layer, 'transit');
+    assert.equal(evidence.fixed.layer, 'natal');
+    for (const [actual, reference] of [[evidence.moving.longitude, longitude], [evidence.fixed.longitude, 57.81821658836558],
+      [evidence.separation, separation], [evidence.orb, orb]]) assert.ok(Math.abs(actual - reference) < 1e-12);
+    assert.deepEqual(Object.keys(response.majorContacts), ['version', 'Mars', 'Moon']);
+    for (const key of ['temporalPhases', 'aspectReflections']) assert.equal(response[key].Saturn, undefined);
+    assert.equal(response.saturnReflection, undefined);
+    assert.equal(response.saturnPhase, undefined);
+  }
+  assert.equal((await personalSnapshot()).saturnSun, null);
+});
+
+test('Saturn declines mismatched versions, geometry, identities, profiles and instants', async () => {
+  const [instant] = saturnFixtures[0];
+  const chart = calculateNatalChart(birth);
+  const { saturnSun } = await personalSnapshot(birth, instant);
+  const verify = record => verifiedSaturnContact(record, birth, chart, instant);
+  for (const change of [
+    r => { r.version = 'other'; }, r => { delete r.evidence; },
+    r => { r.evidence.moving.body = 'Jupiter'; }, r => { r.evidence.moving.layer = 'natal'; },
+    r => { r.evidence.fixed.factId = 'placement-moon'; }, r => { r.evidence.fixed.longitude += 1; },
+    r => { r.evidence.source.coordinates.latitude = 1; }, r => { r.evidence.source.frame = 'other'; },
+    r => { r.evidence.source.natalUtc = bothInstant; }, r => { r.evidence.moving.instantUtc = bothInstant; },
+    r => { r.evidence.targetDegrees = 180; }, r => { r.evidence.limitDegrees = 2; },
+    r => { r.evidence.units = 'radians'; }, r => { r.evidence.orb = 0; },
+    r => { r.evidence.status = 'opposition'; }, r => { r.evidence.separation = 0; },
+    r => { r.evidence.phase = 'applying'; },
+  ]) {
+    const invalid = structuredClone(saturnSun);
+    change(invalid);
+    assert.equal(verify(invalid), null);
+  }
+  assert.equal(verify(undefined), null);
+  assert.equal(verify((await personalSnapshot(birth, saturnFixtures[1][0])).saturnSun), null);
+  const other = { ...birth, coordinates: { latitude: 0, longitude: 180 } };
+  assert.equal(verify((await personalSnapshot(other, instant)).saturnSun), null);
+  for (const patch of [{ time: null }, { timePrecision: 'approximate' }]) {
+    const input = { ...birth, ...patch };
+    assert.equal((await personalSnapshot(input, instant)).saturnSun, undefined);
+    assert.equal(verifiedSaturnContact(saturnSun, input, calculateNatalChart(input), instant), null);
   }
 });
