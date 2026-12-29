@@ -1,3 +1,15 @@
+# One Sky, Different Lives
+
+From merged #106 at `f66389a580dbfa1ad6c0cd7be3eb4047ac2453f1`, tree-identical to reviewed `6a7f02fc38f274123d170488041230797a8fbbfb`. Early recovery checkpoint `b49ab77c2dd60d124d326b1cd441cb5b4e285145`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8203184443)
+
+The optional disclosure in Chart → Living Sky sample presents shared measurements once and then compares the existing first- and seventh-house Taurus Moon passages. It opens collapsed beneath the original Mars–Sun sample. No API POST or saved chart is needed. Closing the dialog clears both fictional readings.
+
+Both births use 1996-01-27 12:00 UTC, latitude 0°, and longitudes 0° and 180°. The independent #101/#104 evidence puts the eastern horizon at 38–39° in Taurus and 218–219° in Scorpio respectively. At 2000-01-15 13:00 UTC, both fixtures have natal Moon 37.20016370673321°, moving Moon 37.15437703826099°, and an orb of 0.04578666847220347°. The existing chart and snapshot engines regenerate each fixture via `node examples/one-sky.mjs`. Before displaying any prose, the sample path verifies both charts, the shared geometry and each exact citation through the existing selectors.
+
+The first-house passage explores how you find your own pace when entering a gathering. The seventh-house passage asks what makes a shared cooking ritual worth keeping. The reflection registry and personal API are unchanged. All 49 focused tests passed. Git deployment is disabled for this review. Physical iPad Safari remains pending.
+
+---
+
 # Sky Mirror · The Complete Four Corners
 
 Base: merged #105 `f8db410495ab2b9f5aabbd069554dbea5e379aab`, tree-identical to `ceb5d0d89cd7b79bb7310c2adad06064c2bc34a6`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8202950270)

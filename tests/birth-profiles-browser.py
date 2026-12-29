@@ -796,6 +796,10 @@ try:
    chart_url=page.url
    count=len(calls)
    storage=page.evaluate('JSON.stringify(localStorage)')
+   sample_posts=[]
+   def collect_sample_posts(request):
+    if request.method=='POST' and '/api/' in request.url: sample_posts.append(request.url)
+   page.on('request',collect_sample_posts)
    if w==834: opener.press('Enter')
    else: opener.tap()
    lens=page.get_by_role('dialog',name='The Living Sky · sample')
@@ -825,6 +829,31 @@ try:
    expect(lens.locator('#sky-lens-contact')).to_have_css('visibility','hidden')
    relation.tap()
    expect(relation).to_have_attribute('aria-pressed','true')
+   comparison=lens.locator('#sky-lens-comparison')
+   summary=comparison.locator('summary')
+   expect(summary).to_be_visible()
+   expect(comparison).to_have_js_property('open',False)
+   expect(comparison.get_by_role('heading',name='Taurus Moon · House 1')).to_be_hidden()
+   if w==834: summary.press('Enter')
+   else: summary.tap()
+   expect(comparison).to_have_js_property('open',True)
+   facts=comparison.locator('#sky-lens-comparison-facts')
+   for fact in ['1996-01-27 12:00:00 UTC','2000-01-15 13:00:00 UTC','37.200164°','37.154377°','0.045787°']:
+    expect(facts).to_contain_text(fact)
+   cards=comparison.locator('article')
+   expect(cards).to_have_count(2)
+   for index,house,longitude,scene,question in [
+    (0,1,'0° longitude','finding a seat','enter a room'),
+    (1,7,'180° longitude','cook the same supper','routine you share')]:
+    card=cards.nth(index)
+    expect(card.get_by_role('heading',name='Taurus Moon · House '+str(house))).to_be_visible()
+    expect(card).to_contain_text(longitude)
+    expect(card).to_contain_text(scene)
+    expect(card).to_contain_text(question)
+   assert lens.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+   first,second=[cards.nth(i).bounding_box() for i in range(2)]
+   if w==390: assert second['y']>=first['y']+first['height']
+   else: assert second['x']>first['x'] and abs(second['y']-first['y'])<1
    if w==834: page.keyboard.press('Escape')
    else: lens.get_by_role('button',name='Close Sky Lens').tap()
    expect(lens).to_be_hidden()
@@ -833,16 +862,32 @@ try:
    expect(select).to_have_value('placement-mars')
    assert wheel.evaluate('el=>el.toDataURL()')==classic
    assert len(calls)==count and page.evaluate('JSON.stringify(localStorage)')==storage
+   expect(page.locator('#sky-lens-comparison-contexts')).to_be_empty()
+   if w==834: opener.press('Enter')
+   else: opener.tap()
+   expect(summary).to_be_visible()
+   expect(comparison).to_have_js_property('open',False)
+   expect(lens.get_by_role('button',name='Mars square Sun')).to_be_visible()
+   if w==834: page.keyboard.press('Escape')
+   else: lens.get_by_role('button',name='Close Sky Lens').tap()
+   expect(opener).to_be_focused()
+   assert not sample_posts
+   assert page.evaluate('JSON.stringify(localStorage)')==storage
+   page.remove_listener('request',collect_sample_posts)
    page.get_by_role('link',name='Reading',exact=True).tap()
    assert page.locator('#personal-natal-portrait').get_by_text('The Living Sky · sample').count()==0
    # Run the actual snapshot route with an injected clock and two confirmed profiles.
    page.clock.set_fixed_time(datetime(2000,1,1,12,tzinfo=timezone.utc))
    page.get_by_role('link',name='Chart',exact=True).tap()
    snapshot=page.get_by_role('button',name='Compare my chart with the sky now')
+   personal_count=len(snapshot_requests)
    snapshot.tap()
+   expect(page.locator('#sky-lens-comparison')).to_be_hidden()
+   expect(page.locator('#sky-lens-comparison-contexts')).to_be_empty()
    expect(page.locator('#sky-lens-status')).to_contain_text('No close contact in this snapshot')
    expect(page.locator('#sky-lens-overview')).to_be_hidden()
    expect(page.locator('#sky-lens-layout')).to_be_hidden()
+   assert len(snapshot_requests)==personal_count+1
    page.get_by_role('button',name='Close Sky Lens').tap()
    def confirm_snapshot_profile(date, place='Synthetic city'):
     page.get_by_role('link',name='Birth',exact=True).tap()
