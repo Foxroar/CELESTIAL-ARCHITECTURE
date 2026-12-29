@@ -1,3 +1,35 @@
+# Sky Mirror · Weaving the Context
+
+From merged #104 at `c85e7124cc82db59b333b28ad248947641c8d1c6`, tree-identical to tested `99882dc185f836c8fc623e9b6fd675879364d10e`. Early pushed checkpoint `bc055d8422f09ae4dcbef925e4b60a66bfdbe732`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8195275140)
+
+### Reviewed lunar-return contexts
+
+Each cell describes the familiar gesture the reader is invited to reconsider when the moving Moon meets the natal Moon. Bold cells are the two additions. Dashes and unlisted placements have no reviewed personal lunar-return passage.
+
+| Natal Moon | 1 · entering a situation | 4 · making a home | 7 · sharing care | 10 · public responsibility |
+|---|---|---|---|---|
+| Aries | Ask to try a line at rehearsal | **Reclaim a quiet corner by voicing the need behind the first move** | — | — |
+| Taurus | Take a seat and choose the pace of a greeting | Unpack a familiar quilt for a private evening | Revisit who cooks a shared supper | Choose which promise to keep as hall keyholder |
+| Gemini | Revise an answer aloud to discover what feels true | — | — | — |
+| Cancer | Share the memory behind a dish when introducing yourself | — | — | **Turn the memory of a bewildering first shift into a welcome others can offer** |
+
+**Aries, fourth house.** Moving the first bag can help the reader recognize a need for a place to sit at home. Aries in the first house uses initiative to express a preference in front of strangers. Taurus in the fourth finds belonging through the feel of a familiar quilt.
+
+**Cancer, tenth house.** Walking a new volunteer to their station turns a personal memory into a practice another leader can carry. Cancer in the first house chooses how much of a memory to share in an introduction. Taurus in the tenth considers which duties to keep when people rely on an established routine.
+
+### Independent evidence
+
+Synthetic births use noon UTC and latitude 0°. Direct Astronomy Engine 2.1.19 EclipticGeoMoon calls give the natal and transit longitudes below. At birth, rotating ecliptic-of-date unit vectors into the observer’s horizontal frame with Rotation_ECT_EQD and Rotation_EQD_HOR brackets the eastern horizon independently of the app’s chart calculation.
+
+| Context | Birth and longitude | Snapshot UTC | Natal Moon | Moving Moon | Orb | Eastern crossing |
+|---|---|---|---:|---:|---:|---|
+| Aries 4 | 1995-01-07, 90° W | 2001-01-29 12:00 | 3.6830727917447126° | 3.778213417096888° | 0.0951406253521756° | 285–286°, Capricorn; altitude +0.28193° to −0.71160°, azimuth 112.59–112.48° |
+| Cancer 10 | 1995-04-07, 90° E | 2001-01-09 04:00 | 99.10851356579337° | 99.2969604437368° | 0.18844687794342008° | 196–197°, Libra; altitude +0.55017° to −0.37329°, azimuth 96.29–96.68° |
+
+All 46 focused tests passed. The draft PR records the exact-head CI and matching archives. Physical iPad Safari remains pending. Git deployment is disabled on the review branch.
+
+---
+
 # Sky Mirror · Four Corners
 
 From merged #103 at `4514a90ec00afcc65dad9d9460bedbd1324b1bcb`, tree-identical to reviewed `6c793616b115a5a93577c56ec1f6e1a03946f8e7`. Early pushed recovery checkpoint `53d0c34cfaba142d9678ea8535331f3f8434e715`. [Figment’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8195017590)
