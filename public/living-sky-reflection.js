@@ -1,4 +1,4 @@
-import { jupiterConjunction, majorContact, transitLimit, transitTargets } from './transit-aspects.js';
+import { jupiterConjunction, majorContact, saturnSunGeometry, transitLimit, transitTargets } from './transit-aspects.js';
 
 export const reflectionVersion = 'mars-sun-square/1';
 
@@ -152,4 +152,35 @@ export function readJupiterReflection(citation, evidence) {
     passage: 'Picture closing up a repair workshop you’ve helped run for years. A librarian asks if you’d ever help set up a tool-lending shelf. As a symbolic lens, Jupiter’s conjunction with your tenth-house Taurus Sun makes room to imagine where else your steady care could matter. You might visit once and see what the work asks of people before you decide how much of yourself to give.',
     question: 'What would you want to see firsthand before making room for a new responsibility?',
   };
+}
+
+const saturnReadings = {
+  conjunction: {
+    passage: 'Imagine a café owner asking if you can make a set of cups like the one you made for a friend. For a Taurus Sun in the tenth house, there is something personal in the weight of a handle that feels right in someone’s hand. Read symbolically, Saturn’s conjunction asks what it would take to keep that care in a promise other people can count on. A batch of six leaves room to shape each handle yourself and see how the cups stand up to daily use. The size of the promise can be part of the craft.',
+    question: 'What is one promise you would feel good putting your name to, and how small could you make it and still mean it?',
+  },
+  opposition: {
+    passage: 'Picture a neighborhood group asking you to chair its meetings because you have kept the garden going for years. You might value their trust and still want your Saturday mornings for the beds you planted. With a tenth-house Taurus Sun, the garden offers an image of purpose made visible through steady work. Saturn across from the Sun gives the group’s request a voice in the picture too. You could ask what they most need from a chair. Perhaps offering a grower’s report leaves the meeting in someone else’s hands and keeps your own contribution clear.',
+    question: 'If someone asked you to take on a larger role, which part would you offer and which part would you ask them to place elsewhere?',
+  },
+};
+
+export function citeSaturnReflection(evidence) {
+  const { fixed, moving, source } = evidence ?? {};
+  if (moving?.body !== 'Saturn' || moving.layer !== 'transit' ||
+      fixed?.body !== 'Sun' || fixed.layer !== 'natal' || fixed.factId !== 'placement-sun' ||
+      fixed.sign !== 'Taurus' || fixed.house !== 10 || !source?.coordinates ||
+      source.zodiac !== 'Tropical' || source.frame !== 'Geocentric' || source.houseSystem !== 'Whole Sign') return null;
+  const geometry = saturnSunGeometry(moving.longitude, fixed.longitude);
+  if (!geometry || !Object.entries(geometry).every(([key, value]) => evidence[key] === value)) return null;
+  return { version: 'saturn-sun-' + geometry.status + '-taurus-10/1', evidence };
+}
+
+// The selected Saturn contact has already passed the active chart and instant checks.
+export function readSaturnReflection(citation, evidence) {
+  if (!citation) return null;
+  const expected = citeSaturnReflection(evidence);
+  if (!expected || citation.version !== expected.version ||
+      JSON.stringify(citation.evidence) !== JSON.stringify(evidence)) return null;
+  return saturnReadings[evidence.status];
 }

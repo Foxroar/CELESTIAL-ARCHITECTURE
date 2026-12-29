@@ -1044,13 +1044,14 @@ try:
    expect(saturn_option).to_have_js_property('hidden',True)
    for instant,aspect,lon,orb in [
      (datetime(2000,11,3,1,tzinfo=timezone.utc),'conjunction',58.80345056983231,'0.985234°'),
+     (datetime(2000,11,15,12,tzinfo=timezone.utc),'conjunction',57.82150392377984,'0.003287°'),
      (datetime(2014,12,4,12,tzinfo=timezone.utc),'opposition',237.8381971230806,'0.019981°')]:
     page.clock.set_fixed_time(instant)
     before=len(snapshot_requests)
     if w==834: snapshot.press('Enter')
     else: snapshot.tap()
     expect(saturn_option).to_have_js_property('hidden',False)
-    if aspect=='conjunction':
+    if instant.day==3:
      expect(picker).to_have_value('Moon')
      expect(personal.locator('#sky-lens-measurements')).to_contain_text('Motion phase')
      if w==834: picker.press('ArrowDown')
@@ -1060,8 +1061,10 @@ try:
     expect(personal.locator('#sky-lens-positions')).to_contain_text(f'{lon:.6f}°')
     expect(personal.locator('#sky-lens-measurements')).to_contain_text(orb)
     expect(personal.locator('#sky-lens-measurements')).not_to_contain_text('Motion phase')
-    expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
-    expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+    expect(personal.locator('#sky-lens-reflection')).to_be_visible()
+    excerpt,question=('A batch of six','one promise') if aspect=='conjunction' else ('chair its meetings','a larger role')
+    expect(personal.locator('#sky-lens-interpretation')).to_contain_text(excerpt)
+    expect(personal.locator('#sky-lens-question')).to_contain_text(question)
     expect(together).to_be_hidden()
     line=personal.locator('#sky-lens-contact')
     angle=math.radians(lon)
@@ -1074,6 +1077,23 @@ try:
     assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
     expect(select).to_have_value('placement-mars')
     assert page.evaluate('JSON.stringify(localStorage)')==storage
+   if w==834:
+    # Keep valid opposition geometry and remove or substitute only the editorial citation.
+    for damage in ['missing','stale']:
+     def alter_saturn_citation(route):
+      result=route.fetch()
+      data=result.json()
+      if damage=='missing': del data['saturnReflection']
+      else: data['saturnReflection']['evidence']['moving']['instantUtc']='2000-11-15T12:00:00.000Z'
+      route.fulfill(response=result,json=data)
+     page.route('**/api/living-sky',alter_saturn_citation)
+     snapshot.tap()
+     expect(personal.locator('#sky-lens-measurements')).to_contain_text('0.019981°')
+     expect(personal.locator('#sky-lens-status')).to_contain_text('Measurement only')
+     expect(personal.locator('#sky-lens-reflection')).to_be_hidden()
+     expect(personal.locator('#sky-lens-interpretation')).to_be_empty()
+     page.keyboard.press('Escape')
+     page.unroute('**/api/living-sky',alter_saturn_citation)
    # A separately verified Jupiter contact can coexist with Moon or qualify on its own.
    jupiter_option=page.locator("#sky-lens-choice").locator('option[value="Jupiter"]')
    expect(jupiter_option).to_have_js_property('hidden',True)
