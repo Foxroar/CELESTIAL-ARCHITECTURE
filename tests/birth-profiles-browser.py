@@ -1040,7 +1040,7 @@ try:
     assert [page.url,page.locator('#content').evaluate('e=>e.scrollTop'),wheel.evaluate('e=>e.toDataURL()')]==classic_state
     expect(select).to_have_value('placement-mars')
     assert page.evaluate('JSON.stringify(localStorage)')==storage
-   saturn_option=picker.locator('option[value="Saturn"]')
+   saturn_option=page.locator("#sky-lens-choice").locator('option[value="Saturn"]')
    expect(saturn_option).to_have_js_property('hidden',True)
    for instant,aspect,lon,orb in [
      (datetime(2000,11,3,1,tzinfo=timezone.utc),'conjunction',58.80345056983231,'0.985234°'),
