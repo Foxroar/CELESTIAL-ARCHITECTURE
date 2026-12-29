@@ -187,11 +187,23 @@ export function readSaturnReflection(citation, evidence) {
 
 // The API supplies measured evidence; the browser reader receives only a verified lunar return.
 const lunarReturnReadings = {
-  1: {
+  'Aries-1': {
+    passage: 'Imagine arriving for your first rehearsal. There is a part you want to try, and you hear yourself volunteering to stack chairs. Both are ways to get moving. With an Aries Moon in the first house, the useful distinction may be whose wish that first move expresses. Asking to read one line gives a private preference a voice, even if you decide afterward that the part is a poor fit. A lunar return offers a chance to recognize that moment between wanting something and finding a job to do. There is room to leave the chairs for a minute.',
+    question: 'When you next feel the urge to volunteer, what small thing would you like to try on your own terms?',
+  },
+  'Gemini-1': {
+    passage: 'At a gathering, someone asks how your week went. You start with “busy,” then hear yourself say, “Actually, I think I missed having someone to talk it over with.” A Gemini Moon in the first house offers a way to understand that second sentence. Trying a word aloud can help you discover what you need while you are introducing yourself. The return to the natal Moon invites another look at a familiar conversational habit. Sometimes a question opens the exchange. Sometimes the kindest thing is to let your own unfinished answer stay on the table long enough for someone to hear it.',
+    question: 'What could you add after your usual answer to “How are you?” that would make it feel a little more accurate?',
+  },
+  'Cancer-1': {
+    passage: 'Picture walking into a neighborhood supper with a dish you learned to make at home. You could spend the evening serving it and go home without anyone knowing why you brought it. A Cancer Moon in the first house offers a different possibility for that first hello: telling one person whose kitchen the recipe came from. The memory gives you a place to begin, and you decide how much of it to share. A lunar return can bring the familiar gesture of looking after others into focus. Pulling up a chair while someone else serves you is also a way to belong.',
+    question: 'At the next table you join, what small piece of your own story would you feel comfortable bringing into the conversation?',
+  },
+  'Taurus-1': {
     passage: 'Imagine arriving at a gathering and finding a seat where you can take in the room before joining a conversation. A Taurus Moon in the first house offers a way to read that small choice: a familiar pace can give you room to decide how you want to show up. The moving Moon meeting your natal Moon brings the gesture itself back into view. On one visit, settling in quietly might be just what you need. On another, you might already know whom you want to greet. The seat is still there, and you get to choose.',
     question: 'The next time you enter a room, what familiar first step would you keep, and what might you do differently if you already feel at ease?',
   },
-  7: {
+  'Taurus-7': {
     passage: 'Picture two people who always cook the same supper when they meet. With a Taurus Moon in the seventh house, the meal offers an image of care that has become easy to recognize between people. A lunar return gives you a reason to look again at what makes the ritual welcome. Perhaps the part you treasure is standing at the counter together. If one person has quietly taken on all the cooking, making a simpler supper side by side could bring that part back. A familiar way of caring can change by agreement.',
     question: 'In one routine you share with someone, which part would you ask to keep, and which part would you invite them to change?',
   },
@@ -203,9 +215,10 @@ export function citeLunarReturnReflection(evidence) {
   const { fixed, moving, source } = evidence ?? {};
   if (evidence?.status !== 'conjunction' || moving?.body !== 'Moon' || moving.layer !== 'transit' ||
       fixed?.body !== 'Moon' || fixed.layer !== 'natal' || fixed.factId !== 'placement-moon' ||
-      fixed.sign !== 'Taurus' || ![1, 7].includes(fixed.house) || !source?.coordinates ||
+      typeof fixed.sign !== 'string' || !Number.isInteger(fixed.house) ||
+      !Object.hasOwn(lunarReturnReadings, fixed.sign + '-' + fixed.house) || !source?.coordinates ||
       source.zodiac !== 'Tropical' || source.frame !== 'Geocentric' || source.houseSystem !== 'Whole Sign') return null;
-  return { version: 'moon-conjunction-natal-moon-taurus-' + fixed.house + '/1', evidence };
+  return { version: 'moon-conjunction-natal-moon-' + fixed.sign.toLowerCase() + '-' + fixed.house + '/1', evidence };
 }
 
 export function readLunarReturnReflection(citation, verifiedEvidence) {
@@ -213,5 +226,5 @@ export function readLunarReturnReflection(citation, verifiedEvidence) {
   const expected = citeLunarReturnReflection(verifiedEvidence);
   if (!expected || citation.version !== expected.version ||
       JSON.stringify(citation.evidence) !== JSON.stringify(verifiedEvidence)) return null;
-  return lunarReturnReadings[verifiedEvidence.fixed.house];
+  return lunarReturnReadings[verifiedEvidence.fixed.sign + '-' + verifiedEvidence.fixed.house];
 }
