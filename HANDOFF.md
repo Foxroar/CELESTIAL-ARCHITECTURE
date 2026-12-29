@@ -1,3 +1,23 @@
+# The Slower Rhythm
+
+From merged #95 at `853201978cf57abf00eca7a4abc926e1a9202140`, tree-identical to reviewed `d868e5b770e88a1c718a60317111c0c36bf9305d`. Early recovery checkpoint `a8edd6c18eff67ebb11c5f8c92eabba14afa2eac`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8168861938)
+
+The personal Sky Lens checks a separate Jupiter motion record against the selected conjunction, including its natal source and sky instant. Expand the measured orbs to inspect the three samples. Unverified or absent phase evidence leaves the measured conjunction and eligible reflection available.
+
+Independent Astronomy Engine 2.1.19 references below use Ecliptic(GeoVector(Jupiter, instant, true)). Each row holds the synthetic natal Sun fixed. Both births are at noon UTC at 0°/0°.
+
+| Natal date and Sun | Sky center UTC | Jupiter −6 h | Center | Jupiter +6 h | Sampled motion |
+|---|---|---:|---:|---:|---|
+| 1996-05-18, 57.81821658836558° | 2000-06-19 16:00 | 57.66262401714671° | 57.71746746829021° | 57.77225714585631° | Approaching exact |
+| Same | 2000-06-21 16:00 | 58.0998474714115° | 58.15425164750976° | 58.20859954516402° | Moving away |
+| 1996-05-30, 69.34714536735919° | 2000-11-01 12:00 | 69.4952513432035° | 69.46978185394224° | 69.4441607285581° | Retrograde, approaching exact |
+
+Six hours resolves steps of roughly 0.025° to 0.055° in these specimens. The 0.001° dead band is a conservative editorial threshold for near-exact or near-station samples. A six-hour step of 0.1° or more is withheld as outside this pilot’s trusted range. Both unrounded orb changes must clear the dead band in the same direction and all signed residuals must stay on the same side of exact. The synthetic guard tests cover crossing, wrap, reversal, tiny and unusually large steps. Three samples do not establish continuous monotonicity or duration.
+
+31 focused tests passed. The review PR records exact-head CI and the archives. Physical iPad Safari remains pending. Git deployment is disabled for the branch.
+
+---
+
 # Living Sky · A Wider Horizon
 
 Review branch `review/a-wider-horizon` starts at merged #94, `ae602504c46622d2b79d856d09fe61351272d7a3`, tree-identical to tested `bd9905d963a541303aec67729cdce8ba324b4edb`. Recovery checkpoint `7f37aebcd8e0df01b07b4e24830a9b506ca3aac9`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8168599015)

@@ -1,3 +1,4 @@
+import { verifiedJupiterPhase } from './jupiter-phase.js';
 import { verifiedTemporalPhase } from './transit-phase.js';
 import { aspectEvidence, jupiterConjunction, jupiterConjunctionVersion, majorContact, majorContactsVersion } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
@@ -128,12 +129,12 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
     addFact(positions, 'Moving ' + moving.body + ' · ' + utc(moving.instantUtc), formatAngle(moving.longitude));
     addFact(measurements, 'Separation', formatAngle(separation));
     addFact(measurements, 'Orb from ' + aspect + ' (' + targetDegrees + '°)', formatAngle(orb));
-    const phaseDetail = moving.body === 'Jupiter' ? null :
+    const phaseDetail = moving.body === 'Jupiter' && !temporal ? null :
       addFact(measurements, 'Motion phase', temporal === undefined ? phase : phaseLabels[temporal?.verdict ?? 'indeterminate']);
     if (temporal && phaseDetail) {
       const details = dialog.ownerDocument.createElement('details');
       const summary = dialog.ownerDocument.createElement('summary');
-      summary.textContent = 'Measured orbs · ten-minute intervals';
+      summary.textContent = moving.body === 'Jupiter' ? 'Measured orbs · six-hour intervals' : 'Measured orbs · ten-minute intervals';
       details.append(summary);
       for (const sample of temporal.samples) {
         const row = dialog.ownerDocument.createElement('p');
@@ -151,7 +152,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
   function showPersonalContact(contact, timestamp, temporalPhases) {
     const { evidence } = contact;
     const body = evidence.moving.body;
-    render(evidence, body === 'Jupiter' ? undefined : verifiedTemporalPhase(temporalPhases?.[body], evidence));
+    render(evidence, body === 'Jupiter' ? contact.phase : verifiedTemporalPhase(temporalPhases?.[body], evidence));
     const reading = body === 'Jupiter'
       ? readJupiterReflection(contact.reflection, evidence)
       : readPersonalReflection(contact.reflection, evidence);
@@ -234,7 +235,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, now
         return;
       }
       const jupiter = verifiedJupiterContact(response.jupiterSun, birth, chart, instantUtc);
-      const choices = { ...contacts, Jupiter: jupiter && { ...jupiter, reflection: response.jupiterReflection } };
+      const choices = { ...contacts, Jupiter: jupiter && { ...jupiter, phase: verifiedJupiterPhase(response.jupiterPhase, jupiter.evidence), reflection: response.jupiterReflection } };
       const first = Object.keys(choices).find(body => choices[body]);
       if (!first) {
         status.textContent = timestamp + '. No close contact in this snapshot.';

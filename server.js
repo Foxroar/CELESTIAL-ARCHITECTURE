@@ -35,6 +35,7 @@ const assets = {
   '/reading-practice.js': ['reading-practice.js', 'text/javascript'],
   '/convergence.js': ['convergence.js', 'text/javascript'],
   '/transit-phase.js': ['transit-phase.js', 'text/javascript'],
+  '/jupiter-phase.js': ['jupiter-phase.js', 'text/javascript'],
   '/transit-aspects.js': ['transit-aspects.js', 'text/javascript'],
   '/living-sky-reflection.js': ['living-sky-reflection.js', 'text/javascript'],
   '/sky-lens.js': ['sky-lens.js', 'text/javascript'],
