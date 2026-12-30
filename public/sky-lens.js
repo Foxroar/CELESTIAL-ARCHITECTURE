@@ -1,6 +1,6 @@
 import { verifiedJupiterPhase } from './jupiter-phase.js';
 import { verifiedTemporalPhase } from './transit-phase.js';
-import { aspectEvidence, conjunctionGeometry, jupiterConjunction, jupiterConjunctionVersion, lunarReturnVersion, majorContact, majorContactsVersion, saturnSunGeometry, saturnSunVersion } from './transit-aspects.js';
+import { aspectEvidence, conjunctionGeometry, jupiterConjunction, jupiterConjunctionVersion, lunarReturnVersion, majorContact, majorContactsVersion, saturnSunGeometry, saturnSunVersion, transitLimit, transitTargets } from './transit-aspects.js';
 import { projectLongitude } from './chronosphere.js';
 import { generalLunarReturnNote, readLunarReturnReflection, hasMeasuredSquareGeometry, personalSquaresVersion, readJupiterReflection, readPairedReflection, readPersonalReflection, readSaturnReflection } from './living-sky-reflection.js';
 import sample from './sky-lens-sample.js';
@@ -140,6 +140,10 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
   const layout = find('layout'), reflection = find('reflection'), relation = find('relation');
   const teaching = find('teaching'), teachingText = find('teaching-note');
   const overview = find('overview');
+  const quiet = find('quiet'), quietCoverage = find('quiet-coverage');
+  find('quiet-window').textContent = 'This snapshot found no qualifying contact within the ' + transitLimit +
+    '° window for the contacts this lens checks.';
+  find('quiet-major').textContent = new Intl.ListFormat('en').format(Object.keys(transitTargets));
   const groups = [[find('faster'), ['Mars', 'Moon']], [find('slower'), ['Jupiter', 'Saturn']]];
   const together = find('together'), pairFacts = find('pair-facts');
   const comparison = find('comparison'), comparisonFacts = find('comparison-facts'), comparisonContexts = find('comparison-contexts');
@@ -372,6 +376,8 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
   function cancel() {
     pending?.abort();
     pending = undefined;
+    quiet.hidden = true;
+    quietCoverage.open = false;
   }
   function open(button) {
     cancel();
@@ -455,6 +461,7 @@ export function mountSkyLens(dialog, trigger, snapshot, viewport, postBirth, { c
         status.textContent = timestamp + (unavailable
           ? '. Contact evidence could not be verified against this chart and sky instant.'
           : '. No close contact in this snapshot.');
+        if (!unavailable) quiet.hidden = false;
         return;
       }
       const summary = unavailable ? timestamp + '. Some contact evidence could not be verified.' : timestamp;

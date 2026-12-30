@@ -1297,3 +1297,16 @@ test('the printable document projects only selected evidence and escapes reflect
   assert.ok(fallback.includes('&lt;script&gt; &amp; &quot; &lt;img src=x onerror=y&gt;'));
   assert.ok(!fallback.includes('<script') && !fallback.includes('<img') && !fallback.includes('Symbolic reflection'));
 });
+
+test('the quiet-sky fixture is a verified miss for every supported contact', async () => {
+  const instant = '2000-01-15T10:00:00.000Z';
+  const chart = calculateNatalChart(lunarBirth);
+  const response = await personalSnapshot(lunarBirth, instant);
+  assert.deepEqual(verifiedMajorContacts(response, lunarBirth, chart, instant), { Mars: null, Moon: null });
+  assert.equal(response.jupiterSun, null);
+  assert.equal(response.saturnSun, null);
+  const lunar = record => verifiedLunarReturn(record, lunarBirth, chart, instant, response.moonSquareSun.evidence.moving.longitude);
+  assert.equal(lunar(response.lunarReturn), null);
+  assert.equal(lunar(undefined), undefined);
+  assert.equal(verifiedMajorContacts({ ...response, majorContacts: null }, lunarBirth, chart, instant), null);
+});

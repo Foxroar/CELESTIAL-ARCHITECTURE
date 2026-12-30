@@ -1,3 +1,13 @@
+# Living Sky · The Quiet Sky
+
+From merged #109 at `61493f1392961093b1697252134ea9e785593e5e`, tree-identical to reviewed `957d7354d0f9eb83c1b95e62d1d8330210a6ffb5`. Early recovery checkpoint `bd025267d948c93186785f21aa1da27e164e374c`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8203851227)
+
+The Quiet Sky appears only in the existing verified-empty branch, alongside the same frozen UTC status. It describes the scope of the 1° window and offers collapsed coverage plus one reflection question explicitly independent of the sky. No trace, export, personal reading or contact card is created for a quiet snapshot.
+
+The fictional 1996-01-27 noon UTC profile at 0°/0° has no qualifying contact at 2000-01-15 10:00 UTC, while the existing 13:00 UTC fixture has two verified Moon contacts. The verifier tests distinguish explicit null from missing evidence. The browser suite checks the quiet panel, missing or malformed responses, partial and failed requests, loading and old responses, unknown or approximate time, one snapshot POST, and exact return to the chart. All 52 focused tests passed. Git deployment is disabled. Physical iPad Safari remains pending.
+
+---
+
 # Living Sky · A Reflection to Keep
 
 Starts from merged #108 at `7c8e92fab85cf4d8982b95031cf76896f9949d13`, tree-identical to reviewed `32533865411b350acbc0d07bc7461a78f62e332d`. Early recovery checkpoint `cd7b01c3d3bfb7956b74ae86275217669bef19f5`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8203588627)
