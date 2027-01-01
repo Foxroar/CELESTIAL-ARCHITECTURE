@@ -12,6 +12,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          fetch-depth: ${{ github.head_ref == 'review/natal-wheel-ipad' && '0' || '1' }}
       - name: Verify exact source and run tests
         env:
           REVIEW_SHA: ${{ github.event.pull_request.head.sha }}
@@ -26,6 +27,23 @@ jobs:
           python3 -m playwright install --with-deps chromium
           sudo apt-get install -y poppler-utils
           python3 tests/birth-profiles-browser.py
+      - name: Build and test the fictional iPad review package
+        if: github.head_ref == 'review/natal-wheel-ipad'
+        run: |
+          mkdir -p "$RUNNER_TEMP/natal-wheel-review/screenshots"
+          review="$RUNNER_TEMP/natal-wheel-review/Natal-Wheel-iPad-Review.zip"
+          python3 docs/build-natal-wheel-review.py "$review"
+          python3 docs/build-natal-wheel-review.py "$RUNNER_TEMP/rebuild.zip"
+          cmp "$review" "$RUNNER_TEMP/rebuild.zip"
+          python3 tests/natal-wheel-review-browser.py "$review" "$RUNNER_TEMP/natal-wheel-review/screenshots"
+          cd "$RUNNER_TEMP/natal-wheel-review"
+          sha256sum Natal-Wheel-iPad-Review.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.head_ref == 'review/natal-wheel-ipad'
+        with:
+          name: Natal-Wheel-iPad-Review-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/natal-wheel-review/
+          if-no-files-found: error
       - name: Package runnable project without private data
         run: |
           mkdir -p "$RUNNER_TEMP/celestial-runnable"

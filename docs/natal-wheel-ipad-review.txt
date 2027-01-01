@@ -1,0 +1,16 @@
+Celestial Architecture · Natal Wheel iPad Review
+
+This fictional review uses the real wheel and readings from merged PR #112.
+Unzip the review folder and serve it through local HTTP. On the host computer,
+run python3 -m http.server 8090 --bind 127.0.0.1 from the extracted folder and
+open http://127.0.0.1:8090/. Direct file opening is not supported by the module
+loader. For a physical iPad review, use an authorized private local HTTP host
+reachable from the iPad and open its URL in Safari. No public preview is included.
+
+1. Find the House 1 boundary at nine o'clock and House 2 below it. The ASC mark
+   should be separate from the boundary. Tap a zodiac sign and a house.
+2. Tap Mars, then Read detail. Look for separate sign, house and integrated
+   readings. Advance to a measured connection and return to Mars. Tap another
+   planet and check the selection and text move together while the wheel stays put.
+3. Rotate the iPad. Check that the wheel and controls fit. In Chart files & help,
+   download the Celestial Imprint and confirm its house orientation matches.
