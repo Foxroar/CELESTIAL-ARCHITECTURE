@@ -1,3 +1,15 @@
+# Mars A/B iPad review
+
+This review starts from merged #115 `5b173981987c75bab2544a9eb39d97d43a9e79f9`, tree `ff6a7b1139611996fbea1c27518365ccd4fe216d`. An existing Mars A/B branch or worktree was not found. The first working package is recoverable at `7dc443136ce93f731be67149ff701b9d50bcd6ef`. [Data’s review scope](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8283529500)
+
+The builder checks the merged app source and generates both fictional articles through its natal calculator and Chronosphere point reader. The ZIP contains only the review HTML, its app commit and instructions. It opens to A and resets the disclosure when switching or reloading. The three original placement sections are present in each case. The baseline is compared as a complete article when the Sun is absent, duplicated or the time is approximate.
+
+From the checkout, install the exact dependencies with `npm ci --ignore-scripts --no-audit --no-fund`, then run `python3 docs/build-mars-ab-review.py Mars-AB-iPad-Review.zip`. The review ZIP SHA-256 is `4b8c9f6cec3df2661d54b2ffe682a5e3ca18b3fbb56a69876eff096777f4c576`. Run `python3 tests/mars-ab-review-browser.py Mars-AB-iPad-Review.zip` with Playwright Chromium for the extracted package. `tests/mars-ab-seals-browser.py` takes a local app URL and checks all seven seals and their caption setting. The existing full touch suite covers the Mars pilot, measured navigation and exports within the combined app.
+
+On iPad, read A and B with “From your chart” closed. Explain each motivation and where each person might take over. Then reveal the chart evidence. Physical Safari and the blind editorial judgment are pending.
+
+---
+
 # The Dispositor’s Thread · Mars pilot
 
 Sage owns `review/dispositors-thread-mars` from merged #113 `bfda379b4ba33e58694a60595cdd7170304da9af`. Tree `0391b73a106f83b0bbefab3242a2e227cb32f54b` matches the tested #113 head. [Figment’s scope](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270746102) and [Data’s confirmation of Fox’s physical wheel check](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270763777) clear the pilot. The separate House 10 sample stays unchanged.

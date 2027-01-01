@@ -10,6 +10,15 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_SHA = '5b173981987c75bab2544a9eb39d97d43a9e79f9'
+# Pin the source tree separately from the review commit. This also works when
+# the PR workflow checks out the review head without its ancestor history.
+APP_PATHS = {
+    'public': '6469aa5bdb4ebd28cfe887f9bdcd8c76187d9d39',
+    'lib': '2e2a04d668b78ba2a589ff2adb73d08aca8335c4',
+    'api': '53b7fb816810ac8cc30e3d8b3a9b58508edaca05',
+    'package.json': 'c908406f349a700d6d9279157e7e69ed003dc880',
+    'package-lock.json': 'bbedc5f38d5def84847affdefb91486e55ed57bf',
+}
 FIXTURES = """
 import assert from 'node:assert/strict';
 import { calculateNatalChart } from './lib/natal-chart.js';
@@ -136,6 +145,16 @@ def csp_hash(value):
 
 
 def build(path):
+    objects = subprocess.check_output(
+        ['git', 'rev-parse', *(f'HEAD:{path}' for path in APP_PATHS)], cwd=ROOT, text=True,
+    )
+    if objects.splitlines() != list(APP_PATHS.values()):
+        raise RuntimeError('The checkout does not match the merged #115 app source.')
+    status = subprocess.check_output(
+        ['git', 'status', '--porcelain', '--untracked-files=all', '--', *APP_PATHS], cwd=ROOT, text=True,
+    )
+    if status:
+        raise RuntimeError('App source differs from the verified checkout.')
     data = subprocess.check_output(['node', '--input-type=module', '-e', FIXTURES], cwd=ROOT)
     templates = ''.join(template(case) for case in json.loads(data))
     page = f"""<!doctype html>
