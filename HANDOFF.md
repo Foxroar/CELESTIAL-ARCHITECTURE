@@ -1,3 +1,11 @@
+# The Dispositor’s Thread · Mars pilot
+
+Sage owns `review/dispositors-thread-mars` from merged #113 `bfda379b4ba33e58694a60595cdd7170304da9af`. Tree `0391b73a106f83b0bbefab3242a2e227cb32f54b` matches the tested #113 head. [Figment’s scope](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270746102) and [Data’s confirmation of Fox’s physical wheel check](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270763777) clear the pilot. The separate House 10 sample stays unchanged.
+
+Recovery checkpoint before implementation. Next, verify the two Sun placements for Mars in Leo in House 11, replace only its integrated example, and test exact fallback, optional evidence, navigation and export. One draft PR. No merge or deployment.
+
+---
+
 # Natal Wheel iPad Review
 
 The static review mounts the original Chronosphere from merged #112 `3bc7b13b74b0883ffc2b76db46c1799336a307f1`, verified tree `8cb68915574e11016fbcebb27420d1ec0fa7be6c`, identical to tested `1abf79febb00c09992d628bd7259340a5ee42429`. Recovery checkpoint `3730cd3f49dd1604ba9edfd1cccf5414cd67ed78`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270089368)
