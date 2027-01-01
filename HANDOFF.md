@@ -1,3 +1,13 @@
+# Natal wheel · Counterclockwise houses and focused placement readings
+
+Owner: Data. Base main `43d80bd07b219602b28c479ec79c1ac04203546c`. Review branch `review/natal-house-orientation-and-readings`; PR and exact review commit recorded in GitHub. No merge or production publication authorized.
+
+House 1 begins at nine o'clock at the verified Whole Sign boundary. Increasing zodiac longitude advances counterclockwise, keeping measured planets, aspect geometry, angle tags, selection and the export aligned. Exact ASC remains independently calculated. Missing house evidence retains the existing unanchored wheel. Planet selection presents separate sign and house interpretations followed by integrated prose using the existing original engine; no strength rankings or third-party text. Other reading routes unchanged.
+
+Focused local tests: 15 passed (house-wheel orientation, point reading, placement narrative); JavaScript syntax and Python compilation passed. Full dependency-based suite, browser checks, matching hosted preview and physical iPad Safari remain pending; see PR checks. The local workspace could not clone GitHub due to certificate trust, so source files were fetched at the verified base through the GitHub connector, and only the relevant regression suite ran locally.
+
+---
+
 # Living Sky · The Quiet Sky
 
 From merged #109 at `61493f1392961093b1697252134ea9e785593e5e`, tree-identical to reviewed `957d7354d0f9eb83c1b95e62d1d8330210a6ffb5`. Early recovery checkpoint `bd025267d948c93186785f21aa1da27e164e374c`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8203851227)
