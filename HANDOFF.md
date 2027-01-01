@@ -1,3 +1,13 @@
+# The Dispositor’s Thread · Mars pilot
+
+Sage owns `review/dispositors-thread-mars` from merged #113 `bfda379b4ba33e58694a60595cdd7170304da9af`. Tree `0391b73a106f83b0bbefab3242a2e227cb32f54b` matches the tested #113 head. [Figment’s scope](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270746102) and [Data’s confirmation of Fox’s physical wheel check](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270763777) clear the pilot. The separate House 10 sample stays unchanged.
+
+Pushed recovery checkpoint `b8f77e3fa7078c2a11a453af286cef8c84aacbfc`. The Chronosphere chooses one group-show example for Mars in Leo in House 11 using a verified Sun in Cancer in House 10 or Virgo in House 12. The opening, closing and separate sign and house passages retain their base text. “From your chart” holds the measured placement and house citations and the historical convention. The export uses the existing Portrait reading.
+
+Local checks cover calculated fictional charts, reordered evidence, ambiguous evidence, all 1,440 base readings and three touch viewport sizes. The tablet checks compare the Imprint PNG with the rendered image and download the original Portrait report prose. The draft PR records the exact CI commit, matching runnable ZIP and unlabeled editorial pair. Physical iPad acceptance applies to the #113 wheel. The Mars pilot awaits device review.
+
+---
+
 # Natal Wheel iPad Review
 
 The static review mounts the original Chronosphere from merged #112 `3bc7b13b74b0883ffc2b76db46c1799336a307f1`, verified tree `8cb68915574e11016fbcebb27420d1ec0fa7be6c`, identical to tested `1abf79febb00c09992d628bd7259340a5ee42429`. Recovery checkpoint `3730cd3f49dd1604ba9edfd1cccf5414cd67ed78`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270089368)

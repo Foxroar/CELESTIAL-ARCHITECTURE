@@ -1,4 +1,5 @@
 """Touch-sized end-to-end tests with synthetic dates/places only."""
+from base64 import b64decode
 from datetime import datetime, timezone
 from html import unescape
 from pathlib import Path
@@ -1749,6 +1750,60 @@ try:
     page.keyboard.press('Escape')
     expect(snapshot).to_be_focused()
     assert len(snapshot_requests)==before
+   # Exercise the wheel pilot with two calculated fictional charts. The
+   # separate portrait and its downloadable report keep their base prose.
+   for date,clock,sign,number,motive,connection in [
+       ('1991-07-10','11:00','Cancer',10,'in their corner','aspect-moon-mars'),
+       ('1996-09-10','07:00','Virgo',12,'name missing','aspect-mars-pluto')]:
+    page.goto(origin+'#birth-details')
+    page.reload()
+    page.locator('#birth-entry-mode').tap()
+    page.locator('#birth-date').fill(date)
+    page.locator('#birth-time').fill(clock)
+    page.locator('#birth-place').fill('Synthetic city')
+    page.get_by_role('option',name='Synthetic city').tap()
+    expect(page.locator('#natal-title')).to_have_text('Your natal chart',timeout=15000)
+    menu=page.locator('#chronosphere-point')
+    menu.select_option('placement-mars')
+    page.locator('[data-chronosphere-open-detail]').tap()
+    detail=page.locator('[data-chronosphere-detail]')
+    expect(detail.locator('h5')).to_have_text(['Mars in Leo','Mars in the 11th House','Integrated interpretation'])
+    paragraphs=detail.locator('.placement-narrative').all_inner_texts()
+    assert len(paragraphs)==len(set(paragraphs))==5
+    assert 'microphone' in paragraphs[3] and motive in paragraphs[3]
+    assert 'Sun' not in detail.inner_text() and 'placement-sun' not in detail.inner_text()
+    drawer=detail.locator('details')
+    expect(drawer).to_have_js_property('open',False)
+    drawer.locator('summary').tap()
+    for citation in ['Mars in Leo, House 11 (placement-mars, house-11)',
+                     f'Sun in {sign}, House {number} (placement-sun, house-{number})',
+                     'Leo is traditionally ruled by the Sun','Measured aspects are shown separately']:
+     expect(drawer).to_contain_text(citation)
+    page.locator('[data-planet-next]').tap()
+    expect(menu).to_have_value(connection)
+    expect(detail.locator('.aspect-narrative')).to_have_count(4)
+    expect(detail).to_contain_text('orb')
+    expect(detail).not_to_contain_text('microphone')
+    page.locator('[data-planet-return]').tap()
+    expect(menu).to_have_value('placement-mars')
+    expect(detail.locator('.placement-narrative')).to_have_text(paragraphs)
+    expect(drawer).to_have_js_property('open',False)
+    if w==834:
+     page.locator('[data-chronosphere-play]').tap()
+     page.locator('[data-chronosphere-play]').tap()
+     expect(page.locator('[data-chronosphere-phase]')).to_have_text('Celestial Imprint')
+     rendered=page.locator('#chronosphere canvas').evaluate('el=>el.toDataURL("image/png")')
+     page.locator('#chronosphere-secondary summary').tap()
+     with page.expect_download() as download:
+      page.locator('[data-chronosphere-download]').tap()
+     assert Path(download.value.path()).read_bytes()==b64decode(rendered.split(',',1)[1])
+     page.get_by_role('link',name='Read / print report').tap()
+     with page.expect_download() as report:
+      page.get_by_role('button',name='Download report (HTML)').tap()
+     html=unescape(Path(report.value.path()).read_text())
+     assert 'Your confidence may energize a collective ambition' in html and 'microphone' not in html
+     assert html.count('class="placement-narrative"')==30 and '<script' not in html
+   print(f'{w}×{h}: both Mars group examples, optional evidence and measured return passed',flush=True)
    assert not errors,errors
    print(f'{w}×{h}: wheel-first, sample, known/unknown profile, save permission, auto-entry, stale B→A, portrait, signatures, Compass, update, deletion, Garden, sample and personal Sky Lens passed',flush=True)
    page.close()

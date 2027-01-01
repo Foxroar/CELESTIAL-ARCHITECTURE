@@ -1,6 +1,6 @@
 import { buildAspectNarrative, aspectConventionSource } from './aspect-narrative.js';
 import { houseExpression, placementExpression } from './placement-expression.js';
-import { buildPlacementNarrative, placementNarrativeEvidence, placementConventionSource } from './placement-narrative.js';
+import { buildPlacementNarrative, marsGroupContext, placementPassages, placementNarrativeEvidence, placementConventionSource } from './placement-narrative.js';
 
 // Short editorial examples for the Western tropical chart. The caller supplies
 // calculated facts separately so a scene never supplies a missing placement.
@@ -76,7 +76,7 @@ function aspectSynopsis(aspect, members) {
   return styles.join(' and ')+' connect '+roles+'. These concerns '+aspectDynamics[aspect.type]+'.';
 }
 
-export function pointReading(fact, model, sectors, theme, { includeConnections = true } = {}) {
+export function pointReading(fact, model, sectors, theme, { includeConnections = true, chart } = {}) {
   const section = (title, ...items) => ({ title, items });
   if (fact.kind === 'house') {
     if (!theme?.houseEvidence || theme.focusId !== fact.id || theme.houseSign !== fact.sign ||
@@ -153,7 +153,9 @@ export function pointReading(fact, model, sectors, theme, { includeConnections =
   }
   // Individual placements have one original integrated reading; the existing
   // educational sections remain available to other callers and aspect reading.
-  const narrative=body?buildPlacementNarrative(fact,{verifiedHouse:!!house}):null;
+  const context = { verifiedHouse: !!house, group: body && house && marsGroupContext(fact, chart, model.placements, sectors) };
+  const passages = body ? placementPassages(fact, context) : null;
+  const narrative = passages?.map(passage => passage.text);
   const placementSections = narrative ? [
     { title: fact.body + ' in ' + sign, paragraphs: house
       ? [buildPlacementNarrative(fact, { verifiedHouse: false })[0]]
@@ -161,9 +163,8 @@ export function pointReading(fact, model, sectors, theme, { includeConnections =
     ...(house ? [
       { title: fact.body + ' in the ' + house.number + (house.number === 1 ? 'st' : house.number === 2 ? 'nd' : house.number === 3 ? 'rd' : 'th') + ' House',
         paragraphs: [houseExpression[fact.body][house.number - 1]] },
-      { title: 'Integrated interpretation', paragraphs: narrative.filter((paragraph, index) =>
-          index !== 1 || paragraph !== houseExpression[fact.body][house.number - 1]) },
+      { title: 'Integrated interpretation', paragraphs: passages.filter(p => p.role !== 'house').map(p => p.text) },
     ] : []),
   ] : null;
-  return { intro, sections, ...(narrative?{narrative,placementSections,narrativeEvidence:placementNarrativeEvidence(fact,{verifiedHouse:!!house}),conventionSource:placementConventionSource}:{}) };
+  return { intro, sections, ...(narrative?{narrative,placementSections,narrativeEvidence:placementNarrativeEvidence(fact,context),conventionSource:placementConventionSource}:{}) };
 }

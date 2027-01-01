@@ -994,26 +994,85 @@ const marsGroupManifestation=[
  "An ideal may inspire service to a friendship or shared cause; a clearly named objective can help the group turn that inspiration into action."
 ];
 
+// Only the integrated wheel example uses the second placement. A sign ruler
+// is a convention, never evidence of a measured connection between planets.
+const groupOpening = 'Imagine your friends are opening a group show. Nobody steps up to welcome the crowd, so you take the microphone. ';
+const groupExamples = {
+  Cancer: groupOpening + 'You might want your friends to know you’re in their corner as strangers study their work. If the room goes quiet, you may rush to explain each piece. A warm welcome can be enough. Let the artists tell their own stories.',
+  Virgo: groupOpening + 'You might have spotted a name missing from the program. The friend who stayed late hanging every picture is standing at the back. Thanking them by name can mean a lot. The tricky part is putting down the list before you spend the whole evening checking it.',
+};
+
+export function marsGroupContext(fact, chart, placements, sectors) {
+  if (fact.body !== 'Mars' || fact.sign !== 'Leo' || fact.house !== 11 ||
+      chart?.birthTimeKnown !== true || chart.timePrecision !== 'exact' ||
+      chart.houseSystem !== 'Whole Sign' || chart.calculation?.zodiac !== 'Tropical' ||
+      chart.calculation.frame !== 'Geocentric' || !Array.isArray(chart.facts) ||
+      westernSignCondition(fact.body, fact.sign).ruler !== 'Sun') return;
+
+  // Leo in the eleventh Whole Sign house requires Libra rising. Reject
+  // conflicting anchors when present, even if both target houses look right.
+  if (chart.facts.some(f => (f.id === 'ascendant' || f.id === 'house-1') &&
+      (f.sign !== 'Libra' || !Number.isFinite(f.longitude) || Math.floor(f.longitude / 30) !== 6))) return;
+
+  // Match by identity AND by meaning. An extra record with a different ID
+  // for the same planet or house makes the evidence ambiguous in either order.
+  function verifiedPlacement(body, sign, number) {
+    const id = 'placement-' + body.toLowerCase();
+    const matches = chart.facts.filter(p => p.body === body || p.id === id);
+    const point = matches[0];
+    if (matches.length !== 1 || point.kind !== 'placement' || point.id !== id || point.body !== body ||
+        !placements?.includes(point) || point.verified === false || point.uncertain ||
+        (point.label && point.label !== body + ' in ' + sign) ||
+        point.sign !== sign || point.house !== number || !Number.isFinite(point.longitude) ||
+        signs[Math.floor(point.longitude / 30)] !== sign || point.degree !== point.longitude % 30) return;
+
+    const houseId = 'house-' + number;
+    const houses = chart.facts.filter(h => h.id === houseId || (h.kind === 'house' && (h.number === number || h.sign === sign)));
+    const house = houses[0];
+    if (houses.length !== 1 || house.kind !== 'house' || house.id !== houseId ||
+        !sectors.includes(house) || house.verified === false || house.uncertain ||
+        house.number !== number || house.sign !== sign || house.longitude !== signs.indexOf(sign) * 30) return;
+    return { point, house };
+  }
+
+  const mars = verifiedPlacement('Mars', 'Leo', 11);
+  if (mars?.point !== fact) return;
+  const sun = verifiedPlacement('Sun', 'Cancer', 10) ?? verifiedPlacement('Sun', 'Virgo', 12);
+  if (!sun) return;
+  return { example: groupExamples[sun.point.sign], mars, sun };
+}
+
 // Chart evidence stays separate from narrative; references describe which verified
 // factors support a symbolic passage, not observed personality facts.
-export function placementNarrativeEvidence(fact,{verifiedHouse=false}={}){
+export function placementNarrativeEvidence(fact,{verifiedHouse=false,group}={}){
  const {body,sign}=fact??{};
  const condition=westernSignCondition(body,sign);
  if(!condition)return null;
  const house=verifiedHouse&&Number.isInteger(fact.house)&&houseThemes[fact.house-1]?fact.house:null;
  const placement=body+' in '+sign, arena=house?'House '+house:null;
  const factors=[placement,...(arena?[arena]:[])];
+ const example = {paragraph:2,factors,kind:'Illustrative manifestation, not an observed event'};
+ let summary=factors.join(' · ')+' — original symbolic interpretation of the placement, an illustrative manifestation, and a possible constructive expression.';
+ if (group) {
+   const { mars, sun } = group;
+   example.factors = [...factors, 'Sun in ' + sun.point.sign, 'House ' + sun.house.number];
+   example.evidenceReferences = [mars.point.id, mars.house.id, sun.point.id, sun.house.id, placementConventionSource.id];
+   const cite = ({point, house}) => point.body + ' in ' + point.sign + ', House ' + house.number +
+     ' (' + point.id + ', ' + house.id + ')';
+   summary = 'The group example draws on ' + cite(mars) + ' and ' + cite(sun) +
+     '. The Sun provides symbolic context through traditional Western sign rulership. Measured aspects are shown separately.';
+ }
  return {
   convention:rulingParagraph(body,sign),
   passages:[
    {paragraph:1,factors,kind:'Symbolic synthesis of verified placement'},
-   {paragraph:2,factors,kind:'Illustrative manifestation, not an observed event'},
+   example,
    {paragraph:3,factors,kind:'Symbolic tension and constructive expression'}
   ],
-  summary:factors.join(' · ')+' — original symbolic interpretation of the placement, an illustrative manifestation, and a possible constructive expression.'
+  summary
  };
 }
-export function placementNarrativeParts(fact,{verifiedHouse=false}={}){
+export function placementNarrativeParts(fact,{verifiedHouse=false,group}={}){
  const {body,sign}=fact??{};
  const planet=planetThemes[body],index=signs.indexOf(sign),voice=planetSignVoice[body]?.[index];
  if(!planet||!voice)return null;
@@ -1035,11 +1094,21 @@ export function placementNarrativeParts(fact,{verifiedHouse=false}={}){
  // The sign supplies the actor's manner; the house gives that very action an arena.
  // Avoid appending a generic sign definition or a house-wide concluding aphorism.
  const opening=body+' in '+sign+' in your '+house[0]+' house '+hook+'. '+scene+' you may '+expression+'.';
- const manifestation=body==='Mars'&&fact.house===11?marsGroupManifestation[index]:houseExpression[body][fact.house-1];
- return {opening,manifestation,shadow:tension,integration:signCounterweight[body][index]+' can help you '+resolve+'.'};
+ const groupScene=body==='Mars'&&fact.house===11;
+ const manifestation=groupScene ? (group?.example ?? marsGroupManifestation[index]) : houseExpression[body][fact.house-1];
+ return {opening,manifestation,manifestationRole:groupScene ? 'example' : 'house',shadow:tension,integration:signCounterweight[body][index]+' can help you '+resolve+'.'};
 }
 
-export function buildPlacementNarrative(fact, context){
- const parts=placementNarrativeParts(fact,context);
- return parts ? [parts.opening,parts.manifestation,[parts.shadow,parts.integration].filter(Boolean).join(' ')] : null;
+export function placementPassages(fact, context) {
+  const parts = placementNarrativeParts(fact, context);
+  if (!parts) return null;
+  return [
+    { role: 'opening', text: parts.opening },
+    { role: parts.manifestationRole ?? 'example', text: parts.manifestation },
+    { role: 'integration', text: [parts.shadow, parts.integration].filter(Boolean).join(' ') },
+  ];
+}
+
+export function buildPlacementNarrative(fact, context) {
+  return placementPassages(fact, context)?.map(passage => passage.text) ?? null;
 }
