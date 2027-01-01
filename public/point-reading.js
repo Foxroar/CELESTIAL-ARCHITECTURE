@@ -154,5 +154,16 @@ export function pointReading(fact, model, sectors, theme, { includeConnections =
   // Individual placements have one original integrated reading; the existing
   // educational sections remain available to other callers and aspect reading.
   const narrative=body?buildPlacementNarrative(fact,{verifiedHouse:!!house}):null;
-  return { intro, sections, ...(narrative?{narrative,narrativeEvidence:placementNarrativeEvidence(fact,{verifiedHouse:!!house}),conventionSource:placementConventionSource}:{}) };
+  const placementSections = narrative ? [
+    { title: fact.body + ' in ' + sign, paragraphs: house
+      ? [buildPlacementNarrative(fact, { verifiedHouse: false })[0]]
+      : narrative },
+    ...(house ? [
+      { title: fact.body + ' in the ' + house.number + (house.number === 1 ? 'st' : house.number === 2 ? 'nd' : house.number === 3 ? 'rd' : 'th') + ' House',
+        paragraphs: [houseExpression[fact.body][house.number - 1]] },
+      { title: 'Integrated interpretation', paragraphs: narrative.filter((paragraph, index) =>
+          index !== 1 || paragraph !== houseExpression[fact.body][house.number - 1]) },
+    ] : []),
+  ] : null;
+  return { intro, sections, ...(narrative?{narrative,placementSections,narrativeEvidence:placementNarrativeEvidence(fact,{verifiedHouse:!!house}),conventionSource:placementConventionSource}:{}) };
 }

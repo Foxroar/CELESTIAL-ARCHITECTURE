@@ -57,8 +57,8 @@ export function getChronosphereGeometry(chart) {
   return { placements, points, aspects, signBands, signs };
 }
 
-export function projectLongitude(longitude, radius, { rotation, tilt }, offset = 0) {
-  const angle = (longitude + rotation - 90) * rad;
+export function projectLongitude(longitude, radius, { rotation, tilt, direction = 1 }, offset = 0) {
+  const angle = (direction * longitude + rotation - 90) * rad;
   return {
     x: center + Math.cos(angle) * radius,
     y: center + Math.sin(angle) * radius * Math.cos(tilt * rad) + offset,
@@ -77,7 +77,8 @@ function line(ctx, points, color, width = 1, closed = false) {
 }
 
 function ring(ctx, radius, view, offset, color, width = 1, from = 0, to = 360) {
-  const start = (from + view.rotation - 90) * rad;
+  const direction = view.direction ?? 1;
+  const start = (direction * from + view.rotation - 90) * rad;
   const height = radius * Math.cos(view.tilt * rad);
   const middle = center + offset;
   ctx.beginPath();
@@ -86,7 +87,7 @@ function ring(ctx, radius, view, offset, color, width = 1, from = 0, to = 360) {
     ctx.ellipse(center, middle, radius, height, 0, Math.PI, Math.PI * 2);
     ctx.closePath();
   } else {
-    ctx.ellipse(center, middle, radius, height, 0, start, start + (to - from) * rad);
+    ctx.ellipse(center, middle, radius, height, 0, start, start + direction * (to - from) * rad, direction === -1);
   }
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
@@ -399,7 +400,7 @@ function drawChartSectors(ctx, sectors, view, selected) {
   const offset = -view.separation * .31;
   for (const item of sectors) {
     if (item.kind === 'house') {
-      const active = item.id === selected?.id || (selected?.kind === 'pattern' && selected.house === item.number);
+      const active = item.id === selected?.id || (['pattern', 'placement'].includes(selected?.kind) && selected.house === item.number);
       const color = active ? '#fff1c4' : '#d5b681bc';
       ring(ctx, 200, view, offset, active ? '#f4cf9480' : '#97784e45', active ? 7 : 1,
         item.longitude + 1, item.longitude + 29);
@@ -449,7 +450,7 @@ export function chartPointAt(point, model, sectors, view) {
   const rx = point.x - center;
   const ry = (point.y - center - offset) / Math.cos(view.tilt * rad);
   const radius = Math.hypot(rx, ry);
-  const angle = ((Math.atan2(ry, rx) / rad + 90 - view.rotation) % 360 + 360) % 360;
+  const angle = ((((Math.atan2(ry, rx) / rad + 90 - view.rotation) * (view.direction ?? 1)) % 360) + 360) % 360;
   if (radius >= 213 && radius <= 248) return model.signs[Math.floor(angle / 30)];
   if (Math.abs(radius - 202) <= 10) {
     const house = sectors.find(({ kind, longitude }) => kind === 'house' && angle >= longitude && angle < longitude + 30);
@@ -484,7 +485,12 @@ export function planChronosphere(chart, result) {
   const attention = (aspect) => Number(cited.has(aspect.id)) * 2 + Number(aspect.bodies.includes(focus?.body));
   const aspect = path ? model.aspects.find(({ id }) => id === path.connectionId) :
     [...model.aspects].sort((a, b) => attention(b) - attention(a) || a.orb - b.orb)[0];
-  const view = { rotation: 0, tilt: 0, separation: 0, aspects: model.aspects.length ? 1 : 0, imprint: 0 };
+  // Whole Sign houses start at the rising sign boundary, not at the exact ASC.
+  // Lock that first boundary at nine o'clock and advance ecliptic longitude
+  // counterclockwise, using the same projection for every measured layer.
+  const firstHouse = chart.facts.find(f => f.kind === 'house' && f.number === 1 && Number.isFinite(f.longitude));
+  const view = { rotation: firstHouse ? firstHouse.longitude - 90 : 0, direction: firstHouse ? -1 : 1,
+    tilt: 0, separation: 0, aspects: model.aspects.length ? 1 : 0, imprint: 0 };
   const phases = [{
     title: 'Natal foundation',
     detail: model.signBands.length
@@ -576,7 +582,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
       layer(context, model, view, selected);
       context.restore();
     }
-    if ((selected?.kind === 'pattern' || selected?.kind === 'sign') && selected.sign) {
+    if (['pattern', 'sign', 'placement'].includes(selected?.kind) && selected.sign) {
       const index = zodiac.indexOf(selected.sign);
       if (index >= 0) ring(context, 222, view, -view.separation * .31, '#f1ca7b97', 7, index * 30 + 2, index * 30 + 28);
     }
@@ -648,7 +654,14 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
         append(detail, 'p', measured).className = 'eyebrow';
       }
       if(inspected.kind==='aspect'&&article.narrativeEvidence)append(detail,'p','Measured '+inspected.type+' · '+article.narrativeEvidence.orb+' orb').className='eyebrow';
-      if (article.narrative) {
+      if (placementSelected && article.placementSections) {
+        for (const { title, paragraphs } of article.placementSections) {
+          const section = append(detail, 'section', '');
+          section.className = 'placement-reading-section';
+          append(section, 'h5', title);
+          for (const paragraph of paragraphs) append(section, 'p', paragraph).className = 'placement-narrative';
+        }
+      } else if (article.narrative) {
         const narrativeClass = inspected.kind === 'aspect' ? 'aspect-narrative' :
           placementSelected ? 'placement-narrative' : inspected.kind === 'house' ? 'house-narrative' : 'axis-narrative';
         for (const paragraph of article.narrative) append(detail, 'p', paragraph).className = narrativeClass;

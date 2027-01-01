@@ -74,3 +74,15 @@ test('each supported planet has a distinct sign expression and a scene for every
     assert.equal(houseScenes.size, 12);
   }
 });
+
+test('selected placements separate sign, house and synthesis without inventing an unverified house', () => {
+  const sun = { kind: 'placement', body: 'Sun', sign: 'Taurus', house: 11, label: 'Sun in Taurus' };
+  const model = { placements: [sun], aspects: [] };
+  const verified = pointReading(sun, model, [{ kind: 'house', number: 11, sign: 'Taurus' }], null, { includeConnections: false });
+  assert.deepEqual(verified.placementSections.map(s => s.title), ['Sun in Taurus', 'Sun in the 11th House', 'Integrated interpretation']);
+  assert.match(verified.placementSections[1].paragraphs[0], /common cause/);
+  assert.ok(verified.narrative.every(p => verified.placementSections.some(s => s.paragraphs.includes(p))));
+  const unknown = pointReading(sun, model, [], null, { includeConnections: false });
+  assert.deepEqual(unknown.placementSections.map(s => s.title), ['Sun in Taurus']);
+  assert.doesNotMatch(unknown.placementSections[0].paragraphs.join(' '), /eleventh house|11th House/);
+});

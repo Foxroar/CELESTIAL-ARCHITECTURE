@@ -113,8 +113,10 @@ try:
           Math.abs((dx-300)*(y-300)-(dy-300)*(x-300))<1e-6 && (dx-300)*(x-300)+(dy-300)*(y-300)>0)]})
     }""",glyphs)
     assert [m[0] for m in marks]==glyphs
+    first_cusp=next(f['longitude'] for f in chart['facts'] if f['id']=='house-1')
     for longitude,m in zip(longitudes,marks):
-     assert m[2] and abs(m[1]-longitude)<1e-7
+     expected=(first_cusp-90-longitude)%360
+     assert m[2] and abs((m[1]-expected+180)%360-180)<1e-7
     activate(page.locator('#return-to-chart-reading'))
     expect(lesson).to_be_focused()
     assert page.url==previous_url
@@ -218,9 +220,11 @@ try:
     if fact['id']==mars['id']:
      expect(heading).to_contain_text('House '+str(mars['house']))
      expect(detail).to_contain_text('Mars in '+mars['sign'])
-     expect(detail.locator('.placement-narrative')).to_have_count(3)
+     expect(detail.locator('h5')).to_have_count(3)
+     expect(detail.locator('h5').nth(0)).to_have_text('Mars in '+mars['sign'])
+     expect(detail.locator('h5').nth(1)).to_contain_text('House')
+     expect(detail.locator('h5').nth(2)).to_have_text('Integrated interpretation')
      assert 'traditionally ruled by' not in detail.inner_text()
-     assert detail.locator('h5').count()==0
      assert 'Closest major aspect' not in detail.inner_text() and 'Major aspects:' not in detail.text_content()
      isolated=canvas.evaluate('(c)=>c.toDataURL()')
     elif fact['kind']=='aspect':
