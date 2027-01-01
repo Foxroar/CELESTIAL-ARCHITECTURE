@@ -2,7 +2,9 @@
 
 Sage owns `review/dispositors-thread-mars` from merged #113 `bfda379b4ba33e58694a60595cdd7170304da9af`. Tree `0391b73a106f83b0bbefab3242a2e227cb32f54b` matches the tested #113 head. [Figment’s scope](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270746102) and [Data’s confirmation of Fox’s physical wheel check](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270763777) clear the pilot. The separate House 10 sample stays unchanged.
 
-Recovery checkpoint before implementation. Next, verify the two Sun placements for Mars in Leo in House 11, replace only its integrated example, and test exact fallback, optional evidence, navigation and export. One draft PR. No merge or deployment.
+Pushed recovery checkpoint `b8f77e3fa7078c2a11a453af286cef8c84aacbfc`. The Chronosphere chooses one group-show example for Mars in Leo in House 11 using a verified Sun in Cancer in House 10 or Virgo in House 12. The opening, closing and separate sign and house passages retain their base text. “From your chart” holds the measured placement and house citations and the historical convention. The export uses the existing Portrait reading.
+
+Local checks cover calculated fictional charts, reordered evidence, ambiguous evidence, all 1,440 base readings and three touch viewport sizes. The tablet checks compare the Imprint PNG with the rendered image and download the original Portrait report prose. The draft PR records the exact CI commit, matching runnable ZIP and unlabeled editorial pair. Physical iPad acceptance applies to the #113 wheel. The Mars pilot awaits device review.
 
 ---
 

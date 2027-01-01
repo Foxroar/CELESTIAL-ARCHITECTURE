@@ -628,7 +628,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
     const article = inspected && (placementSelected || (result.status === 'ready' && (direct || inspected.kind === 'sign')))
-      ? pointReading(inspected, model, sectors, direct, { includeConnections: !placementSelected }) : null;
+      ? pointReading(inspected, model, sectors, direct, { includeConnections: !placementSelected, chart }) : null;
     const hasConnections = sequence.length > 1;
     nextPlanetReading.hidden = !hasConnections || sequenceIndex === sequence.length - 1;
     returnPlanetReading.hidden = !hasConnections || sequenceIndex === 0;
