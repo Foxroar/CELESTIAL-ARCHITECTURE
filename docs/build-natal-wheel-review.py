@@ -41,6 +41,8 @@ const chart = calculateNatalChart(birth);
 const result = await natalSynopsis(chart);
 if (result.status !== 'ready') throw new Error('Fictional chart reading unavailable.');
 delete result.reading.qualityReview;
+delete result.reading.createdAt;
+delete result.reading.id;
 process.stdout.write(JSON.stringify({chart,result}));
 """], cwd=ROOT)
     files = {

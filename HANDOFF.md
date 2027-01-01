@@ -1,3 +1,15 @@
+# Natal Wheel iPad Review
+
+The static review mounts the original Chronosphere from merged #112 `3bc7b13b74b0883ffc2b76db46c1799336a307f1`, verified tree `8cb68915574e11016fbcebb27420d1ec0fa7be6c`, identical to tested `1abf79febb00c09992d628bd7259340a5ee42429`. Recovery checkpoint `3730cd3f49dd1604ba9edfd1cccf5414cd67ed78`. [Data’s assignment](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8270089368)
+
+The local ZIP packages the pinned wheel, styles and controls with an existing-engine fictional chart for 2000-08-16 12:00 UTC at 0°/0°. House 1 starts at Scorpio 0° (210° longitude); the exact Ascendant is 237.4604799953788°. It includes Mars in Leo in house 10 and measured connections. The package has no intake, profiles, API transport or remote assets. The full app, current calculations, prose and other review packages are untouched.
+
+The packaged browser tests tap all 12 houses in sequence, cross the first boundary, tap the ASC and a zodiac sign, check Mars and its illuminated sectors and three reading sections, advance to a measured aspect, return, and switch to Moon. They compare the actual downloaded PNG against the on-screen Celestial Imprint and use an unknown-time chart in the test harness to check that houses and angles stay absent. The ZIP includes instructions for private local HTTP and a short physical iPad checklist.
+
+Local ZIP SHA-256 `b06b66a4d9ae7090578f5c905dc88960a3418f2b4b3f9b7637d9d6c3d1adc261`. Standard CI and the matched review artifact will be reported here. Physical iPad Safari and signed-out hosting were not run. No merge, deployment, publication or access changes.
+
+---
+
 # Natal wheel · Counterclockwise houses and focused placement readings
 
 Owner: Data. Base main `43d80bd07b219602b28c479ec79c1ac04203546c`. Review branch `review/natal-house-orientation-and-readings`; PR and exact review commit recorded in GitHub. No merge or production publication authorized.
