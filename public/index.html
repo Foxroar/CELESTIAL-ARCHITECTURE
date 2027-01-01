@@ -11,6 +11,8 @@
   <!-- Critical startup gate: do not paint a workspace before route initialization. -->
   <style>.stone-workspace[hidden] { display: none !important; }</style>
   <script type="module" src="/app.js?v=sky-reflection-1"></script>
+  <link rel="stylesheet" href="/seals.css?v=2">
+  <script type="module" src="/seals.js?v=2"></script>
 </head>
 <body class="workspace-app">
   <noscript>Celestial Architecture requires JavaScript to open the drawing instrument.</noscript>
@@ -18,15 +20,79 @@
   <a class="skip" href="#content">Skip to content</a>
   <header class="site-header">
     <a class="wordmark" href="#natal-chart">Celestial Architecture</a>
-    <nav class="workspace-nav" aria-label="Workspace">
-      <a href="#birth-details">Birth</a>
-      <a href="#natal-chart">Chart</a>
-      <a href="#natal-reading">Reading</a>
-      <a href="#learn">Learn</a>
-      <a href="#forge">Compass</a>
-      <a href="#garden">Garden</a>
-      <a href="#convergence" aria-label="The Convergence"><span class="wide-nav-label">Convergence</span><span class="compact-nav-label">Pair</span></a>
+    <nav class="workspace-nav seals" aria-label="Workspace">
+      <a href="#birth-details" title="Birth" aria-label="Birth" style="--jewel:#ff9a72">
+        <svg class="seal" viewBox="0 0 80 80" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+          <g class="orbit"><circle cx="40" cy="40" r="35" stroke-width=".95"/>
+          <circle cx="40" cy="40" r="31" stroke-width="1.6" stroke-dasharray=".5 4.37"/>
+          <path d="M13 32A28 28 0 0 1 32 13M48 13A28 28 0 0 1 67 32M67 48A28 28 0 0 1 48 67M32 67A28 28 0 0 1 13 48" stroke-width=".85"/>
+          <path fill="currentColor" stroke="none" d="M40 0L44 5L40 11L36 5ZM80 40L75 44L69 40L75 36ZM40 80L36 75L40 69L44 75ZM0 40L5 36L11 40L5 44Z"/></g>
+          <g class="glyph" transform="translate(16 16)"><path stroke-width="2.3" d="M6 25Q8 37 24 40Q40 37 42 25M8 31H40M15 26A9 9 0 0 1 33 26H15ZM24 5V12M9 13L14 18M39 13L34 18M24 31V43"/><path fill="currentColor" stroke="none" d="M24 20L27 24H21Z"/></g>
+        </svg>
+        <span class="seal-name">Birth</span>
+      </a>
+      <a href="#natal-chart" title="Chart" aria-label="Chart" style="--jewel:#69f7ed">
+        <svg class="seal" viewBox="0 0 80 80" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+          <g class="orbit"><circle cx="40" cy="40" r="35" stroke-width=".95"/>
+          <circle cx="40" cy="40" r="31" stroke-width="1.6" stroke-dasharray=".5 4.37"/>
+          <path d="M13 32A28 28 0 0 1 32 13M48 13A28 28 0 0 1 67 32M67 48A28 28 0 0 1 48 67M32 67A28 28 0 0 1 13 48" stroke-width=".85"/>
+          <path fill="currentColor" stroke="none" d="M40 0L44 5L40 11L36 5ZM80 40L75 44L69 40L75 36ZM40 80L36 75L40 69L44 75ZM0 40L5 36L11 40L5 44Z"/></g>
+          <g class="glyph" transform="translate(16 16)"><path stroke-width="2.3" d="M24 4L28 19L43 24L28 29L24 44L20 29L5 24L20 19ZM12 16Q15 10 21 10M27 10Q35 12 38 20M38 28Q36 35 27 38M21 38Q12 36 10 28"/><path fill="currentColor" stroke="none" d="M24 19L28 24L24 29L20 24ZM9 10L12 13L9 16L6 13Z"/></g>
+        </svg>
+        <span class="seal-name">Chart</span>
+      </a>
+      <a href="#natal-reading" title="Reading" aria-label="Reading" style="--jewel:#d6a0ff">
+        <svg class="seal" viewBox="0 0 80 80" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+          <g class="orbit"><circle cx="40" cy="40" r="35" stroke-width=".95"/>
+          <circle cx="40" cy="40" r="31" stroke-width="1.6" stroke-dasharray=".5 4.37"/>
+          <path d="M13 32A28 28 0 0 1 32 13M48 13A28 28 0 0 1 67 32M67 48A28 28 0 0 1 48 67M32 67A28 28 0 0 1 13 48" stroke-width=".85"/>
+          <path fill="currentColor" stroke="none" d="M40 0L44 5L40 11L36 5ZM80 40L75 44L69 40L75 36ZM40 80L36 75L40 69L44 75ZM0 40L5 36L11 40L5 44Z"/></g>
+          <g class="glyph" transform="translate(16 16)"><path stroke-width="2.3" d="M4 22Q24 1 44 22Q24 43 4 22ZM16 22A8 8 0 1 1 32 22A8 8 0 1 1 16 22M13 34L9 38M24 32V43M35 34L39 38M24 5V11"/><path fill="currentColor" stroke="none" d="M24 17L28 22L24 27L20 22Z"/></g>
+        </svg>
+        <span class="seal-name">Reading</span>
+      </a>
+      <a href="#learn" title="Learn" aria-label="Learn" style="--jewel:#84c5ff">
+        <svg class="seal" viewBox="0 0 80 80" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+          <g class="orbit"><circle cx="40" cy="40" r="35" stroke-width=".95"/>
+          <circle cx="40" cy="40" r="31" stroke-width="1.6" stroke-dasharray=".5 4.37"/>
+          <path d="M13 32A28 28 0 0 1 32 13M48 13A28 28 0 0 1 67 32M67 48A28 28 0 0 1 48 67M32 67A28 28 0 0 1 13 48" stroke-width=".85"/>
+          <path fill="currentColor" stroke="none" d="M40 0L44 5L40 11L36 5ZM80 40L75 44L69 40L75 36ZM40 80L36 75L40 69L44 75ZM0 40L5 36L11 40L5 44Z"/></g>
+          <g class="glyph" transform="translate(16 16)"><path stroke-width="2.3" d="M24 21V43M6 14L19 20V35L6 29ZM42 14L29 20V35L42 29ZM10 36L19 40M38 36L29 40M24 4L29 11L24 17L19 11Z"/><path fill="currentColor" stroke="none" d="M24 8L26 11L24 14L22 11Z"/></g>
+        </svg>
+        <span class="seal-name">Learn</span>
+      </a>
+      <a href="#forge" title="Compass" aria-label="Compass" style="--jewel:#ffd064">
+        <svg class="seal" viewBox="0 0 80 80" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+          <g class="orbit"><circle cx="40" cy="40" r="35" stroke-width=".95"/>
+          <circle cx="40" cy="40" r="31" stroke-width="1.6" stroke-dasharray=".5 4.37"/>
+          <path d="M13 32A28 28 0 0 1 32 13M48 13A28 28 0 0 1 67 32M67 48A28 28 0 0 1 48 67M32 67A28 28 0 0 1 13 48" stroke-width=".85"/>
+          <path fill="currentColor" stroke="none" d="M40 0L44 5L40 11L36 5ZM80 40L75 44L69 40L75 36ZM40 80L36 75L40 69L44 75ZM0 40L5 36L11 40L5 44Z"/></g>
+          <g class="glyph" transform="translate(16 16)"><path stroke-width="2.3" d="M24 4L31 24L24 44L17 24ZM17 24H31M9 15L5 24L9 33M39 15L43 24L39 33M5 24H12M36 24H43"/><path fill="currentColor" stroke="none" d="M24 9L28 21H20ZM24 27L26 30L24 33L22 30Z"/></g>
+        </svg>
+        <span class="seal-name">Compass</span>
+      </a>
+      <a href="#garden" title="Garden" aria-label="Garden" style="--jewel:#8cf8a6">
+        <svg class="seal" viewBox="0 0 80 80" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+          <g class="orbit"><circle cx="40" cy="40" r="35" stroke-width=".95"/>
+          <circle cx="40" cy="40" r="31" stroke-width="1.6" stroke-dasharray=".5 4.37"/>
+          <path d="M13 32A28 28 0 0 1 32 13M48 13A28 28 0 0 1 67 32M67 48A28 28 0 0 1 48 67M32 67A28 28 0 0 1 13 48" stroke-width=".85"/>
+          <path fill="currentColor" stroke="none" d="M40 0L44 5L40 11L36 5ZM80 40L75 44L69 40L75 36ZM40 80L36 75L40 69L44 75ZM0 40L5 36L11 40L5 44Z"/></g>
+          <g class="glyph" transform="translate(16 16)"><path stroke-width="2.3" d="M24 43V20M24 21Q13 15 24 4Q35 15 24 21ZM24 32Q9 33 6 16Q22 18 24 32ZM24 32Q39 33 42 16Q26 18 24 32ZM13 40L24 36L35 40"/><path fill="currentColor" stroke="none" d="M24 10L26 14L24 17L22 14Z"/></g>
+        </svg>
+        <span class="seal-name">Garden</span>
+      </a>
+      <a href="#convergence" title="The Convergence" aria-label="The Convergence" style="--jewel:#ff94c7">
+        <svg class="seal" viewBox="0 0 80 80" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+          <g class="orbit"><circle cx="40" cy="40" r="35" stroke-width=".95"/>
+          <circle cx="40" cy="40" r="31" stroke-width="1.6" stroke-dasharray=".5 4.37"/>
+          <path d="M13 32A28 28 0 0 1 32 13M48 13A28 28 0 0 1 67 32M67 48A28 28 0 0 1 48 67M32 67A28 28 0 0 1 13 48" stroke-width=".85"/>
+          <path fill="currentColor" stroke="none" d="M40 0L44 5L40 11L36 5ZM80 40L75 44L69 40L75 36ZM40 80L36 75L40 69L44 75ZM0 40L5 36L11 40L5 44Z"/></g>
+          <g class="glyph" transform="translate(16 16)"><path stroke-width="2.3" d="M16 9L29 24L16 39L3 24ZM32 9L45 24L32 39L19 24ZM24 4V11M24 37V44"/><path fill="currentColor" stroke="none" d="M24 19L28 24L24 29L20 24ZM11 24L14 21L17 24L14 27ZM31 24L34 21L37 24L34 27Z"/></g>
+        </svg>
+        <span class="seal-name">Pair</span>
+      </a>
     </nav>
+    <button id="seal-captions" type="button" aria-label="Symbol labels" aria-pressed="true" hidden><span aria-hidden="true">Aa</span></button>
   </header>
   <main id="content" tabindex="-1">
     <section id="entrance" class="entrance" data-workspace="entrance" aria-labelledby="entrance-title">

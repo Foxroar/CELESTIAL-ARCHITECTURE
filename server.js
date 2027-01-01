@@ -44,6 +44,8 @@ const assets = {
   '/sky-reflection-export.js': ['sky-reflection-export.js', 'text/javascript'],
   '/sky-lens-sample.js': ['sky-lens-sample.js', 'text/javascript'],
   '/chronosphere.js': ['chronosphere.js', 'text/javascript'],
+  '/seals.css': ['seals.css', 'text/css'],
+  '/seals.js': ['seals.js', 'text/javascript'],
   '/instrument.css': ['instrument.css', 'text/css'],
   '/instrument-stone.webp': ['instrument-stone.webp', 'image/webp'],
   '/observatory-alchemical.webp': ['observatory-alchemical.webp', 'image/webp'],

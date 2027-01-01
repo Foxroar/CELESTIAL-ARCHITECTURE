@@ -1,0 +1,128 @@
+/* Seven Seals · the existing route controls remain native links. */
+body.workspace-app {
+ padding:max(.55rem,env(safe-area-inset-top)) max(.6rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(.6rem,env(safe-area-inset-left));
+}
+.stone-workspace {
+ --rail:clamp(5.45rem,8vw,6.65rem);
+ --diameter:clamp(44px,12dvh,calc(var(--rail) - 1rem));
+ --fire:#69f7ed;
+ background:linear-gradient(115deg,#2119263a,#09091585 48%,#120d1970),var(--slab) center/cover,#302322;
+ border-color:#bd985d;
+}
+.stone-workspace:has(.seals a[href="#birth-details"][aria-current]){--fire:#ff9a72}
+.stone-workspace:has(.seals a[href="#natal-reading"][aria-current]){--fire:#d6a0ff}
+.stone-workspace:has(.seals a[href="#learn"][aria-current]){--fire:#84c5ff}
+.stone-workspace:has(.seals a[href="#forge"][aria-current]){--fire:#ffd064}
+.stone-workspace:has(.seals a[href="#garden"][aria-current]){--fire:#8cf8a6}
+.stone-workspace:has(.seals a[href="#convergence"][aria-current]){--fire:#ff94c7}
+.stone-workspace #content{
+ border:1px solid #c49c65;
+ box-shadow:0 0 0 2px #1a1416,0 0 0 3px #dfa75e70,0 0 0 6px #0b070873,inset 0 0 16px #050514,0 0 16px color-mix(in srgb,var(--fire) 15%,transparent);
+}
+.stone-workspace .site-header .wordmark {
+ display:flex;align-items:center;justify-content:center;gap:.9em;color:#fae1ae;letter-spacing:.21em;
+}
+.wordmark::before,.wordmark::after {
+ content:""; width:min(14vw,11rem);height:1px;background:linear-gradient(90deg,transparent,#deb579);
+}
+.wordmark::after { transform:rotate(180deg) }
+.stone-workspace .workspace-nav.seals a[href]{
+ display:flex;flex-flow:column;align-items:center;justify-content:center;
+ padding:0;gap:.16rem;min-width:44px;min-height:44px;
+ border:none;background:none;box-shadow:none;transform:none;
+ color:#edc782;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.stone-workspace .workspace-nav.seals a[href]::before,
+.stone-workspace .workspace-nav.seals a[href]::after{display:none}
+.seals .seal {
+ display:block; flex:none;width:var(--diameter);height:var(--diameter);
+ border-radius:50%;
+ background:radial-gradient(circle at 46% 40%,#292c38,#11111d 53%,#070912 63%,#846139 64%,#33231a 67%,#17131a 68%,transparent 71%);
+ box-shadow:0 3px 5px #08050ac9,inset 0 1px 1px #dfc39291;
+ transition:color .22s,box-shadow .22s,transform .14s;
+}
+.seal .orbit {opacity:.8}
+.seal .glyph {filter:drop-shadow(0 1px 1px #03030a)}
+.seal-name{
+ font:500 .9rem/1.25 Georgia,serif;letter-spacing:.025em;
+ color:#ffedcc;text-shadow:0 1px 3px #000,0 0 5px #130d0c;
+}
+.stone-workspace .seals a[href]:focus-visible {outline:2px solid #fff3be;outline-offset:1px;border-radius:.6rem}
+.stone-workspace .seals a[href]:is([aria-current],:active,:focus-visible) .seal{
+ color:var(--jewel);
+ box-shadow:0 0 6px color-mix(in srgb,var(--jewel) 85%,transparent),0 0 20px color-mix(in srgb,var(--jewel) 45%,transparent),inset 0 0 15px color-mix(in srgb,var(--jewel) 45%,transparent);
+}
+.seals a:is([aria-current],:active,:focus-visible) .glyph {
+ filter:drop-shadow(0 0 4px var(--jewel));
+}
+.seals a:is([aria-current],:active) .orbit {opacity:1}
+.seals a[aria-current] .seal-name {color:var(--jewel);text-decoration:underline;text-underline-offset:.23em;text-decoration-thickness:1px}
+@media(hover:hover) { .seals a:hover .seal{color:var(--jewel);transform:translateY(-2px)} }
+.seals a[href]:active .seal {transform:scale(.93);transition-duration:0s}
+@media(min-width:45rem) and (min-height:25rem) {
+ .stone-workspace{grid-template-rows:auto minmax(0,1fr);--base:max(3.6rem,min(5rem,10dvh))}
+ .stone-workspace .site-header{display:grid;position:static;justify-content:center;padding:1rem 0 .86rem}
+ .stone-workspace .site-header .wordmark{padding:0;font-size:clamp(.9rem,1.55vw,1.2rem)}
+ .stone-workspace #content {grid-row:2;margin:0 var(--rail) var(--base)}
+ .stone-workspace .workspace-nav.seals {grid-area:auto;position:absolute;inset:0;z-index:2;pointer-events:none;display:block;padding:0}
+ .stone-workspace .workspace-nav.seals a[href]{
+  pointer-events:auto;position:absolute;left:.2rem;top:calc(50% - .85rem);width:calc(var(--rail) - .4rem);
+  margin:0;transform:translateY(-50%);height:calc(var(--diameter) + 1.68rem);
+ }
+ .stone-workspace .workspace-nav.seals a:is([href="#natal-chart"],[href="#forge"]){top:24%}
+ .stone-workspace .workspace-nav.seals a:is([href="#learn"],[href="#convergence"]){top:calc(76% - 1.7rem)}
+ .stone-workspace .workspace-nav.seals a:is([href="#forge"],[href="#garden"],[href="#convergence"]){left:auto;right:.2rem}
+ .stone-workspace .workspace-nav.seals a[href="#birth-details"]{
+  top:auto;bottom:.25rem;left:50%;transform:translateX(-50%);width:9rem;height:calc(var(--base) - .55rem);flex-direction:row;gap:.58rem;
+  --diameter:calc(var(--base) - .75rem)
+ }
+ .seals a[href="#birth-details"] .seal-name {font-size:1.04rem;letter-spacing:.09em}
+ .seals::before,.seals::after {
+  content:"";position:absolute;top:13%;bottom:15%;left:calc(var(--rail) / 2);width:1px;
+  background:linear-gradient(transparent,#eac17a88 20%,#eac17a88 80%,transparent);
+ }
+ .seals::after {left:auto;right:calc(var(--rail) / 2);z-index:-1}
+ .seals::before {z-index:-1}
+}
+@media(max-width:44.999rem),(max-height:24.999rem){
+ body.workspace-app{padding:max(.25rem,env(safe-area-inset-top)) max(.28rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom)) max(.28rem,env(safe-area-inset-left))}
+ .stone-workspace {grid-template-rows:auto minmax(0,1fr) auto;--diameter:clamp(44px,10vw,58px)}
+ .stone-workspace .site-header {display:contents}
+ .stone-workspace .site-header .wordmark {grid-row:1;padding:.82rem 0 .61rem;font-size:clamp(.65rem,3.1vw,.95rem)}
+ .wordmark::before,.wordmark::after{width:5vw}
+ .stone-workspace #content {grid-row:2;margin:0 .62rem}
+ .stone-workspace .workspace-nav.seals {grid-row:3;position:static;display:flex;flex-wrap:wrap;padding:.55rem .36rem .69rem;gap:.38rem 0;pointer-events:auto}
+ .stone-workspace .workspace-nav.seals a[href] {position:static;width:14.28%;margin:0;pointer-events:auto}
+ .seal-name {font-size:clamp(.76rem,2.6vw,.87rem)}
+}
+@media(max-width:33rem) {
+ .stone-workspace .workspace-nav.seals {max-width:27rem;width:100%;margin:auto;--diameter:clamp(46px,min(14vw,6.6dvh),60px)}
+ .stone-workspace .workspace-nav.seals a[href]{width:24%}
+ .seal-name {font-size:.8rem}
+}
+@media(max-height:26rem) and (min-width:33.01rem){.stone-workspace{--diameter:44px}}
+@media(prefers-reduced-motion:reduce){.seals .seal{transition:none!important;transform:none!important}}
+@media(forced-colors:active){.seals .seal{color:LinkText}.seals a[aria-current]{outline:2px solid Highlight}}
+@media(min-width:45rem) and (min-height:25rem){
+ .stone-workspace .site-header .wordmark {grid-row:auto}
+ .chronosphere-welcome:has(.opening-profile-actions) #opening-wheel {width:min(100%,46rem,max(10rem,calc(100cqh - 16rem)))}
+}
+@media (max-width: 23rem){.stone-workspace .site-header .wordmark{letter-spacing:.12em}}
+/* Keep labels by default. The accessible name stays on the anchor in both modes. */
+#seal-captions {
+ position:absolute; right:.64rem; top:.19rem; z-index:3;
+ display:grid; place-items:center; min-width:44px; min-height:44px; padding:0;
+ background:transparent; border:0; box-shadow:none; color:#f6d79e;
+ font:1.16rem Georgia,serif; text-shadow:0 1px 3px #080510;
+ touch-action:manipulation;
+}
+#seal-captions[aria-pressed="true"] span { text-decoration:underline; text-underline-offset:.2em }
+#seal-captions:focus-visible {outline-offset:-3px}
+.seals.symbols-only .seal-name {display:none}
+@media(max-width:44.999rem),(max-height:24.999rem){
+ #seal-captions{right:.25rem;top:0;font-size:1.02rem}
+ .stone-workspace .site-header .wordmark{min-height:46px;padding-inline:2.9rem;white-space:normal;text-align:center}
+ .stone-workspace .wordmark::before,.stone-workspace .wordmark::after{display:none}
+}
+@media(max-width:23rem){.stone-workspace .site-header .wordmark{font-size:.61rem}}
+@media (prefers-reduced-motion:reduce){.seals a[href]:active .seal{transform:none}}
