@@ -101,13 +101,14 @@ function dot(ctx, point, radius, color) {
   ctx.fill();
 }
 
-function drawBackground(ctx, backdrop) {
+function drawBackground(ctx, backdrop, viewportWidth = size) {
+  const left = (size - viewportWidth) / 2;
   const field = ctx.createRadialGradient(center, center - 38, 18, center, center, 420);
   field.addColorStop(0, '#164051');
   field.addColorStop(.55, '#101d30');
   field.addColorStop(1, '#060914');
   ctx.fillStyle = field;
-  ctx.fillRect(0, 0, size, size);
+  ctx.fillRect(left, 0, viewportWidth, size);
 
   if (backdrop?.complete && backdrop.naturalWidth) {
     ctx.save();
@@ -120,7 +121,7 @@ function drawBackground(ctx, backdrop) {
   vignette.addColorStop(.67, '#07091405');
   vignette.addColorStop(1, '#05060cec');
   ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, size, size);
+  ctx.fillRect(left, 0, viewportWidth, size);
   for (let i = 0; i < 78; i += 1) {
     const x = (i * 1759 + i * i * 619) % size;
     const y = (i * 1171 + i * i * 641) % size;
@@ -627,7 +628,9 @@ export function wheelCamera(canvas, bar, win, listen, repaint, choose) {
   function point(e) {
     const box = canvas.getBoundingClientRect();
     if (!box.width || !box.height) return null;
-    return { x:(e.clientX-box.left)*size/box.width, y:(e.clientY-box.top)*size/box.height };
+    const scale = size / box.height;
+    return { x:center + (e.clientX - box.left - box.width / 2) * scale,
+      y:(e.clientY - box.top) * scale };
   }
   // Pointer-up owns taps in both modes, never a synthesized second click.
   listen(canvas, 'pointerdown', e => {
@@ -640,7 +643,7 @@ export function wheelCamera(canvas, bar, win, listen, repaint, choose) {
     const local = cameraPoint(a,camera);
     const dx = local.x-center, dy = (local.y-center)/Math.cos(camera.tilt*rad);
     drag = { camera, a, b, rim:Math.hypot(dx,dy)>198, angle:Math.atan2(dy,dx),
-      tap:!b, threshold:6*size/canvas.getBoundingClientRect().width };
+      tap:!b, threshold:6*size/canvas.getBoundingClientRect().height };
   });
   listen(canvas, 'pointermove', e => {
     if (!drag || !pointers.has(e.pointerId)) return;
@@ -734,15 +737,19 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     ? wheelCamera(canvas, bar, win, listen, repaint, choosePoint) : null;
   if (bar) bar.hidden = !explorer;
 
-  function paint(target, context, view, selected, camera) {
-    context.setTransform(target.width / size, 0, 0, target.height / size, 0, 0);
-    drawBackground(context, backdrop);
+  const observer = explorer && win.ResizeObserver ? new win.ResizeObserver(repaint) : null;
+  observer?.observe(canvas);
+
+  function paint(target, context, view, selected, camera, viewportWidth = size) {
+    const scaleX = target.width / viewportWidth;
+    context.setTransform(scaleX, 0, 0, target.height / size, (target.width - size * scaleX) / 2, 0);
+    drawBackground(context, backdrop, viewportWidth);
     if (camera && camera.zoom !== 1) {
       context.translate(center + camera.x, center + camera.y);
       context.scale(camera.zoom, camera.zoom);
       context.translate(-center, -center);
     }
-    drawHousing(context);
+    if (!camera || camera.zoom === 1) drawHousing(context);
     for (const [opacity, layer] of [[view.imprint, drawImprint], [1, drawNatalRing], [view.aspects, drawAspects]]) {
       if (!opacity) continue;
       context.save();
@@ -781,7 +788,18 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     const camera = explorer?.pose;
     const base = inspectionView(phase.view, inspected);
     displayedView = camera && !camera.locked ? { ...base, rotation:base.rotation+camera.spin, tilt:camera.tilt, exploring:true } : base;
-    if (ctx) paint(canvas, ctx, displayedView, inspected ?? phase.selected, camera);
+    if (!ctx) return;
+    const zoomed = camera?.zoom > 1;
+    canvas.classList.toggle('wheel-zoomed', zoomed);
+    let viewportWidth = size;
+    if (zoomed) {
+      // Widen symmetrically around the original wheel without changing its scale.
+      const box = canvas.getBoundingClientRect();
+      if (box.height) viewportWidth = size * box.width / box.height;
+    }
+    const pixels = Math.round(canvas.height * viewportWidth / size);
+    if (canvas.width !== pixels) canvas.width = pixels;
+    paint(canvas, ctx, displayedView, inspected ?? phase.selected, camera, viewportWidth);
   }
 
   function render() {
@@ -943,7 +961,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
 
   listen(download, 'click', () => {
     const image = root.ownerDocument.createElement('canvas');
-    image.width = canvas.width;
+    image.width = canvas.height;
     image.height = canvas.height;
     const context = image.getContext('2d');
     if (!context) return;
@@ -960,7 +978,9 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
   });
 
   return () => {
+    observer?.disconnect();
     explorer?.destroy();
+    canvas.classList.remove('wheel-zoomed');
     abort.abort();
     root.hidden = true;
     heading.textContent = '';
@@ -969,6 +989,6 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     detail.textContent = '';
     readingLink.hidden = true;
     pointControl.replaceChildren();
-    if (ctx) ctx.clearRect(0, 0, size, size);
+    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
 }

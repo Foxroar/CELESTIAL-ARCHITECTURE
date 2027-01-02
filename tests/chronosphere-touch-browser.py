@@ -1,4 +1,4 @@
-"""Direct-touch regression against the existing exact-head #118 runnable ZIP."""
+"""Direct-touch regression for the calculated natal wheel."""
 from argparse import ArgumentParser
 import math
 import os
@@ -10,7 +10,8 @@ from urllib.request import urlopen
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-ORIGIN = 'http://127.0.0.1:4191/'
+PORT = os.environ.get('TEST_PORT', '4191')
+ORIGIN = f'http://127.0.0.1:{PORT}/'
 COLORS = {'Mars': '#ffa899', 'Moon': '#e9ecff'}
 
 # Log the center and radius of the circles actually drawn to the wheel, in
@@ -90,6 +91,13 @@ def run(browser, width, height, evidence):
     wheel.scroll_into_view_if_needed()
     box=wheel.bounding_box()
     assert box and box['width']>150
+    def frame_metrics():
+        return wheel.evaluate("""canvas => {
+          const {width,height} = canvas.getBoundingClientRect();
+          const layout = canvas.closest('.chronosphere-layout').getBoundingClientRect();
+          return {width,height,layout:layout.width,clip:getComputedStyle(canvas).clipPath,
+                  backingRatio:canvas.width/canvas.height};
+        }""")
     def xy(x,y):
         rect=wheel.bounding_box()
         pixels=wheel.evaluate('(canvas)=>[canvas.width,canvas.height]')
@@ -146,6 +154,8 @@ def run(browser, width, height, evidence):
     initial_export=imprint()
     wheel.scroll_into_view_if_needed()
     box=wheel.bounding_box()
+    opening=frame_metrics()
+    assert opening['clip']=='circle(46.5%)' and abs(opening['width']-opening['height'])<.1
     start=coords('Mars')
     opening_house=page.evaluate('window.paint.tags.find(p=>p.s===1)')
     assert start and abs(start['r']-32)<.02
@@ -188,13 +198,17 @@ def run(browser, width, height, evidence):
     current_box=wheel.bounding_box()
     opening_radius=box['height']*.465
     badge_radius=panned['r']*current_box['height']/1200
-    assert math.hypot(px-cx,py-cy)>opening_radius,(width,height,panned)
+    assert math.hypot(px-cx,py-cy)+badge_radius>opening_radius,(width,height,panned)
     if evidence:
         page.screenshot(path=str(evidence/f'{width}x{height}-edge.png'))
     touches=[(px,py)]+[(px+badge_radius*math.cos(a),py+badge_radius*math.sin(a))
                       for a in [i*math.pi/4 for i in range(8)]]
     assert wheel.evaluate("(canvas, pts)=>pts.every(([x,y])=>document.elementFromPoint(x,y)===canvas)",touches), (
         f'Mars badge clipped at {width}×{height}',px,py,badge_radius,current_box)
+    widened=frame_metrics()
+    assert widened['clip']=='none' and abs(widened['height']-opening['height'])<.1,widened
+    assert abs(widened['width']-widened['layout'])<.1,widened
+    assert abs(widened['width']/widened['height']-widened['backingRatio'])<.001,widened
     tap_planet('Mars')
     expect(menu).to_have_value(mars_aspects[0]['id'])
     expect(plaque).to_contain_text('Mars trine Pluto')
@@ -205,6 +219,17 @@ def run(browser, width, height, evidence):
     assert max(abs(a-b) for a,b in zip(scroll,view_state()))<=2
     print(f'{width}×{height}: Mars → rotate/tilt → pinch in/out → pan → Mars trine Pluto (2/…), stable view',flush=True)
 
+    page.set_viewport_size({'width':height,'height':width})
+    frames()
+    rotated_frame=frame_metrics()
+    assert rotated_frame['clip']=='none',rotated_frame
+    assert abs(rotated_frame['width']-rotated_frame['layout'])<.1,rotated_frame
+    assert abs(rotated_frame['width']/rotated_frame['height']-rotated_frame['backingRatio'])<.001,rotated_frame
+    expect(menu).to_have_value(mars_aspects[0]['id'])
+    page.set_viewport_size({'width':width,'height':height})
+    frames()
+    expect(menu).to_have_value(mars_aspects[0]['id'])
+    wheel.scroll_into_view_if_needed()
     m=coords('Moon')
     # Cancel a touch on the painted badge. The selected trine must survive.
     inputs('touchStart',xy(m['x'],m['y']))
@@ -215,6 +240,7 @@ def run(browser, width, height, evidence):
     assert imprint()==initial_export, 'The wheel camera changed the flat export'
     toolbar.get_by_role('button',name='Reset').tap()
     frames()
+    assert frame_metrics()==opening
     reset=coords('Mars')
     assert math.hypot(reset['x']-start['x'],reset['y']-start['y'])<.5
     assert abs(reset['r']-start['r'])<.05
@@ -285,7 +311,7 @@ def run(browser, width, height, evidence):
 def main(root, evidence):
     if evidence:
         evidence.mkdir(parents=True, exist_ok=True)
-    server=subprocess.Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':'4191'})
+    server=subprocess.Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':PORT})
     try:
         for _ in range(60):
             try:

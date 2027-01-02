@@ -791,6 +791,7 @@ body.workspace-app {
 .chronosphere canvas.wheel-exploring { touch-action:none; cursor:grab; }
 .chronosphere canvas.wheel-exploring:active { cursor:grabbing; }
 .chronosphere canvas.wheel-exploring:focus-visible { outline:3px solid #e8c48a; outline-offset:-2.5rem; border-radius:50%; }
+.chronosphere canvas.wheel-zoomed:focus-visible { outline-offset: -4px; border-radius: 0; }
 
 @media (max-width: 36rem) {
   .wheel-camera [data-camera-tip] { flex:1 1 5rem; font-size:.875rem; line-height:1.1; }
