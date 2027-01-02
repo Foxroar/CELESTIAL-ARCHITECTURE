@@ -275,7 +275,19 @@
             <figcaption class="chronosphere-selection-plaque">
               <span data-chronosphere-selection aria-live="polite"></span>
               <button type="button" data-chronosphere-open-detail>Read detail</button>
+              <button type="button" data-connections-toggle aria-expanded="false" aria-controls="planet-connections" hidden>Connections</button>
             </figcaption>
+            <div id="planet-connections" class="planet-connections" role="region" aria-labelledby="planet-connections-title" hidden>
+              <div class="planet-connections-header">
+                <h4 id="planet-connections-title"></h4>
+                <button type="button" data-connections-close aria-label="Close connections">Close</button>
+              </div>
+              <div data-connection-evidence aria-live="polite"></div>
+              <div class="planet-connections-pairs">
+                <ul data-connection-pairs></ul>
+                <p data-connections-empty hidden></p>
+              </div>
+            </div>
             <div class="chronosphere-viewport">
               <canvas width="1200" height="1200" role="img" aria-label="Natal chart. Use the chart detail menu for the same selections."></canvas>
             </div>

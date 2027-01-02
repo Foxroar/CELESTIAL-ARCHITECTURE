@@ -21,11 +21,11 @@ OBSERVE = """
 (() => {
   const proto = CanvasRenderingContext2D.prototype;
   const set = proto.setTransform, arc = proto.arc;
-  const drawText = proto.fillText;
-  window.paint = {circles: [], tags: [], count: 0};
+  const drawText = proto.fillText, stroke = proto.stroke;
+  window.paint = {circles: [], tags: [], links: [], count: 0};
   const wheel = ctx => ctx.canvas.matches('#chronosphere canvas');
   proto.setTransform = function (...args) {
-    if (wheel(this)) window.paint = {circles: [], tags: [], count: window.paint.count + 1};
+    if (wheel(this)) window.paint = {circles: [], tags: [], links: [], count: window.paint.count + 1};
     return set.apply(this, args);
   };
   proto.arc = function (x, y, r, ...args) {
@@ -34,6 +34,10 @@ OBSERVE = """
       window.paint.circles.push({x:p.x,y:p.y,r:r*Math.hypot(m.a,m.b),color:String(this.fillStyle)});
     }
     return arc.call(this, x, y, r, ...args);
+  };
+  proto.stroke = function (...args) {
+    if (wheel(this) && Math.abs(this.lineWidth - 2.7) < .00001) window.paint.links.push(String(this.strokeStyle));
+    return stroke.apply(this, args);
   };
   proto.fillText = function (s,x,y,...args) {
     if (wheel(this) && (Number.isInteger(s) || s === 'ASC' || s === 'MC')) {
@@ -221,26 +225,49 @@ def run(browser, width, height, evidence):
 
     connections=page.get_by_role('button',name='Connections',exact=True)
     panel=page.get_by_role('region',name='Mars connections')
+    rows=panel.locator('[data-connection-id]')
+    evidence_text=panel.locator('[data-connection-evidence]')
     expect(connections).to_have_attribute('aria-expanded','false')
     connections.tap()
     expect(panel).to_be_visible()
-    expect(panel.locator('[data-connection-id]')).to_have_count(len(mars_aspects))
-    pair=panel.locator('[data-connection-id]').nth(1)
-    assert pair.get_attribute('data-connection-id')==mars_aspects[1]['id']
+    expect(rows).to_have_count(len(mars_aspects))
+    assert rows.evaluate_all('rows => rows.map(row => row.dataset.connectionId)') == [f['id'] for f in mars_aspects]
+    assert rows.evaluate_all('rows => rows.every(row => row.getBoundingClientRect().height >= 44)')
+    pair=panel.get_by_role('button',name=mars_aspects[1]['label']+' 1°45′ orb',exact=True)
     pair.tap()
+    expect(pair).to_have_attribute('aria-current','true')
     expect(menu).to_have_value(mars_aspects[1]['id'])
+    expect(page.locator('[data-chronosphere-phase]')).to_have_text(mars_aspects[1]['label'])
+    expect(plaque).to_contain_text('3/')
+    expect(evidence_text).to_contain_text('60°00′ exact')
+    assert coords('Mars')==after
     panel.get_by_role('button',name='Close connections').tap()
     expect(connections).to_be_focused()
     tap_planet('Mars')
     expect(menu).to_have_value(mars_aspects[2]['id'])
     expect(plaque).to_contain_text('4/')
-    connections.tap()
-    panel.locator('[data-connection-id]').first.tap()
+    # The stellium is absent from the list but is still the next cycle step.
+    tap_planet('Mars')
+    mars_pattern=next(f for f in chart['facts'] if f['kind']=='pattern' and 'Mars' in f['bodies'])
+    expect(menu).to_have_value(mars_pattern['id'])
+    connections.press('Enter')
+    expect(connections).to_have_attribute('aria-expanded','true')
+    connections.press('Tab')
+    expect(panel.get_by_role('button',name='Close connections')).to_be_focused()
+    page.keyboard.press('Tab')
+    expect(rows.first).to_be_focused()
+    page.keyboard.press('Enter')
     expect(menu).to_have_value(mars_aspects[0]['id'])
-    panel.get_by_role('button',name='Close connections').tap()
+    expect(rows.first).to_have_attribute('aria-current','true')
+    expect(evidence_text).to_contain_text('120°12′ apart · 120°00′ exact · 0°12′ from exact.')
+    expect(evidence_text).to_contain_text('allows up to 6°00′')
+    links=page.evaluate("window.paint.links")
+    assert len(links)==1 and links[0].startswith('rgba(142, 225, 213,'),links
+    assert page.evaluate("window.paint.circles.filter(p => ['#ffa899', '#e6baf0'].includes(p.color)).length")==2
+    if evidence:
+        page.screenshot(path=str(evidence/f'{width}x{height}-connections.png'))
     expect(plaque).to_contain_text('2/')
     assert max(abs(a-b) for a,b in zip(scroll,view_state()))<=2
-
 
     page.set_viewport_size({'width':height,'height':width})
     frames()
@@ -252,13 +279,31 @@ def run(browser, width, height, evidence):
     page.set_viewport_size({'width':width,'height':height})
     frames()
     expect(menu).to_have_value(mars_aspects[0]['id'])
+    expect(rows.first).to_have_attribute('aria-current','true')
+    expect(evidence_text).to_contain_text('120°00′ exact')
+    rows.first.press('Escape')
+    expect(panel).to_be_hidden()
+    expect(connections).to_be_focused()
     wheel.scroll_into_view_if_needed()
     m=coords('Moon')
     # Cancel a touch on the painted badge. The selected trine must survive.
     inputs('touchStart',xy(m['x'],m['y']))
     inputs('touchCancel')
     expect(menu).to_have_value(mars_aspects[0]['id'])
-    tap_planet('Moon')
+    if width >= 800:
+        # A different planet selected while the sheet is open also clears the Mars panel.
+        connections.press('Enter')
+        menu.select_option('placement-moon')
+        expect(panel).to_be_hidden()
+        connections.press('Enter')
+        moon_panel=page.get_by_role('region',name='Moon connections')
+        expect(moon_panel).to_be_visible()
+        assert moon_panel.locator('[data-connection-id]').count()==sum(
+            f['kind']=='aspect' and 'Moon' in f['bodies'] for f in chart['facts'])
+        moon_panel.get_by_role('button',name='Close connections').tap()
+        wheel.scroll_into_view_if_needed()
+    else:
+        tap_planet('Moon')
     expect(menu).to_have_value('placement-moon')
     assert imprint()==initial_export, 'The wheel camera changed the flat export'
     toolbar.get_by_role('button',name='Reset').tap()
@@ -299,6 +344,30 @@ def run(browser, width, height, evidence):
     frames()
     assert view_state()[0]>initial_scroll[0]+4, 'Touch scrolling was intercepted outside the wheel'
 
+    if width == 834:
+        # Mercury has no pairs in this second real calculated chart.
+        connections.press('Enter')
+        page.get_by_role('link',name='Birth',exact=True).tap()
+        page.locator('#birth-clear').tap()
+        page.locator('#birth-date').fill('2000-01-02')
+        page.locator('#birth-time').fill('12:00')
+        page.locator('#birth-place').fill('Synthetic city')
+        with page.expect_response(lambda r:r.url.endswith('/api/natal') and r.request.method=='POST'
+                                  and not r.request.post_data_json.get('review')) as second_response:
+            page.get_by_role('option',name='Synthetic city').tap()
+        new_chart=second_response.value.json()['chart']
+        assert new_chart['birthTimeKnown'] and not any(
+            f['kind']=='aspect' and 'Mercury' in f['bodies'] for f in new_chart['facts'])
+        expect(page.locator('#natal-title')).to_have_text('Your natal chart')
+        menu.select_option('placement-mercury')
+        expect(connections).to_have_attribute('aria-expanded','false')
+        connections.tap()
+        empty=page.get_by_role('region',name='Mercury connections')
+        expect(empty).to_contain_text('No calculated aspect pairs for this planet.')
+        expect(empty.locator('[data-connection-id]')).to_have_count(0)
+        expect(empty.locator('[data-connection-evidence]')).to_be_empty()
+        expect(panel).to_be_hidden()
+
     # Start the untimed fixture in a fresh page so a fling's momentum and
     # the earlier chart's intake state cannot affect it.
     page.goto(ORIGIN)
@@ -324,11 +393,14 @@ def run(browser, width, height, evidence):
     assert not page.evaluate('window.paint.tags.length')
     menu.select_option('placement-mars')
     expect(detail).to_contain_text('exact degree and house unavailable')
+    connections.tap()
+    expect(panel).to_contain_text('Aspect pairs are unavailable without a known birth time.')
+    expect(panel.locator('[data-connection-id]')).to_have_count(0)
     # Stable sign groupings can legitimately remain selectable. No measured
     # aspects or time-dependent sectors may turn up in the detail menu.
     assert not menu.locator('optgroup[label="Aspects"], optgroup[label="Houses and angles"]').count()
     assert not errors,errors
-    print(f'{width}×{height}: cancel, planet switch, flat export, reset, Flat, keyboard/menu, scroll, unknown time passed',flush=True)
+    print(f'{width}×{height}: direct pairs, measurements, keyboard, resize, planet switch, export, reset, Flat, scroll, unknown time passed',flush=True)
     page.close()
 
 def main(root, evidence):
