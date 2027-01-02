@@ -786,8 +786,12 @@ body.workspace-app {
   min-width:44px; min-height:44px; padding:.35rem .5rem;
   font-size:.9rem; color:#ffe2ac; background:#101725; border:1px solid #94764e;
 }
-.wheel-camera [data-camera-actions]:not([hidden]) { display:flex; gap:.25rem; }
-.wheel-camera [data-camera-tip] { font-size:.88rem; color:#d4e9eb; }
+.wheel-camera [aria-pressed="true"] { color:#101725; background:#ffe2ac; }
+.wheel-camera [data-camera-tip] { font-size:.88rem; color:#d4e9eb; flex:0 1 auto; text-align:center; }
 .chronosphere canvas.wheel-exploring { touch-action:none; cursor:grab; }
 .chronosphere canvas.wheel-exploring:active { cursor:grabbing; }
 .chronosphere canvas.wheel-exploring:focus-visible { outline:3px solid #e8c48a; outline-offset:-2.5rem; border-radius:50%; }
+
+@media (max-width: 36rem) {
+  .wheel-camera [data-camera-tip] { flex:1 1 5rem; font-size:.875rem; line-height:1.1; }
+}

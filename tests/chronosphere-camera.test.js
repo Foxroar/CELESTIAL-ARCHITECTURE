@@ -39,14 +39,16 @@ test('after tilt, rotation, zoom and pan, every badge hits its original fact',()
 
 test('one activation per tap; drag, pinch, cancel and capture loss never select',()=>{
   const buttons={},picks=[];
-  const canvas={ classList:{toggle(){},remove(){}},removeAttribute(){},setPointerCapture(){},
+  const canvas={ classList:{add(){},remove(){}},removeAttribute(){},setPointerCapture(){},
     getBoundingClientRect:()=>({width:300,height:300,left:0,top:0}) };
   const win={requestAnimationFrame:()=>1,cancelAnimationFrame(){}};
-  const bar={querySelector:s=>buttons[s]??={}};
+  const bar={querySelector:s=>buttons[s]??={setAttribute(k,v){this[k]=v}}};
   const cam=wheelCamera(canvas,bar,win,(el,k,f)=>el[k]=f,()=>{},p=>picks.push(p));
-  const send=(type,id,x=150,y=150)=>canvas[type]({type,pointerId:id,button:0,clientX:x,clientY:y});
-  send('click',1);
-  buttons['[data-tilt]'].click();
+  const send=(type,id,x=150,y=150)=>canvas[type]?.({type,pointerId:id,button:0,clientX:x,clientY:y});
+  assert.deepEqual(cam.pose,home);
+  assert.equal(buttons['[data-flat]']['aria-pressed'],'false');
+  assert.ok(!buttons['[data-view-in]']&&!buttons['[data-view-out]']);
+  send('pointerdown',1); send('pointerup',1); send('click',1);
   send('pointerdown',1); send('pointerup',1); send('click',1);
   assert.equal(picks.length,2);
   send('pointerdown',1); send('pointermove',1,192,118); send('pointerup',1,192,118);send('click',1);
@@ -59,7 +61,14 @@ test('one activation per tap; drag, pinch, cancel and capture loss never select'
   }
   assert.equal(picks.length,2);
   buttons['[data-view-reset]'].click();assert.deepEqual(cam.pose,home);
-  buttons['[data-tilt]'].click();assert.equal(cam.pose,null);
-  send('click',1);assert.equal(picks.length,3);
+  buttons['[data-flat]'].click();assert.equal(cam.pose.tilt,0);
+  send('pointerdown',1);send('pointermove',1,185,102);send('pointerup',1,185,102);
+  assert.equal(cam.pose.spin,0);assert.equal(cam.pose.tilt,0);
+  send('pointerdown',1);send('pointerup',1);send('click',1);assert.equal(picks.length,3);
+  buttons['[data-view-reset]'].click();assert.deepEqual(cam.pose,home);
+  send('pointerdown',1,100);send('pointerdown',2,200);send('pointermove',1,50);send('pointermove',2,250);
+  assert.equal(cam.pose.zoom,2);
+  send('pointermove',1,100);send('pointermove',2,200);assert.equal(cam.pose.zoom,1);
+  send('pointerup',2,200);send('pointerup',1,100);assert.equal(picks.length,3);
   cam.destroy();
 });

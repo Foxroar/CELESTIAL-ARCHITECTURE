@@ -575,14 +575,13 @@ export function pinchCamera(camera, from, to, factor) {
 }
 
 export function wheelCamera(canvas, bar, win, listen, repaint, choose) {
-  const toggle = bar.querySelector('[data-tilt]');
-  const actions = bar.querySelector('[data-camera-actions]');
+  const flat = bar.querySelector('[data-flat]');
   const tip = bar.querySelector('[data-camera-tip]');
   const pointers = new Map();
   const mid = (a,b) => ({ x:(a.x+b.x)/2, y:(a.y+b.y)/2 });
   const gap = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
   const origin = { x:center, y:center };
-  let camera = null, drag, frame;
+  let camera = homeCamera(), drag, frame;
   function refresh(next) {
     camera = next;
     if (!frame) frame = win.requestAnimationFrame(() => {
@@ -594,33 +593,32 @@ export function wheelCamera(canvas, bar, win, listen, repaint, choose) {
     pointers.clear();
     drag = null;
   }
-  function mode(next) {
+  function mode(locked) {
     cancel();
-    toggle.textContent = next ? 'Flat' : '3D tilt';
-    actions.hidden = tip.hidden = !next;
-    canvas.classList.toggle('wheel-exploring', !!next);
-    if (next) canvas.tabIndex = 0;
-    else canvas.removeAttribute('tabindex');
-    refresh(next);
+    flat.setAttribute('aria-pressed', String(locked));
+    tip.textContent = locked ? 'Pinch to zoom · Two fingers pan' : 'Drag to turn or tilt · Pinch to zoom';
+    camera = locked ? { ...homeCamera(), tilt:0, locked:true } : homeCamera();
   }
-  listen(toggle, 'click', () => {
-    mode(camera ? null : homeCamera());
-    // Reveal the whole instrument on entry only. A planet tap never scrolls.
-    if (camera) canvas.closest?.('figure')?.scrollIntoView({block:'nearest',behavior:'instant'});
-  });
-  listen(bar.querySelector('[data-view-reset]'), 'click', () => mode(homeCamera()));
+  // Set the initial pose before the first paint. Do not move focus or scroll.
+  mode(false);
+  canvas.classList.add('wheel-exploring');
+  canvas.tabIndex = 0;
+  function setFlat(locked) {
+    mode(locked);
+    repaint();
+  }
+  listen(flat, 'click', () => setFlat(!camera.locked));
+  listen(bar.querySelector('[data-view-reset]'), 'click', () => setFlat(false));
   const zoom = factor => refresh(pinchCamera(camera, origin, origin, factor));
-  listen(bar.querySelector('[data-view-in]'), 'click', () => zoom(1.3));
-  listen(bar.querySelector('[data-view-out]'), 'click', () => zoom(1/1.3));
   listen(canvas, 'keydown', e => {
-    if (!camera || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const step = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[e.key];
     if (step) {
       const [x,y] = step;
       if (e.shiftKey) refresh(pinchCamera(camera, origin, { x:center+32*x, y:center+32*y }, 1));
-      else refresh({ ...camera, spin:camera.spin+8*x, tilt:limit(camera.tilt-6*y,0,50) });
-    } else if (e.key === 'Home') mode(homeCamera());
-    else if (e.key === 'Escape') { mode(null); toggle.focus({preventScroll:true}); }
+      else if (!camera.locked) refresh({ ...camera, spin:camera.spin+8*x, tilt:limit(camera.tilt-6*y,0,50) });
+    } else if (e.key === 'Home') setFlat(false);
+    else if (e.key === 'Escape') { setFlat(true); flat.focus({preventScroll:true}); }
     else if (e.key === '+' || e.key === '=') zoom(1.3);
     else if (e.key === '-') zoom(1/1.3);
     else return;
@@ -631,12 +629,9 @@ export function wheelCamera(canvas, bar, win, listen, repaint, choose) {
     if (!box.width || !box.height) return null;
     return { x:(e.clientX-box.left)*size/box.width, y:(e.clientY-box.top)*size/box.height };
   }
-  listen(canvas, 'click', e => {
-    // Pointer-up owns taps in Explore. Ignore its synthetic follow-up click.
-    if (!camera) { const p=point(e); if (p) choose(p); }
-  });
+  // Pointer-up owns taps in both modes, never a synthesized second click.
   listen(canvas, 'pointerdown', e => {
-    if (!camera || e.button !== 0 || pointers.size >= 2) return;
+    if (e.button !== 0 || pointers.size >= 2) return;
     const p = point(e);
     if (!p) return;
     canvas.setPointerCapture(e.pointerId);
@@ -659,6 +654,7 @@ export function wheelCamera(canvas, bar, win, listen, repaint, choose) {
     }
     if (drag.tap && gap(a,drag.a)<drag.threshold) return;
     drag.tap=false;
+    if (start.locked) return;
     if (drag.rim) {
       const local=cameraPoint(a,start);
       const dx=local.x-center,dy=(local.y-center)/Math.cos(start.tilt*rad);
@@ -686,8 +682,7 @@ export function wheelCamera(canvas, bar, win, listen, repaint, choose) {
       if (frame) win.cancelAnimationFrame(frame);
       canvas.classList.remove('wheel-exploring');
       canvas.removeAttribute('tabindex');
-      actions.hidden = tip.hidden = true;
-      toggle.textContent='3D tilt';
+      flat.setAttribute('aria-pressed','false');
     }
   };
 }
@@ -742,7 +737,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
   function paint(target, context, view, selected, camera) {
     context.setTransform(target.width / size, 0, 0, target.height / size, 0, 0);
     drawBackground(context, backdrop);
-    if (camera) {
+    if (camera && camera.zoom !== 1) {
       context.translate(center + camera.x, center + camera.y);
       context.scale(camera.zoom, camera.zoom);
       context.translate(-center, -center);
@@ -785,7 +780,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     const phase = phases[still];
     const camera = explorer?.pose;
     const base = inspectionView(phase.view, inspected);
-    displayedView = camera ? { ...base, rotation:base.rotation+camera.spin, tilt:camera.tilt, exploring:true } : base;
+    displayedView = camera && !camera.locked ? { ...base, rotation:base.rotation+camera.spin, tilt:camera.tilt, exploring:true } : base;
     if (ctx) paint(canvas, ctx, displayedView, inspected ?? phase.selected, camera);
   }
 

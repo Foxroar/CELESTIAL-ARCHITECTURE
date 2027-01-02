@@ -67,6 +67,8 @@ try:
    sample_chart=sample_response.value.json()['chart']
    expect(page.locator('#natal-title')).to_have_text('Sample natal chart',timeout=15000)
    expect(page.locator('#chronosphere canvas')).to_be_visible()
+   expect(page.locator('[data-flat]')).to_have_attribute('aria-pressed','false')
+   expect(page.locator('[data-view-in],[data-view-out],[data-tilt]')).to_have_count(0)
    def axis_trip(container, chart, keyboard=False, focus_id='mean-lunar-node-axis'):
     is_node=focus_id=='mean-lunar-node-axis'
     horizon=focus_id in ['ascendant','descendant']
@@ -109,8 +111,10 @@ try:
       ctx.arc=function(x,y,r,...args){if(r===3)dots.push([x,y]);arc.call(this,x,y,r,...args)};
       try{document.querySelector('#chronosphere-point').dispatchEvent(new Event('change'))}
       finally{ctx.fillText=write;ctx.arc=arc}
-      return tags.map(([s,x,y])=>{const a=(Math.atan2(y-300,x-300)*180/Math.PI+450)%360;
-        return [s,a,dots.some(([dx,dy])=>Math.hypot(dx-300,dy-300)>190 &&
+      // Undo the known opening tilt for the same independent bearing check.
+      const pitch=Math.cos(28*Math.PI/180);
+      return tags.map(([s,x,y])=>{const a=(Math.atan2((y-300)/pitch,x-300)*180/Math.PI+450)%360;
+        return [s,a,dots.some(([dx,dy])=>Math.hypot(dx-300,(dy-300)/pitch)>190 &&
           Math.abs((dx-300)*(y-300)-(dy-300)*(x-300))<1e-6 && (dx-300)*(x-300)+(dy-300)*(y-300)>0)]})
     }""",glyphs)
     assert [m[0] for m in marks]==glyphs
@@ -196,7 +200,7 @@ try:
    marker=page.evaluate("""async payload=>{
      const {planChronosphere,getPlanetMarkers}=await import('/chronosphere.js');
      const {model,phases}=planChronosphere(payload.chart,payload.result);
-     return getPlanetMarkers(model.points,phases[0].view).find(m=>m.item.body==='Mars');
+     return getPlanetMarkers(model.points,{...phases[0].view,tilt:28,exploring:true}).find(m=>m.item.body==='Mars');
    }""",payload)
    mars=marker['item']
    canvas.scroll_into_view_if_needed()
@@ -246,7 +250,7 @@ try:
    moonmarker=page.evaluate("""async payload=>{
      const {planChronosphere,getPlanetMarkers}=await import('/chronosphere.js');
      const {model,phases}=planChronosphere(payload.chart,payload.result);
-     return getPlanetMarkers(model.points,phases[0].view).find(m=>m.item.body==='Moon');
+     return getPlanetMarkers(model.points,{...phases[0].view,tilt:28,exploring:true}).find(m=>m.item.body==='Moon');
    }""",payload)
    canvas.tap(position={'x':moonmarker['badge']['x']*box['width']/600,'y':moonmarker['badge']['y']*box['height']/600})
    expect(page.locator('#chronosphere-point')).to_have_value('placement-moon')
@@ -1792,7 +1796,14 @@ try:
      page.locator('[data-chronosphere-play]').tap()
      page.locator('[data-chronosphere-play]').tap()
      expect(page.locator('[data-chronosphere-phase]')).to_have_text('Celestial Imprint')
+     # The downloadable imprint stays flat even when the display opens tilted.
+     tilted=page.locator('#chronosphere canvas').evaluate('el=>el.toDataURL()')
+     page.locator('[data-flat]').tap()
+     expect(page.locator('[data-flat]')).to_have_attribute('aria-pressed','true')
      rendered=page.locator('#chronosphere canvas').evaluate('el=>el.toDataURL("image/png")')
+     assert rendered!=tilted
+     page.locator('[data-view-reset]').tap()
+     assert page.locator('#chronosphere canvas').evaluate('el=>el.toDataURL()')==tilted
      page.locator('#chronosphere-secondary summary').tap()
      with page.expect_download() as download:
       page.locator('[data-chronosphere-download]').tap()
