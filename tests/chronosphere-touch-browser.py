@@ -44,7 +44,7 @@ OBSERVE = """
 })();
 """
 
-def run(browser, width, height):
+def run(browser, width, height, evidence):
     page = browser.new_page(viewport={'width':width,'height':height}, has_touch=True, is_mobile=True,
                             reduced_motion='reduce')
     page.add_init_script(OBSERVE)
@@ -90,11 +90,15 @@ def run(browser, width, height):
     wheel.scroll_into_view_if_needed()
     box=wheel.bounding_box()
     assert box and box['width']>150
-    ratio=box['width']/1200
     def xy(x,y):
-        return round(box['x']+x*ratio,2),round(box['y']+y*box['height']/1200,2)
+        rect=wheel.bounding_box()
+        pixels=wheel.evaluate('(canvas)=>[canvas.width,canvas.height]')
+        return (round(rect['x']+x*rect['width']/pixels[0],2),
+                round(rect['y']+y*rect['height']/pixels[1],2))
     def point_600(x,y):
-        return xy(2*x,2*y)
+        rect=wheel.bounding_box()
+        unit=rect['height']/600
+        return round(rect['x']+rect['width']/2+(x-300)*unit,2), round(rect['y']+y*unit,2)
     def inputs(kind,*points,ids=(1,2)):
         for x,y in points:
             assert 0<=x<width and 0<=y<height,(width,height,kind,x,y,box)
@@ -170,12 +174,27 @@ def run(browser, width, height):
     assert tilted['r']<zoom_out['r']<zoom_in['r']
     expect(menu).to_have_value('placement-mars')
     gesture([(206,256),(362,256)],[(241,277),(397,277)])
+    gesture([(241,277),(397,277)],[(304,165),(460,165)],remaining=1)
     panned=coords('Mars')
     assert abs(panned['r']-zoom_out['r'])<.12
     assert math.hypot(panned['x']-zoom_out['x'],panned['y']-zoom_out['y'])>30
     expect(menu).to_have_value('placement-mars')
     expect(plaque).to_contain_text('1/')
     assert max(abs(a-b) for a,b in zip(scroll,view_state()))<=2
+    # In the old aperture this badge is clipped even though the renderer
+    # draws it within the available rectangular area.
+    px,py=xy(panned['x'],panned['y'])
+    cx,cy=point_600(300,300)
+    current_box=wheel.bounding_box()
+    opening_radius=box['height']*.465
+    badge_radius=panned['r']*current_box['height']/1200
+    assert math.hypot(px-cx,py-cy)>opening_radius,(width,height,panned)
+    if evidence:
+        page.screenshot(path=str(evidence/f'{width}x{height}-edge.png'))
+    touches=[(px,py)]+[(px+badge_radius*math.cos(a),py+badge_radius*math.sin(a))
+                      for a in [i*math.pi/4 for i in range(8)]]
+    assert wheel.evaluate("(canvas, pts)=>pts.every(([x,y])=>document.elementFromPoint(x,y)===canvas)",touches), (
+        f'Mars badge clipped at {width}×{height}',px,py,badge_radius,current_box)
     tap_planet('Mars')
     expect(menu).to_have_value(mars_aspects[0]['id'])
     expect(plaque).to_contain_text('Mars trine Pluto')
@@ -263,7 +282,9 @@ def run(browser, width, height):
     print(f'{width}×{height}: cancel, planet switch, flat export, reset, Flat, keyboard/menu, scroll, unknown time passed',flush=True)
     page.close()
 
-def main(root):
+def main(root, evidence):
+    if evidence:
+        evidence.mkdir(parents=True, exist_ok=True)
     server=subprocess.Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':'4191'})
     try:
         for _ in range(60):
@@ -278,7 +299,7 @@ def main(root):
             browser=pw.chromium.launch()
             for w,h in [(834,1194),(1194,834),(390,844)]:
                 try:
-                    run(browser,w,h)
+                    run(browser,w,h,evidence)
                 except Exception as e:
                     raise AssertionError(f'Failed at {w}×{h}') from e
             browser.close()
@@ -289,4 +310,6 @@ def main(root):
 if __name__=='__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--app-dir", type=Path, default=ROOT)
-    main(parser.parse_args().app_dir)
+    parser.add_argument("--evidence-dir", type=Path)
+    args = parser.parse_args()
+    main(args.app_dir, args.evidence_dir)
