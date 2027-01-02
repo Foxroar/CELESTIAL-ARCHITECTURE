@@ -219,6 +219,29 @@ def run(browser, width, height, evidence):
     assert max(abs(a-b) for a,b in zip(scroll,view_state()))<=2
     print(f'{width}×{height}: Mars → rotate/tilt → pinch in/out → pan → Mars trine Pluto (2/…), stable view',flush=True)
 
+    connections=page.get_by_role('button',name='Connections',exact=True)
+    panel=page.get_by_role('region',name='Mars connections')
+    expect(connections).to_have_attribute('aria-expanded','false')
+    connections.tap()
+    expect(panel).to_be_visible()
+    expect(panel.locator('[data-connection-id]')).to_have_count(len(mars_aspects))
+    pair=panel.locator('[data-connection-id]').nth(1)
+    assert pair.get_attribute('data-connection-id')==mars_aspects[1]['id']
+    pair.tap()
+    expect(menu).to_have_value(mars_aspects[1]['id'])
+    panel.get_by_role('button',name='Close connections').tap()
+    expect(connections).to_be_focused()
+    tap_planet('Mars')
+    expect(menu).to_have_value(mars_aspects[2]['id'])
+    expect(plaque).to_contain_text('4/')
+    connections.tap()
+    panel.locator('[data-connection-id]').first.tap()
+    expect(menu).to_have_value(mars_aspects[0]['id'])
+    panel.get_by_role('button',name='Close connections').tap()
+    expect(plaque).to_contain_text('2/')
+    assert max(abs(a-b) for a,b in zip(scroll,view_state()))<=2
+
+
     page.set_viewport_size({'width':height,'height':width})
     frames()
     rotated_frame=frame_metrics()
