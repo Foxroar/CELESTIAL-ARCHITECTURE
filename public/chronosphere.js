@@ -275,6 +275,32 @@ const lanes = [166, 131, 96, 61];
 const nudges = [0, -12, 12, -24, 24, -36, 36, -48, 48, -60, 60];
 
 export function getPlanetMarkers(points, view) {
+  // Project a fixed badge arrangement when exploring. Switching lanes during
+  // rotation makes a crowded planet jump away from the user's finger.
+  if (view.exploring) {
+    const baseline = getPlanetMarkers(points, { ...view, exploring:false, rotation:0, tilt:0 });
+    const cos = Math.cos(view.rotation * rad), sin = Math.sin(view.rotation * rad);
+    const pitch = Math.cos(view.tilt * rad);
+    for (const marker of baseline) {
+      const x = marker.badge.x-center, y = marker.badge.y-center;
+      marker.anchor = projectLongitude(marker.item.longitude,192,view);
+      marker.badge = { x:center+x*cos-y*sin, y:center+(x*sin+y*cos)*pitch };
+    }
+    // Only displace the badges, never the measured anchors.
+    for (let pass=0; pass<16; pass++) {
+      let moved=false;
+      for (let i=0;i<baseline.length;i++) for (let j=0;j<i;j++) {
+        const a=baseline[i].badge, b=baseline[j].badge;
+        const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+        if (!d || d>=34) continue;
+        const shift=(34-d)/(2*d);
+        a.x-=dx*shift; a.y-=dy*shift; b.x+=dx*shift; b.y+=dy*shift;
+        moved=true;
+      }
+      if (!moved) break;
+    }
+    return baseline;
+  }
   const offset = -view.separation * .31;
   const markers = [];
   for (const item of points) {
@@ -529,6 +555,143 @@ export function inspectionView(view, inspected) {
   return ['placement', 'node-axis'].includes(inspected?.kind) ? { ...view, aspects: 0, imprint: 0 } : view;
 }
 
+// All coordinates below are in the wheel's logical 600 x 600 plane.
+// Never write camera state to the chart, the selected fact, or a saved profile.
+const limit = (value, min, max) => Math.min(max, Math.max(min, value));
+const homeCamera = () => ({ spin: 0, tilt: 28, zoom: 1, x: 0, y: 0 });
+export function cameraPoint(p, camera) {
+  if (!camera) return p;
+  return { x: center + (p.x - center - camera.x) / camera.zoom,
+    y: center + (p.y - center - camera.y) / camera.zoom };
+}
+export function pinchCamera(camera, from, to, factor) {
+  const zoom = limit(camera.zoom * factor, 1, 4);
+  const anchor = cameraPoint(from, camera);
+  const edge = center * (zoom - 1);
+  const shift = key => limit(to[key] - center - (anchor[key] - center) * zoom, -edge, edge);
+  const x=shift('x'), y=shift('y');
+  const ratio=Math.min(1,edge/(Math.hypot(x,y)||1));
+  return { ...camera, zoom, x:x*ratio, y:y*ratio };
+}
+
+export function wheelCamera(canvas, bar, win, listen, repaint, choose) {
+  const toggle = bar.querySelector('[data-tilt]');
+  const actions = bar.querySelector('[data-camera-actions]');
+  const tip = bar.querySelector('[data-camera-tip]');
+  const pointers = new Map();
+  const mid = (a,b) => ({ x:(a.x+b.x)/2, y:(a.y+b.y)/2 });
+  const gap = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  const origin = { x:center, y:center };
+  let camera = null, drag, frame;
+  function refresh(next) {
+    camera = next;
+    if (!frame) frame = win.requestAnimationFrame(() => {
+      frame = null;
+      repaint();
+    });
+  }
+  function cancel() {
+    pointers.clear();
+    drag = null;
+  }
+  function mode(next) {
+    cancel();
+    toggle.textContent = next ? 'Flat' : '3D tilt';
+    actions.hidden = tip.hidden = !next;
+    canvas.classList.toggle('wheel-exploring', !!next);
+    if (next) canvas.tabIndex = 0;
+    else canvas.removeAttribute('tabindex');
+    refresh(next);
+  }
+  listen(toggle, 'click', () => {
+    mode(camera ? null : homeCamera());
+    // Reveal the whole instrument on entry only. A planet tap never scrolls.
+    if (camera) canvas.closest?.('figure')?.scrollIntoView({block:'nearest',behavior:'instant'});
+  });
+  listen(bar.querySelector('[data-view-reset]'), 'click', () => mode(homeCamera()));
+  const zoom = factor => refresh(pinchCamera(camera, origin, origin, factor));
+  listen(bar.querySelector('[data-view-in]'), 'click', () => zoom(1.3));
+  listen(bar.querySelector('[data-view-out]'), 'click', () => zoom(1/1.3));
+  listen(canvas, 'keydown', e => {
+    if (!camera || e.metaKey || e.ctrlKey || e.altKey) return;
+    const step = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[e.key];
+    if (step) {
+      const [x,y] = step;
+      if (e.shiftKey) refresh(pinchCamera(camera, origin, { x:center+32*x, y:center+32*y }, 1));
+      else refresh({ ...camera, spin:camera.spin+8*x, tilt:limit(camera.tilt-6*y,0,50) });
+    } else if (e.key === 'Home') mode(homeCamera());
+    else if (e.key === 'Escape') { mode(null); toggle.focus({preventScroll:true}); }
+    else if (e.key === '+' || e.key === '=') zoom(1.3);
+    else if (e.key === '-') zoom(1/1.3);
+    else return;
+    e.preventDefault();
+  });
+  function point(e) {
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height) return null;
+    return { x:(e.clientX-box.left)*size/box.width, y:(e.clientY-box.top)*size/box.height };
+  }
+  listen(canvas, 'click', e => {
+    // Pointer-up owns taps in Explore. Ignore its synthetic follow-up click.
+    if (!camera) { const p=point(e); if (p) choose(p); }
+  });
+  listen(canvas, 'pointerdown', e => {
+    if (!camera || e.button !== 0 || pointers.size >= 2) return;
+    const p = point(e);
+    if (!p) return;
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, p);
+    const [a,b] = pointers.values();
+    const local = cameraPoint(a,camera);
+    const dx = local.x-center, dy = (local.y-center)/Math.cos(camera.tilt*rad);
+    drag = { camera, a, b, rim:Math.hypot(dx,dy)>198, angle:Math.atan2(dy,dx),
+      tap:!b, threshold:6*size/canvas.getBoundingClientRect().width };
+  });
+  listen(canvas, 'pointermove', e => {
+    if (!drag || !pointers.has(e.pointerId)) return;
+    const p=point(e);
+    if (!p) return cancel();
+    pointers.set(e.pointerId,p);
+    const [a,b]=pointers.values(), start=drag.camera;
+    if (b) {
+      refresh(pinchCamera(start,mid(drag.a,drag.b),mid(a,b),gap(a,b)/Math.max(1,gap(drag.a,drag.b))));
+      return;
+    }
+    if (drag.tap && gap(a,drag.a)<drag.threshold) return;
+    drag.tap=false;
+    if (drag.rim) {
+      const local=cameraPoint(a,start);
+      const dx=local.x-center,dy=(local.y-center)/Math.cos(start.tilt*rad);
+      if (Math.hypot(dx,dy)<48) return;
+      refresh({ ...start,spin:start.spin+(Math.atan2(dy,dx)-drag.angle)/rad });
+    } else {
+      refresh({ ...start,spin:start.spin+(a.x-drag.a.x)*.30,
+        tilt:limit(start.tilt-(a.y-drag.a.y)*.18,0,50) });
+    }
+  });
+  function finish(e) {
+    if (!pointers.has(e.pointerId)) return;
+    const p=point(e), tap=drag?.tap && e.type==='pointerup' && p && gap(p,drag.a)<drag.threshold;
+    // A remaining finger must lift before it can drag or select again.
+    cancel();
+    if (tap) { repaint(); choose(cameraPoint(p,camera)); }
+  }
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) listen(canvas,name,finish);
+  listen(win,'resize',cancel);
+  listen(win,'blur',cancel);
+  return {
+    get pose() { return camera; },
+    destroy() {
+      cancel();
+      if (frame) win.cancelAnimationFrame(frame);
+      canvas.classList.remove('wheel-exploring');
+      canvas.removeAttribute('tabindex');
+      actions.hidden = tip.hidden = true;
+      toggle.textContent='3D tilt';
+    }
+  };
+}
+
 export function mountChronosphere(root, chart, result, { onCompassFocus, axisLessonEntry, axisEvidence } = {}) {
   const { model, phases } = planChronosphere(chart, result);
   const sectors = chart.facts.filter(({ kind }) => kind === 'house' || kind === 'angle');
@@ -571,9 +734,19 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
   let displayedView;
   let compassFocus;
 
-  function paint(target, context, view, selected) {
+  const bar = root.querySelector('[data-wheel-camera]');
+  const explorer = ctx && bar && model.points.length
+    ? wheelCamera(canvas, bar, win, listen, repaint, choosePoint) : null;
+  if (bar) bar.hidden = !explorer;
+
+  function paint(target, context, view, selected, camera) {
     context.setTransform(target.width / size, 0, 0, target.height / size, 0, 0);
     drawBackground(context, backdrop);
+    if (camera) {
+      context.translate(center + camera.x, center + camera.y);
+      context.scale(camera.zoom, camera.zoom);
+      context.translate(-center, -center);
+    }
     drawHousing(context);
     for (const [opacity, layer] of [[view.imprint, drawImprint], [1, drawNatalRing], [view.aspects, drawAspects]]) {
       if (!opacity) continue;
@@ -608,11 +781,18 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     drawPlanetNodes(context, getPlanetMarkers(model.points, view), selected, win.Path2D);
   }
 
+  function repaint() {
+    const phase = phases[still];
+    const camera = explorer?.pose;
+    const base = inspectionView(phase.view, inspected);
+    displayedView = camera ? { ...base, rotation:base.rotation+camera.spin, tilt:camera.tilt, exploring:true } : base;
+    if (ctx) paint(canvas, ctx, displayedView, inspected ?? phase.selected, camera);
+  }
+
   function render() {
     const phase = phases[still];
     const selected = inspected ?? phase.selected;
-    displayedView = inspectionView(phase.view, inspected);
-    if (ctx) paint(canvas, ctx, displayedView, selected);
+    repaint();
     const title = inspected?.kind === 'placement' && inspected.house
       ? inspected.label + ' · House ' + inspected.house : inspected?.label ?? phase.title;
     const placementSelected = inspected?.kind === 'placement';
@@ -746,15 +926,14 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
   listen(pointControl, 'change', () => inspect(byId.get(pointControl.value)));
   listen(nextPlanetReading, 'click', () => inspect(sequence[0], true));
   listen(returnPlanetReading, 'click', () => inspect(sequence[0]));
-  listen(canvas, 'click', (event) => {
+  function choosePoint(point) {
     if (!displayedView) return;
-    const { width, height, left, top } = canvas.getBoundingClientRect();
-    if (!width || !height) return;
-    const fact = chartPointAt({ x: (event.clientX - left) * size / width, y: (event.clientY - top) * size / height },
-      model, sectors, displayedView);
-    // Each different planet starts at its standalone placement; repeated taps on
-    // the originating planet advance through its ordered, calculated connections.
+    const fact = chartPointAt(point, model, sectors, displayedView);
     if (fact) inspect(fact, fact.kind === 'placement');
+  }
+  if (!explorer) listen(canvas, 'click', event => {
+    const { width, height, left, top } = canvas.getBoundingClientRect();
+    if (width && height) choosePoint({ x:(event.clientX-left)*size/width, y:(event.clientY-top)*size/height });
   });
   listen(readingLink, 'click', () => { if (compassFocus) onCompassFocus?.(compassFocus); });
   listen(play, 'click', () => {
@@ -786,6 +965,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
   });
 
   return () => {
+    explorer?.destroy();
     abort.abort();
     root.hidden = true;
     heading.textContent = '';
