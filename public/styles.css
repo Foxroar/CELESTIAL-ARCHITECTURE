@@ -425,19 +425,26 @@ textarea, select {
 .stone-workspace[data-view="natal-chart"] #content { container-type: size; }
 .chronosphere h3 { font-size: clamp(1.65rem, 3.1vw, 2.35rem); }
 .chronosphere .section-heading p { margin-bottom: 1rem; }
+.chronosphere-layout { container-type: inline-size; }
 .chronosphere-frame {
   width: min(100%, 86dvh);
   width: min(100%, 100cqh);
   margin: 0 auto;
 }
 .chronosphere-frame:has(canvas[hidden]) { display: none; }
+.chronosphere-viewport { position: relative; aspect-ratio: 1; }
 .chronosphere canvas {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   clip-path: circle(46.5%);
   touch-action: manipulation;
 }
+.chronosphere canvas.wheel-zoomed { width: 100cqi; clip-path: none; }
 .chronosphere-options { max-width: 46rem; margin: .6rem auto 0; }
 [data-planet-next] { margin-block: .45rem; }
 .chronosphere canvas[hidden] { display: none; }

@@ -1,3 +1,11 @@
+## Chronosphere zoom aperture · draft #118
+
+Sage continued `review/chronosphere-touch-camera` from `7436546e21982ebfd723f6c541cd5d2f735d5c8b`, based on main `d29dd96aa36ccf6e710c4f21ce6b05fa46dbfab2`. The early recovery checkpoint is `1e6bafe621665bf1b54421404c2348dcaa0fdd7b`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8300313967)
+
+The browser regression reproduces a clipped Mars badge at 834 × 1194 on the old head. The zoomed canvas uses the available chart width and preserves the original wheel’s center and scale. Reset restores the round mask and 28° opening pose. The flat imprint uses a separate square canvas. Vercel Git deployment is disabled for this review branch.
+
+Run `npm run check`, `npm test`, and `python3 tests/chronosphere-touch-browser.py`. The browser exercise uses the fictional chart from Data’s handoff. On a real iPad, tap Mars, pinch off-center, pan until the badge crosses the former circular edge, then tap Mars again and check for Mars trine Pluto at step 2.
+
 # Mars A/B regression and frozen reference
 
 Local branch `review/mars-ab-regression` starts at merged #116 `d21dd78d336d58a0ee41a425a97a2c86e49b9776`, tree `0d4e6b8aa16902691242a8bc3ab7b28ef20fc8ca`. It matches the tested #116 tree. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8295076283)
