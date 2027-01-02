@@ -15,18 +15,20 @@ test('the standalone Mars comparison compiles current readings and has a determi
     const second = join(dir, 'second.zip');
     const builder = new URL('../docs/build-mars-ab-review.py', import.meta.url);
     for (const file of [first, second]) {
-      await run('python3', [builder.pathname, file]);
+      await run('python3', [builder.pathname, '--current-source', file]);
     }
     assert.deepEqual(readFileSync(first), readFileSync(second));
     const inspect = `
 from zipfile import ZipFile
 import sys
 with ZipFile(sys.argv[1]) as zipped:
-    assert set(zipped.namelist()) == {'index.html', 'APP-COMMIT.txt', 'README.txt'}
+    assert set(zipped.namelist()) == {'index.html', 'CURRENT-SOURCE.txt', 'README.txt'}
+    assert zipped.read('CURRENT-SOURCE.txt') == b'Current working tree (regression only)\\n'
     page = zipped.read('index.html').decode()
     assert 'connect-src \\'none\\'' in page
     assert '<template id="case-A">' in page and '<template id="case-B">' in page
-    assert '<details><summary>From your chart</summary>' in page
+    assert page.count('<details><summary>From your chart</summary>') == 2
+    assert page.count('<details') == 2
     assert 'http://' not in page and 'https://' not in page
 `;
     await run('python3', ['-c', inspect, first]);

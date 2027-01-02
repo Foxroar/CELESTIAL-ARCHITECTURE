@@ -4,6 +4,12 @@ Local branch `review/mars-ab-regression` starts at merged #116 `d21dd78d336d58a0
 
 Reproduced before editing. A disposable worktree committed only `public/proof-only-icon.svg` at `b43ad415b493d8d578880e7550ea8a112f95fe5d`. Its normal Mars A/B test failed because the ZIP builder compared the whole committed `public` tree with the #115 tree. The original ZIP still has SHA-256 `4b8c9f6cec3df2661d54b2ffe682a5e3ca18b3fbb56a69876eff096777f4c576`.
 
+Everyday `npm test` now uses `python3 docs/build-mars-ab-review.py --current-source OUTPUT.zip`. This mode generates the two cases from the working tree and records that provenance in `CURRENT-SOURCE.txt`. The default command still validates the pinned source and a clean app tree, then writes the original `APP-COMMIT.txt`. Both modes share reading, fallback and packaging assertions.
+
+The full suite passed with the committed icon addition. The default builder refused the icon commit and a separate untracked app asset. In another disposable copy, commit `d9bca9dd732b070f5feeb375a9bff341f7ce2b84` disabled the contextual Mars passage. The everyday package test rejected the identical-to-baseline passage at its reading assertion. Neither proof change is part of the patch.
+
+The default ZIP rebuild matched the original byte for byte. Both ZIP modes passed Chromium touch checks at 834×1194, 1194×834 and 390×844, plus direct file opening at 834×1194. Review the local patch with Figment. Physical Safari and Fox’s blind comparison remain pending.
+
 ---
 
 # Mars A/B iPad review

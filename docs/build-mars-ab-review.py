@@ -1,11 +1,11 @@
-"""Build a deterministic offline comparison from the merged chart and reading code."""
+"""Build the frozen Mars comparison or an offline package for current-source tests."""
+from argparse import ArgumentParser
 from base64 import b64encode
 from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
 import subprocess
-import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,7 +144,7 @@ def csp_hash(value):
     return b64encode(sha256(value.encode()).digest()).decode()
 
 
-def build(path):
+def verify_archived_source():
     objects = subprocess.check_output(
         ['git', 'rev-parse', *(f'HEAD:{path}' for path in APP_PATHS)], cwd=ROOT, text=True,
     )
@@ -155,6 +155,15 @@ def build(path):
     )
     if status:
         raise RuntimeError('App source differs from the verified checkout.')
+
+
+def build(path, *, current_source=False):
+    if current_source:
+        provenance = {'CURRENT-SOURCE.txt': 'Current working tree (regression only)\n'}
+    else:
+        verify_archived_source()
+        provenance = {'APP-COMMIT.txt': APP_SHA + '\n'}
+
     data = subprocess.check_output(['node', '--input-type=module', '-e', FIXTURES], cwd=ROOT)
     templates = ''.join(template(case) for case in json.loads(data))
     page = f"""<!doctype html>
@@ -180,7 +189,7 @@ def build(path):
 </main><script>{SCRIPT}</script></body></html>
 """
     files = {
-        'APP-COMMIT.txt': APP_SHA + '\n',
+        **provenance,
         'README.txt': README,
         'index.html': page,
     }
@@ -192,6 +201,9 @@ def build(path):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
-        sys.exit('Usage: python3 docs/build-mars-ab-review.py path/to/Mars-AB-iPad-Review.zip')
-    build(Path(sys.argv[1]))
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--current-source', action='store_true',
+                        help='Exercise current app code for regression testing with separate provenance.')
+    args = parser.parse_args()
+    build(args.output, current_source=args.current_source)

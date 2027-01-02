@@ -1,4 +1,5 @@
 """Exercise the exact, extracted offline review in Chromium with touch."""
+from argparse import ArgumentParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 from pathlib import Path
@@ -7,7 +8,6 @@ from threading import Thread
 from zipfile import ZipFile
 import os
 import re
-import sys
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -84,10 +84,14 @@ def verify(browser, uri, width, height):
         print(f'{width}×{height} {uri.split(":")[0]} passed · A/B, disclosure reset, no stale text, no external traffic or storage writes')
 
 
-def main(path):
+def main(path, *, current_source=False):
+    if current_source:
+        provenance, expected = 'CURRENT-SOURCE.txt', 'Current working tree (regression only)'
+    else:
+        provenance, expected = 'APP-COMMIT.txt', EXPECTED_APP
     with TemporaryDirectory() as directory, ZipFile(path) as archive:
-        assert set(archive.namelist()) == {'APP-COMMIT.txt', 'README.txt', 'index.html'}
-        assert archive.read('APP-COMMIT.txt').decode().strip() == EXPECTED_APP
+        assert set(archive.namelist()) == {provenance, 'README.txt', 'index.html'}
+        assert archive.read(provenance).decode().strip() == expected
         archive.extractall(directory)
         with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=directory)) as server:
             Thread(target=server.serve_forever, daemon=True).start()
@@ -103,4 +107,8 @@ def main(path):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('archive', type=Path)
+    parser.add_argument('--current-source', action='store_true')
+    args = parser.parse_args()
+    main(args.archive, current_source=args.current_source)
