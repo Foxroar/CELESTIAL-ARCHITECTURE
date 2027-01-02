@@ -35,7 +35,7 @@ OBSERVE = """
     return arc.call(this, x, y, r, ...args);
   };
   proto.fillText = function (s,x,y,...args) {
-    if (wheel(this) && s === 'ASC') {
+    if (wheel(this) && (Number.isInteger(s) || s === 'ASC' || s === 'MC')) {
       const p=this.getTransform().transformPoint({x,y});
       window.paint.tags.push({s,x:p.x,y:p.y});
     }
@@ -95,11 +95,11 @@ def run(browser, width, height):
         return round(box['x']+x*ratio,2),round(box['y']+y*box['height']/1200,2)
     def point_600(x,y):
         return xy(2*x,2*y)
-    def inputs(kind,*points):
+    def inputs(kind,*points,ids=(1,2)):
         for x,y in points:
             assert 0<=x<width and 0<=y<height,(width,height,kind,x,y,box)
         cdp.send('Input.dispatchTouchEvent', {'type':kind,'touchPoints':[
-            {'x':x,'y':y,'id':i+1} for i,(x,y) in enumerate(points)]})
+            {'x':x,'y':y,'id':ids[i]} for i,(x,y) in enumerate(points)]})
     def frames():
         page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
     def coords(body):
@@ -109,17 +109,18 @@ def run(browser, width, height):
     def view_state():
         return page.evaluate("""()=>[document.querySelector('#content').scrollTop,window.scrollY,
                     document.querySelector('#chronosphere canvas').getBoundingClientRect().top]""")
-    def gesture(start,end,cancel=False):
+    def gesture(start,end,remaining=0):
         inputs('touchStart',*(point_600(*p) for p in start))
         for i in range(1,6):
             inputs('touchMove',*(point_600(a+(c-a)*i/5,b+(d-b)*i/5)
                                 for (a,b),(c,d) in zip(start,end)))
-        if len(start)==2 and not cancel:
-            # Drop the second finger, move the first a short distance, then
-            # lift it. Neither action should introduce another selection.
-            inputs('touchEnd',point_600(*end[0]))
-            inputs('touchMove',point_600(end[0][0]+5,end[0][1]))
-        inputs('touchCancel' if cancel else 'touchEnd')
+        if len(start)==2:
+            # Leave one finger down, move it, then lift. Exercise both
+            # release orders without allowing a new drag or selection.
+            pointer_id=(remaining+1,)
+            inputs('touchEnd',point_600(*end[remaining]),ids=pointer_id)
+            inputs('touchMove',point_600(end[remaining][0]+5,end[remaining][1]),ids=pointer_id)
+        inputs('touchEnd')
         frames()
     def tap_planet(body):
         marker=coords(body)
@@ -128,7 +129,21 @@ def run(browser, width, height):
         inputs('touchEnd')
         frames()
 
+    def imprint():
+        archive=page.locator('#chronosphere-secondary')
+        archive.locator('summary').tap()
+        with page.expect_download() as download:
+            archive.locator('[data-chronosphere-download]').tap()
+        data=Path(download.value.path()).read_bytes()
+        archive.locator('summary').tap()
+        assert data[:8]==b'\x89PNG\r\n\x1a\n' and int.from_bytes(data[16:20],'big')==1200
+        return data
+
+    initial_export=imprint()
+    wheel.scroll_into_view_if_needed()
+    box=wheel.bounding_box()
     start=coords('Mars')
+    opening_house=page.evaluate('window.paint.tags.find(p=>p.s===1)')
     assert start and abs(start['r']-32)<.02
     scroll=view_state()
     tap_planet('Mars')
@@ -150,7 +165,7 @@ def run(browser, width, height):
     zoom_in=coords('Mars')
     assert zoom_in['r']>tilted['r']*1.4
     expect(menu).to_have_value('placement-mars')
-    gesture([(185,260),(377,260)],[(206,256),(362,256)])
+    gesture([(185,260),(377,260)],[(206,256),(362,256)],remaining=1)
     zoom_out=coords('Mars')
     assert tilted['r']<zoom_out['r']<zoom_in['r']
     expect(menu).to_have_value('placement-mars')
@@ -178,8 +193,74 @@ def run(browser, width, height):
     expect(menu).to_have_value(mars_aspects[0]['id'])
     tap_planet('Moon')
     expect(menu).to_have_value('placement-moon')
+    assert imprint()==initial_export, 'The wheel camera changed the flat export'
+    toolbar.get_by_role('button',name='Reset').tap()
+    frames()
+    reset=coords('Mars')
+    assert math.hypot(reset['x']-start['x'],reset['y']-start['y'])<.5
+    assert abs(reset['r']-start['r'])<.05
+    expect(menu).to_have_value('placement-moon')
+
+    wheel.press('Escape')
+    expect(toolbar.get_by_role('button',name='Flat')).to_have_attribute('aria-pressed','true')
+    flat_houses=page.evaluate("window.paint.tags.filter(p=>p.s===1||p.s===12)")
+    assert len(flat_houses)==2,flat_houses
+    one=next(t for t in flat_houses if t['s']==1)
+    twelve=next(t for t in flat_houses if t['s']==12)
+    assert one['x']<300 and twelve['x']<300 and abs(one['x']-twelve['x'])<.5
+    assert one['y']>600>twelve['y'] and abs(one['y']+twelve['y']-1200)<.5
+    assert abs((opening_house['y']-600)/(one['y']-600)-math.cos(math.radians(28)))<.003
+    wheel.press('Home')
+    expect(toolbar.get_by_role('button',name='Flat')).to_have_attribute('aria-pressed','false')
+    assert abs(coords('Mars')['y']-start['y'])<.5
+    menu.select_option('placement-mars')
+    expect(plaque).to_contain_text('Mars in Leo')
+    expect(plaque).to_contain_text('1/')
+
+    # Start the swipe outside the wheel's touch-action region.
+    detail=page.locator('[data-chronosphere-detail]')
+    detail.scroll_into_view_if_needed()
+    detail_box=detail.bounding_box()
+    swipe_x=max(4,min(width-4,detail_box['x']+detail_box['width']/2))
+    swipe_y=max(95,min(height-20,detail_box['y']+min(100,detail_box['height']/2)))
+    initial_scroll=view_state()
+    inputs('touchStart',(swipe_x,swipe_y))
+    for d in [12,24,40,56,70]:
+        inputs('touchMove',(swipe_x,swipe_y-d))
+    inputs('touchEnd')
+    frames()
+    assert view_state()[0]>initial_scroll[0]+4, 'Touch scrolling was intercepted outside the wheel'
+
+    # Start the untimed fixture in a fresh page so a fling's momentum and
+    # the earlier chart's intake state cannot affect it.
+    page.goto(ORIGIN)
+    page.reload()
+    page.get_by_role('link',name='Birth',exact=True).tap()
+    page.locator('#birth-entry-mode').tap()
+    page.locator('#birth-date').fill('2000-08-16')
+    page.locator('#birth-time-unknown').check()
+    page.locator('#birth-place').fill('No Match')
+    expect(page.locator('#birth-place-status')).to_contain_text('No matching birthplace')
+    page.locator('#birth-use-zone').tap()
+    page.locator('#birth-zone').fill('UTC')
+    with page.expect_response(lambda r:r.url.endswith('/api/natal') and r.request.method=='POST'
+                              and not r.request.post_data_json.get('review')) as untimed_response:
+        page.locator('#birth-zone').press('Tab')
+    untimed=untimed_response.value.json()['chart']
+    assert untimed['birthTimeKnown'] is False
+    assert not any(f['kind'] in {'house','aspect','angle'} for f in untimed['facts'])
+    assert all('degree' not in f and 'longitude' not in f for f in untimed['facts'] if f['kind']=='placement')
+    expect(page.locator('#natal-summary')).to_contain_text('Birth time is unknown')
+    expect(toolbar).to_be_hidden()
+    assert not page.evaluate('window.paint.circles.length')
+    assert not page.evaluate('window.paint.tags.length')
+    menu.select_option('placement-mars')
+    expect(detail).to_contain_text('exact degree and house unavailable')
+    # Stable sign groupings can legitimately remain selectable. No measured
+    # aspects or time-dependent sectors may turn up in the detail menu.
+    assert not menu.locator('optgroup[label="Aspects"], optgroup[label="Houses and angles"]').count()
     assert not errors,errors
-    print(f'{width}×{height}: touch cancel and planet switch passed',flush=True)
+    print(f'{width}×{height}: cancel, planet switch, flat export, reset, Flat, keyboard/menu, scroll, unknown time passed',flush=True)
     page.close()
 
 def main(root):
