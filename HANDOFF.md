@@ -1,3 +1,11 @@
+# Mars A/B regression and frozen reference
+
+Local branch `review/mars-ab-regression` starts at merged #116 `d21dd78d336d58a0ee41a425a97a2c86e49b9776`, tree `0d4e6b8aa16902691242a8bc3ab7b28ef20fc8ca`. It matches the tested #116 tree. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8295076283)
+
+Reproduced before editing. A disposable worktree committed only `public/proof-only-icon.svg` at `b43ad415b493d8d578880e7550ea8a112f95fe5d`. Its normal Mars A/B test failed because the ZIP builder compared the whole committed `public` tree with the #115 tree. The original ZIP still has SHA-256 `4b8c9f6cec3df2661d54b2ffe682a5e3ca18b3fbb56a69876eff096777f4c576`.
+
+---
+
 # Mars A/B iPad review
 
 This review starts from merged #115 `5b173981987c75bab2544a9eb39d97d43a9e79f9`, tree `ff6a7b1139611996fbea1c27518365ccd4fe216d`. An existing Mars A/B branch or worktree was not found. The first working package is recoverable at `7dc443136ce93f731be67149ff701b9d50bcd6ef`. [Data’s review scope](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8283529500)
