@@ -678,6 +678,56 @@ body.workspace-app {
   .chronosphere-selection-plaque [data-chronosphere-selection] { font-size: .89rem }
 }
 
+.chronosphere-frame { position: relative; }
+.planet-connections {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 3.9rem;
+  inset-inline-end: 0;
+  width: min(100%, 19rem);
+  max-height: min(28rem, 54dvh);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding: .5rem .65rem .65rem;
+  border: 1px solid #ad956699;
+  border-radius: .55rem;
+  background: #111a29;
+  box-shadow: 0 .55rem 1.7rem #07091086;
+  color: #f6ecd8;
+}
+.planet-connections:not([hidden]) { display: grid; }
+.planet-connections-header {
+  display: flex;
+  gap: .45rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.planet-connections-header h4 { margin: 0; color: #efd1a2; font-size: 1.05rem; }
+.planet-connections button { min-height: 44px; min-width: 44px; font-size: .86rem; }
+.planet-connections [data-connection-evidence] p { margin: .3rem 0 .55rem; font-size: .85rem; line-height: 1.35; }
+.planet-connections-pairs { overflow: auto; overscroll-behavior: contain; }
+.planet-connections-pairs ul { margin: 0; padding: 0; list-style: none; }
+.planet-connections-pairs li + li { margin-block-start: .25rem; }
+.planet-connections-pairs button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  width: 100%;
+  text-align: start;
+}
+.planet-connections-pairs button[aria-current="true"] {
+  background: #293d4d;
+  border-color: #dbbb81;
+  color: #fff2cb;
+}
+.planet-connections-pairs button span:last-child { flex-shrink: 0; color: #ddc49d; }
+@container (min-width: 45rem) {
+  .planet-connections {
+    inset-inline-end: auto;
+    inset-inline-start: min(calc(100% + .5rem), calc((100% + 100cqi) / 2 - min(100%, 19rem)));
+  }
+}
+
 /* The direct reading path stays beneath the wheel; secondary controls are optional. */
 .chronosphere-options > label[for="chronosphere-point"] {
   margin-block-start: .15rem;

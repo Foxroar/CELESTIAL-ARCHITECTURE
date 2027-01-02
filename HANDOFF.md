@@ -1,3 +1,11 @@
+## Study 1 · Planet Connections
+
+Sage started `review/study-planet-connections` from merged #118 at `c4fa48be4029489785d733325e517dc0c11995a4`. Its tree `0f0279bc7d17c14e347ed0d745b484b5a5b73f0e` matches the tested #118 head. Recovery checkpoint `924f31a42dc49c7d810da091293b062414eb11f1` adds the first direct-selection regression. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8300588839)
+
+Connections shows the aspect pairs from the anchored planet’s existing cycle, in its existing orb order. The selected row shares its fact and cycle index with the wheel and chart detail. The evidence uses the calculated endpoints, the aspect’s exact angle, the measured orb, and the natal limit when available. Vercel Git deployment is disabled for this review branch.
+
+Run `npm run check`, `npm test`, and `python3 tests/chronosphere-touch-browser.py`. The touch suite tests the fictional Mars fixture and a second calculated chart in which Mercury has no aspect pairs. On an iPad, zoom and pan after selecting Mars, choose Mars sextile Jupiter in Connections, close the sheet, then tap Mars once and look for Mars opposition Neptune at the same zoom.
+
 ## Chronosphere zoom aperture · draft #118
 
 Sage continued `review/chronosphere-touch-camera` from `7436546e21982ebfd723f6c541cd5d2f735d5c8b`, based on main `d29dd96aa36ccf6e710c4f21ce6b05fa46dbfab2`. The early recovery checkpoint is `1e6bafe621665bf1b54421404c2348dcaa0fdd7b`. [Data’s handoff](https://github.com/Foxroar/FOXROAR-WORKBENCH-/issues/4#issuecomment-8300313967)

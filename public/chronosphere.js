@@ -1,6 +1,7 @@
 import { anglePairFor } from './angle-learning.js';
 import { nodeAxisId, nodeEnds } from './node-learning.js';
 import { pointReading } from './point-reading.js';
+import { shortestSeparation, transitTargets } from './transit-aspects.js';
 
 const size = 600;
 const center = size / 2;
@@ -550,6 +551,23 @@ export function planetSequence(placement, aspects, patterns) {
   return [placement, ...connections, ...patterns.filter(includesPlanet)];
 }
 
+export function connectionAngle(value) {
+  if (value > 0 && value < 1 / 60) return '<1′';
+  const minutes = Math.round(value * 60);
+  return Math.floor(minutes / 60) + '°' + String(minutes % 60).padStart(2, '0') + '′';
+}
+
+export function connectionMeasurement(fact, points, aspectOrbs) {
+  // Exact angles are shared by the major aspects. Only the natal chart supplies its own limits.
+  const exact = transitTargets[fact.type];
+  const longitudes = fact.bodies.map(body => points.find(point => point.body === body)?.longitude);
+  if (!Number.isFinite(exact) || !longitudes.every(lon => Number.isFinite(lon) && lon >= 0 && lon < 360)) return null;
+  const separation = shortestSeparation(...longitudes);
+  if (Math.abs(separation - exact) !== fact.orb) return null;
+  const limit = aspectOrbs?.[fact.type];
+  return { separation, exact, orb: fact.orb, limit: Number.isFinite(limit) && limit >= 0 ? limit : null };
+}
+
 // A standalone placement is the planet itself: no aspect lines or artistic
 // connection geometry until the user advances to an actual chart relationship.
 export function inspectionView(view, inspected) {
@@ -728,6 +746,14 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
   const selectionLabel = root.querySelector('[data-chronosphere-selection]');
   const openDetail = root.querySelector('[data-chronosphere-open-detail]');
   const backToWheel = root.querySelector('[data-chronosphere-back-wheel]');
+  const connectionsToggle = root.querySelector('[data-connections-toggle]');
+  const connectionsPanel = root.querySelector('#planet-connections');
+  const connectionsTitle = root.querySelector('#planet-connections-title');
+  const connectionsClose = root.querySelector('[data-connections-close]');
+  const connectionPairs = root.querySelector('[data-connection-pairs]');
+  const connectionEvidence = root.querySelector('[data-connection-evidence]');
+  const connectionsEmpty = root.querySelector('[data-connections-empty]');
+  let connectionsAnchor;
   let inspected;
   let displayedView;
   let compassFocus;
@@ -802,6 +828,66 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     paint(canvas, ctx, displayedView, inspected ?? phase.selected, camera, viewportWidth);
   }
 
+  function append(parent, tag, text) {
+    const node = doc.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  function showConnections(open, returnFocus = false) {
+    connectionsPanel.hidden = !open;
+    connectionsToggle.setAttribute('aria-expanded', String(open));
+    if (returnFocus) connectionsToggle.focus({ preventScroll: true });
+  }
+
+  function renderConnections() {
+    const anchor = sequence[0]?.body;
+    if (anchor !== connectionsAnchor) {
+      connectionsAnchor = anchor;
+      connectionsToggle.hidden = !anchor;
+      showConnections(false);
+      connectionPairs.replaceChildren();
+      connectionsTitle.textContent = anchor ? anchor + ' connections' : '';
+      const pairs = sequence.filter(({ kind }) => kind === 'aspect');
+      for (const fact of pairs) {
+        const row = append(append(connectionPairs, 'li', ''), 'button', '');
+        row.type = 'button';
+        row.dataset.connectionId = fact.id;
+        append(row, 'span', fact.label);
+        append(row, 'span', connectionAngle(fact.orb) + ' orb');
+      }
+      connectionsEmpty.hidden = pairs.length > 0;
+      connectionsEmpty.textContent = chart.birthTimeKnown
+        ? 'No calculated aspect pairs for this planet.'
+        : 'Aspect pairs are unavailable without a known birth time.';
+    }
+    if (connectionsPanel.hidden) return;
+    for (const row of connectionPairs.querySelectorAll('button')) {
+      if (row.dataset.connectionId === inspected?.id) row.setAttribute('aria-current', 'true');
+      else row.removeAttribute('aria-current');
+    }
+    const measurement = inspected?.kind === 'aspect'
+      ? connectionMeasurement(inspected, model.points, chart.calculation?.aspectOrbs) : null;
+    let evidence = '';
+    if (measurement) {
+      const { separation, exact, orb, limit } = measurement;
+      const figures = connectionAngle(separation) + ' apart · ' + connectionAngle(exact) +
+        ' exact · ' + connectionAngle(orb) + ' from exact.';
+      const boundary = limit !== null && orb <= limit
+        ? ' This chart allows up to ' + connectionAngle(limit) + ' for a ' + inspected.type + '.' : '';
+      const explanation = orb === 0
+        ? ' This pair sits at the exact ' + inspected.type + ' angle.'
+        : limit !== null && orb === limit ? ' This pair sits at the allowed boundary.'
+        : ' The orb is how far the pair is from an exact ' + inspected.type + '.';
+      evidence = figures + explanation + boundary;
+    }
+    if (connectionEvidence.textContent !== evidence) {
+      connectionEvidence.replaceChildren();
+      if (evidence) append(connectionEvidence, 'p', evidence);
+    }
+  }
+
   function render() {
     const phase = phases[still];
     const selected = inspected ?? phase.selected;
@@ -818,6 +904,7 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
       glyph + ' ' + label + ' in ' + inspected[key].sign).join(' · ') : sequence.length > 1 ? title + ' · ' + (sequenceIndex + 1) + '/' + sequence.length : title;
     if (selectionLabel.textContent !== plaque) selectionLabel.textContent = plaque;
     openDetail.setAttribute('aria-label', 'Read detail: ' + title);
+    renderConnections();
     const direct = themes.find(({ focusId }) => focusId === selected?.id);
     const related = direct ?? themes.find(({ evidenceReferences }) => evidenceReferences.includes(selected?.id));
     const article = inspected && (placementSelected || (result.status === 'ready' && (direct || inspected.kind === 'sign')))
@@ -828,17 +915,11 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     if (hasConnections) {
       const body = sequence[0].body;
       nextPlanetReading.textContent = sequenceIndex === 0
-        ? 'Explore ' + body + '’s connections (' + (sequence.length - 1) + ')'
-        : 'Next connection · ' + (sequenceIndex + 1) + ' of ' + (sequence.length - 1);
+        ? 'Explore ' + body + '’s aspects and patterns (' + (sequence.length - 1) + ')'
+        : 'Next chart link · ' + (sequenceIndex + 1) + ' of ' + (sequence.length - 1);
       returnPlanetReading.textContent = 'Return to ' + body + ' placement';
     }
     detail.replaceChildren();
-    function append(parent, tag, text) {
-      const node = doc.createElement(tag);
-      node.textContent = text;
-      parent.append(node);
-      return node;
-    }
     if (article) {
       if (placementSelected) {
         const measured = inspected.degree === undefined
@@ -919,7 +1000,11 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
       sequence = fact?.kind === 'placement' ? planetSequence(fact, model.aspects, patterns) : [];
       sequenceIndex = 0;
     }
-    inspected = sequence[sequenceIndex] ?? fact;
+    selectInspected(sequence[sequenceIndex] ?? fact);
+  }
+
+  function selectInspected(fact) {
+    inspected = fact;
     pointControl.value = inspected?.id ?? '';
     render();
     updatePlay();
@@ -931,6 +1016,24 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
   }
+  listen(connectionsToggle, 'click', () => {
+    showConnections(connectionsPanel.hidden);
+    renderConnections();
+  });
+  listen(connectionsClose, 'click', () => showConnections(false, true));
+  listen(root, 'keydown', event => {
+    if (event.key !== 'Escape' || connectionsPanel.hidden ||
+        (event.target !== connectionsToggle && !connectionsPanel.contains(event.target))) return;
+    event.preventDefault();
+    showConnections(false, true);
+  });
+  listen(connectionPairs, 'click', event => {
+    const id = event.target.closest('[data-connection-id]')?.dataset.connectionId;
+    const index = sequence.findIndex(fact => fact.kind === 'aspect' && fact.id === id);
+    if (index < 0) return;
+    sequenceIndex = index;
+    selectInspected(sequence[index]);
+  });
   listen(openDetail, 'click', revealDetail);
   listen(backToWheel, 'click', () => {
     openDetail.focus({ preventScroll: true });
@@ -981,6 +1084,10 @@ export function mountChronosphere(root, chart, result, { onCompassFocus, axisLes
     observer?.disconnect();
     explorer?.destroy();
     canvas.classList.remove('wheel-zoomed');
+    showConnections(false);
+    connectionsToggle.hidden = true;
+    connectionPairs.replaceChildren();
+    connectionEvidence.replaceChildren();
     abort.abort();
     root.hidden = true;
     heading.textContent = '';

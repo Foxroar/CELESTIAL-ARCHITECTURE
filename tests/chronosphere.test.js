@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { natalSynopsis } from '../lib/natal-reading.js';
-import { calculateNatalChart } from '../lib/natal-chart.js';
+import { findMajorAspect, calculateNatalChart } from '../lib/natal-chart.js';
 import { placementChapter } from '../lib/natal-study.js';
-import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, planetSequence, chartPointAt, describeChartPoint, inspectionView } from '../public/chronosphere.js';
+import { getChronosphereGeometry, getPlanetMarkers, projectLongitude, planChronosphere, planetSequence, chartPointAt, describeChartPoint, inspectionView, connectionAngle, connectionMeasurement } from '../public/chronosphere.js';
 
 test('Chronosphere draws placements and joins only calculated aspect endpoints', () => {
   const chart = calculateNatalChart({ date: '2000-01-01', time: '12:00', timeZone: 'UTC' });
@@ -139,6 +139,34 @@ test('planet exploration includes only its calculated connections, closest aspec
   const pattern = { id: 'figure', bodies: ['Sun', 'Mars', 'Pluto'] };
   assert.deepEqual(planetSequence(pluto, [wide, other, tight], [pattern]), [pluto, tight, wide, pattern]);
   assert.deepEqual(planetSequence(pluto, [other], []), [pluto]);
+});
+
+test('planet sequence sorts raw orbs before rounding and breaks exact ties by ID', () => {
+  const mars = { id: 'placement-mars', body: 'Mars' };
+  const pair = (id, orb) => ({ id, kind: 'aspect', bodies: ['Mars', 'Moon'], orb });
+  const farther = pair('a-farther', 2 + .2 / 60);
+  const first = pair('b-tied', 2);
+  const second = pair('c-tied', 2);
+  assert.equal(connectionAngle(farther.orb), connectionAngle(first.orb));
+  assert.deepEqual(planetSequence(mars, [second, farther, first], []), [mars, first, second, farther]);
+});
+
+test('connection measurements use the chart geometry and natal limit before formatting', () => {
+  const bodies = ['Mars', 'Pluto'];
+  const trine = { kind: 'aspect', type: 'trine', bodies, orb: 0 };
+  const points = longitude => [{ body: 'Mars', longitude: 350 }, { body: 'Pluto', longitude }];
+  assert.deepEqual(connectionMeasurement(trine, points(110)), { separation: 120, exact: 120, orb: 0, limit: null });
+  assert.equal(connectionAngle(0), '0°00′');
+  assert.equal(connectionAngle(.5 / 60), '<1′');
+  assert.equal(connectionAngle(2 + 59.8 / 60), '3°00′');
+  assert.equal(connectionMeasurement(trine, points(111)), null, 'Do not explain an inconsistent orb');
+  const nearBoundary = findMajorAspect(350, 115.999);
+  const outsideBoundary = findMajorAspect(350, 116.001);
+  assert.ok(nearBoundary.orb < 6);
+  assert.equal(connectionAngle(nearBoundary.orb), '6°00′');
+  assert.equal(outsideBoundary, null, 'A rounded label at the limit cannot qualify an outside pair');
+  assert.deepEqual(connectionMeasurement({ ...trine, orb: 6 }, points(116), { trine: 6 }),
+    { separation: 126, exact: 120, orb: 6, limit: 6 });
 });
 
 test('a tap in overlapping badge hit areas chooses the nearer planet, not the first listed', () => {
